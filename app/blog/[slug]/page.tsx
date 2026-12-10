@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { fetchBlogsFromCloudflareD1, fetchBlogBySlug } from '../../data/blogs';
 import BlogViewTracker from '../../components/BlogViewTracker';
+import AdSlot from '../../components/AdSlot';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -212,6 +213,9 @@ export default async function BlogPostPage({ params }: PageProps) {
                 )}
               </header>
 
+              {/* Google AdSense manual ad (top of article) */}
+              <AdSlot placement="blog_top" />
+
               {/* Article Body */}
               <div className="article-body article-content">
                 {isHtmlString ? (
@@ -231,6 +235,9 @@ export default async function BlogPostPage({ params }: PageProps) {
                   ))
                 )}
               </div>
+
+              {/* Google AdSense manual ad (after article content) */}
+              <AdSlot placement="blog_after_content" />
 
               {/* Share Bar */}
               <div className="share-bar">

@@ -1,0 +1,50 @@
+/* ── CBTRank AdSense manual ad slot (responsive, CLS-safe) ───────────── */
+.cbt-adslot {
+  width: 100%;
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 0 12px;
+  box-sizing: border-box;
+  text-align: center;
+  clear: both;
+  min-width: 0;
+  overflow: hidden;
+  contain: inline-size; /* ad never widens the parent grid/flex layout */
+}
+.cbt-adslot-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+.cbt-adslot-box {
+  width: 100%;
+  min-height: 250px; /* reserve space on mobile so content does not jump */
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.cbt-adslot-box ins.adsbygoogle {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+@media (min-width: 768px) {
+  .cbt-adslot-box { min-height: 120px; }
+}
+/* Ad filled → drop the placeholder background */
+.cbt-adslot-box:has(ins.adsbygoogle[data-ad-status="filled"]) {
+  background: transparent;
+  min-height: 0;
+}
+/* No ad available → hide the whole slot (no empty box shown to users) */
+.cbt-adslot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none !important;
+}
+@media print {
+  .cbt-adslot { display: none !important; }
+}

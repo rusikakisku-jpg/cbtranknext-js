@@ -7,6 +7,7 @@ import { cbtSave, cbtGet, cbtRemove, cbtSaveString, cbtGetString, STORAGE_KEYS }
 import { trackEvent } from './GoogleAnalytics';
 import AdsterraNativeBanner from './AdsterraNativeBanner';
 import AdsterraBanner from './AdsterraBanner';
+import AdSlot from './AdSlot';
 
 const DEFAULT_RRB_ZONES = [
   "Ahmedabad", "Ajmer", "Prayagraj (Allahabad)", "Bengaluru (Bangalore)", "Bhopal", 
@@ -923,6 +924,9 @@ export default function AnswerkeyCalculator({
         {/* Adsterra 300x250 Banner */}
         <AdsterraBanner size="300x250" />
 
+        {/* Google AdSense manual ad */}
+        <AdSlot placement="calculator_after_form" />
+
         {bottomContent && (
           <div className="calculator-bottom-content">
             {bottomContent}
@@ -1205,6 +1209,9 @@ export default function AnswerkeyCalculator({
           {faqContent}
         </div>
       )}
+
+      {/* Google AdSense manual ad */}
+      <AdSlot placement="calculator_bottom" />
   </div>
 
   {sidebar && (

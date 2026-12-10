@@ -2,6 +2,7 @@ export const runtime = 'edge';
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import AdSlot from '../components/AdSlot';
 import { fetchBlogsFromCloudflareD1, sortBlogsByLatest, BlogPost, FALLBACK_BLOG_POSTS } from '../data/blogs';
 
 interface BlogPageProps {
@@ -208,6 +209,9 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
                 ))
               )}
             </div>
+
+            {/* Google AdSense manual ad */}
+            <AdSlot placement="blog_list" />
 
             {/* Pagination Component */}
             {totalPages > 1 && (

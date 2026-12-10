@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { APP_FEATURE_FLAGS } from '../config/features';
 import { getBase64ImageAction } from '../actions/calculate';
 import { cbtGet, cbtSave, cbtRemove, cbtGetString, cbtSaveString, STORAGE_KEYS } from '../utils/storage';
+import AdSlot from '../components/AdSlot';
 
 interface TelegramPortalModalProps {
   onJoin: () => void;
@@ -797,6 +798,9 @@ export default function ResultPage() {
           </div>
 
         </div>
+
+        {/* Google AdSense manual ad (below scorecard & action buttons) */}
+        <AdSlot placement="result_after_scorecard" />
       </div>
     </main>
 

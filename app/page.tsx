@@ -7,6 +7,7 @@ import HomeSeoContent from './components/HomeSeoContent';
 import HomeBlogsSection from './components/HomeBlogsSection';
 import AdsterraNativeBanner from './components/AdsterraNativeBanner';
 import AdsterraBanner from './components/AdsterraBanner';
+import AdSlot from './components/AdSlot';
 import { fetchBlogsFromCloudflareD1, BlogPost } from './data/blogs';
 import { APP_FEATURE_FLAGS } from './config/features';
 
@@ -206,8 +207,14 @@ export default async function HomePage() {
             {/* Adsterra 300x250 Banner at the end of exam list */}
             <AdsterraBanner size="300x250" />
 
+            {/* Google AdSense manual ad (works on reload + client navigation) */}
+            <AdSlot placement="home_after_exams" />
+
             {/* In-depth Informative SEO Section & FAQ */}
             <HomeSeoContent />
+
+            {/* Google AdSense manual ad */}
+            <AdSlot placement="home_bottom" />
           </section>
         </div>
       </div>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { APP_FEATURE_FLAGS } from '../config/features';
 import { cbtGet, cbtGetString, STORAGE_KEYS } from '../utils/storage';
+import AdSlot from '../components/AdSlot';
 
 interface Section {
   name: string;
@@ -795,6 +796,9 @@ export default function ReviewAnswerkeyPage() {
         </div>
 
       </div>
+
+      {/* Google AdSense manual ad */}
+      <AdSlot placement="review_bottom" />
     </main>
   );
 }
