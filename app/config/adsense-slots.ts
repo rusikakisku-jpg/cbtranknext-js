@@ -23,19 +23,20 @@ export const ADSENSE_SLOTS_CONFIG = {
     : true,
 
   // Fallback slot used by every placement that has no slot of its own
-  DEFAULT_SLOT: process.env.NEXT_PUBLIC_ADSENSE_SLOT_DEFAULT || '',
+  DEFAULT_SLOT: process.env.NEXT_PUBLIC_ADSENSE_SLOT_DEFAULT || '4303457411', // cbtrank_display_ads_square
 
   // Per-placement slot IDs (optional — empty = DEFAULT_SLOT is used)
+  // Available units: square 4303457411 | horizontal 2800558075 | vertical 8138760649 (sidebar only, unused)
   PLACEMENTS: {
-    home_after_exams: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_1 || '',
-    home_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_2 || '',
-    calculator_after_form: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_1 || '',
-    calculator_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_2 || '',
-    result_after_scorecard: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT || '',
-    review_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW || '',
-    blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '',
-    blog_after_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_2 || '',
-    blog_list: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST || '',
+    home_after_exams: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_1 || '2800558075', // horizontal
+    home_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_2 || '4303457411', // square
+    calculator_after_form: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_1 || '2800558075', // horizontal
+    calculator_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_2 || '4303457411', // square
+    result_after_scorecard: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT || '4303457411', // square
+    review_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW || '4303457411', // square
+    blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '2800558075', // horizontal
+    blog_after_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_2 || '4303457411', // square
+    blog_list: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST || '2800558075', // horizontal
   },
 };
 
