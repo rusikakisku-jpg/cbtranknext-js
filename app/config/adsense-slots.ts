@@ -32,6 +32,7 @@ export const ADSENSE_SLOTS_CONFIG = {
     home_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_2 || '4303457411', // square
     calculator_after_form: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_1 || '2800558075', // horizontal
     calculator_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_2 || '4303457411', // square
+    calculator_middle: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_3 || '4303457411', // square (between info cards)
     result_after_scorecard: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT || '4303457411', // square
     review_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW || '4303457411', // square
     blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '2800558075', // horizontal

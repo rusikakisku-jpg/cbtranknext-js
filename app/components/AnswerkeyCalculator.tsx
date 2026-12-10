@@ -1082,6 +1082,9 @@ export default function AnswerkeyCalculator({
             </div>
           </div>
 
+          {/* Google AdSense manual ad (middle of info cards) */}
+          <AdSlot placement="calculator_middle" />
+
           {/* Card 4: Key Benefits & Features */}
           <div className="info-card" style={{ background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '18px', padding: '24px 22px', boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 900, color: '#0f172a', margin: '0 0 8px 0' }}>
