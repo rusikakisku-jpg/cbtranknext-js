@@ -42,7 +42,7 @@
   min-height: 0;
 }
 /* No ad available → hide the whole slot (no empty box shown to users) */
-.cbt-adslot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+.cbt-adslot:has(ins.adsbygoogle[data-ad-status^="unfill"]) { /* unfilled + unfill-optimized */
   display: none !important;
 }
 @media print {
