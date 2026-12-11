@@ -10,6 +10,7 @@ import AdsterraBanner from "./components/AdsterraBanner";
 import { getAdSenseClientId } from "./config/adsense";
 import { MONETAG_CONFIG } from "./config/monetag";
 import MonetagVignette from "./components/MonetagVignette";
+import { getAdsConsentDefaultScript } from "./config/ads-consent";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://cbtrank.com'),
@@ -61,6 +62,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* Ads consent default for selected regions (e.g. India) — must run before ad/analytics tags */}
+        {getAdsConsentDefaultScript() && (
+          <script id="cbtrank-ads-consent-default" dangerouslySetInnerHTML={{ __html: getAdsConsentDefaultScript() }} />
+        )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" />
