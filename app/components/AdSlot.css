@@ -42,7 +42,7 @@
   min-height: 0;
 }
 /* No ad available → hide the whole slot (no empty box shown to users) */
-.cbt-adslot:has(ins.adsbygoogle[data-ad-status^="unfill"]) { /* unfilled + unfill-optimized */
+.cbt-adslot:has(ins.adsbygoogle[data-ad-status="unfilled"]) { /* only truly empty units (Google-recommended) */
   display: none !important;
 }
 @media print {
@@ -54,4 +54,11 @@
   margin-top: 28px;
   margin-bottom: 4px;
   padding: 0;
+}
+
+/* "unfill-optimized" = no paid ad, but AdSense ("Fill empty in-page ads") shows its own
+   content in the slot. Keep it VISIBLE; just drop our grey placeholder + reserved height. */
+.cbt-adslot-box:has(ins.adsbygoogle[data-ad-status="unfill-optimized"]) {
+  background: transparent;
+  min-height: 0;
 }
