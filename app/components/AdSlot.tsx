@@ -54,7 +54,8 @@ function AdUnit({ clientId, slotId, format }: { clientId: string; slotId: string
       }
       pushedRef.current = true;
       try {
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
+        // Target THIS <ins> explicitly so a push never fills another (e.g. hidden) slot
+        (window.adsbygoogle = window.adsbygoogle || []).push({ element: ins } as unknown as object);
       } catch {
         /* AdSense not ready / blocked by ad blocker — fail silently */
       }

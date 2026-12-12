@@ -156,6 +156,9 @@ export default async function HomePage() {
           </div>
           {/* Adsterra 300x250 Banner in mobile view below Answerkey Calculator button */}
           <AdsterraBanner size="300x250" />
+
+          {/* Google AdSense manual ad (mobile/tablet only: between Calculator button and Latest Answer Keys) */}
+          <AdSlot placement="home_top_mobile" className="cbt-adslot-spaced" />
         </div>
 
         <div className="content-grid">

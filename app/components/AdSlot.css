@@ -48,3 +48,10 @@
 @media print {
   .cbt-adslot { display: none !important; }
 }
+
+/* Extra distance from nearby buttons (avoids accidental clicks — AdSense policy) */
+.cbt-adslot.cbt-adslot-spaced {
+  margin-top: 28px;
+  margin-bottom: 4px;
+  padding: 0;
+}

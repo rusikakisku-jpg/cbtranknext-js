@@ -30,6 +30,7 @@ export const ADSENSE_SLOTS_CONFIG = {
   PLACEMENTS: {
     home_after_exams: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_1 || '2800558075', // horizontal
     home_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_2 || '4303457411', // square
+    home_top_mobile: process.env.NEXT_PUBLIC_ADSENSE_SLOT_HOME_TOP || '2800558075', // horizontal (mobile/tablet, below calculator button)
     calculator_after_form: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_1 || '2800558075', // horizontal
     calculator_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_2 || '4303457411', // square
     calculator_middle: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_3 || '4303457411', // square (between info cards)
