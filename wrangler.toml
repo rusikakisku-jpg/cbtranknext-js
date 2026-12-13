@@ -8,3 +8,8 @@ pages_build_output_dir = ".vercel/output/static"
 binding = "DB"
 database_name = "cbtrank_db"
 database_id = "fd29c541-3fd2-4fa8-8dc1-19809ab907c3"
+
+# Cloudflare R2 bucket (serves upload.cbtrank.com) used by the admin media library
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "cbtrank"
