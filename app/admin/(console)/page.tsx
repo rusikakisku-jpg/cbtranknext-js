@@ -33,23 +33,6 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <div className="admin-welcome-banner" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', borderRadius: 12, padding: '22px 26px', marginBottom: 24, color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span style={{ background: error ? 'rgba(239,68,68,0.2)' : 'rgba(16, 185, 129, 0.2)', color: error ? '#fca5a5' : '#34d399', fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 12, border: `1px solid ${error ? 'rgba(239,68,68,0.3)' : 'rgba(16, 185, 129, 0.3)'}` }}>
-              ● {error ? 'Database Not Connected' : 'System Operational'}
-            </span>
-            <span style={{ color: '#94a3b8', fontSize: 12 }}>Cloudflare D1 Architecture</span>
-          </div>
-          <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 6px 0', letterSpacing: '-0.5px' }}>CBT RANK Administrative Suite</h1>
-          <p style={{ color: '#94a3b8', fontSize: 13.5, margin: 0 }}>Manage answer-key exams and blog articles of cbtrank.com — changes go live within about a minute.</p>
-        </div>
-        <div className="admin-welcome-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Link href="/admin/exams/new" className="btn btn-primary" style={{ padding: '10px 18px', fontSize: 13.5 }}>➕ Create New Exam</Link>
-          <a href="/" target="_blank" rel="noopener" className="btn btn-secondary" style={{ background: 'rgba(255,255,255,0.1)', color: '#ffffff', borderColor: 'rgba(255,255,255,0.2)' }}>🌐 View Live Portal</a>
-        </div>
-      </div>
-
       <Flash error={error} />
 
       <div className="stats-grid">
@@ -57,18 +40,6 @@ export default async function AdminDashboard() {
         {card('Latest Exams', ex.latest, '● Marked “Latest”', '#10b981', '🆕', '#f0fdf4', '#16a34a')}
         {card('Blog Articles', bl.total, `${bl.published} published`, '#64748b', '📰', '#ecfdf5', '#059669')}
         {card('Blog Views', bl.views.toLocaleString('en-IN'), '● All-time article views', '#8b5cf6', '👁️', '#f5f3ff', '#7c3aed')}
-      </div>
-
-      <div className="admin-card" style={{ padding: '16px 20px', marginBottom: 24, background: '#ffffff' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <div style={{ fontWeight: 700, fontSize: 13.5, color: '#334155' }}>⚡ Quick Management Actions:</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Link href="/admin/exams/new" className="btn btn-primary btn-sm">➕ New Exam</Link>
-            <Link href="/admin/exams" className="btn btn-secondary btn-sm">📝 All Exams</Link>
-            <Link href="/admin/blogs/new" className="btn btn-secondary btn-sm">✍️ Write Article</Link>
-            <Link href="/admin/blogs" className="btn btn-secondary btn-sm">📰 All Articles</Link>
-          </div>
-        </div>
       </div>
 
       <div className="admin-card">
