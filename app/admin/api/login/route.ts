@@ -4,13 +4,14 @@
  */
 import { NextResponse } from 'next/server';
 import { ADMIN_COOKIE, checkCredentials, createSessionToken } from '../../_lib/auth';
-import { basesForRequest } from '../../_lib/host';
+import { basesForRequest, requestHostAllowed } from '../../_lib/host';
 import { isAdminConfigured } from '../../_lib/env';
 import { back, sameOrigin } from '../../_lib/http';
 
 export const runtime = 'edge';
 
 export async function POST(req: Request) {
+  if (!requestHostAllowed(req)) return new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!sameOrigin(req)) return new NextResponse('Forbidden', { status: 403 });
   if (!isAdminConfigured()) return back(req, '/admin/login?error=config');
   const fd = await req.formData();

@@ -2,7 +2,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAdminAuthenticated } from './auth';
-import { basesForRequest } from './host';
+import { basesForRequest, requestHostAllowed } from './host';
 
 /** Same-origin guard (the session cookie is SameSite=Strict too). Compares the
  *  browser's Origin with the Host header the browser sent (works behind any proxy). */
@@ -30,6 +30,7 @@ export function back(req: Request, path: string): NextResponse {
 }
 
 export async function guard(req: Request): Promise<NextResponse | null> {
+  if (!requestHostAllowed(req)) return new NextResponse('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!sameOrigin(req)) return new NextResponse('Forbidden', { status: 403 });
   if (!(await isAdminAuthenticated())) {
     return wantsJson(req)

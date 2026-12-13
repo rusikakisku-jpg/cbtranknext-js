@@ -3,9 +3,9 @@
  * Changing ADMIN_USERNAME / ADMIN_PASSWORD / ADMIN_API_KEY instantly logs out every session.
  */
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getAdminEnv, isAdminConfigured } from './env';
-import { getAdminBases, adminHref } from './host';
+import { getAdminBases, adminHref, adminHostAllowed } from './host';
 
 export const ADMIN_COOKIE = 'cbt_admin_session';
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
@@ -72,5 +72,6 @@ export async function isAdminAuthenticated(): Promise<boolean> {
 
 /** Use at the top of every protected admin page and server action. */
 export async function requireAdmin(): Promise<void> {
+  if (!(await adminHostAllowed())) notFound(); // wrong host: plain 404, never reveal /admin/login
   if (!(await isAdminAuthenticated())) redirect(adminHref((await getAdminBases()).base, '/login'));
 }

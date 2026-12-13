@@ -2,7 +2,8 @@ import { redirect } from 'next/navigation';
 import './login.css';
 import { isAdminAuthenticated } from '../_lib/auth';
 import { isAdminConfigured } from '../_lib/env';
-import { getAdminBases, adminHref } from '../_lib/host';
+import { getAdminBases, adminHref, adminHostAllowed } from '../_lib/host';
+import { notFound } from 'next/navigation';
 import PasswordToggle from './PasswordToggle';
 
 export const runtime = 'edge';
@@ -14,6 +15,7 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (!(await adminHostAllowed())) notFound();
   const { base, pub } = await getAdminBases();
   if (await isAdminAuthenticated()) redirect(adminHref(base, '/'));
   const { error } = await searchParams;
