@@ -55,7 +55,7 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
       </form>
 
       <div style={{ overflowX: 'auto' }}>
-        <table className="admin-table">
+        <table className="admin-table cbt-mlist">
           <thead>
             <tr>
               <th style={{ width: 50 }}>ID</th>
@@ -69,16 +69,16 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
           <tbody>
             {visible.map(b => (
               <tr key={b.id} className={busy[b.id] ? 'cbt-row-busy' : ''}>
-                <td style={{ fontWeight: 600, color: '#64748b' }}>#{b.id}</td>
-                <td>
+                <td className="m-id" style={{ fontWeight: 600, color: '#64748b' }}>#{b.id}</td>
+                <td className="m-title">
                   <a href={`${pub}/blog/${b.slug}`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span>{b.title}</span><span style={{ fontSize: 11, color: '#94a3b8' }}>↗</span>
                   </a>
                   <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>{b.date || '—'}</div>
                 </td>
-                <td><span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 12, fontSize: 11.5, fontWeight: 700, display: 'inline-block' }}>{b.category}</span></td>
-                <td style={{ fontSize: 13, color: '#475569' }}>{b.views.toLocaleString('en-IN')}</td>
-                <td>
+                <td className="m-meta m-chip-raw"><span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 12, fontSize: 11.5, fontWeight: 700, display: 'inline-block' }}>{b.category}</span></td>
+                <td className="m-meta" data-label="👁️" style={{ fontSize: 13, color: '#475569' }}>{b.views.toLocaleString('en-IN')}</td>
+                <td className="m-flags">
                   <form action={`${base}/api/blogs`} method="post" onSubmit={ev => { ev.preventDefault(); toggle(b.id); }}>
                     <input type="hidden" name="_action" value="toggle" />
                     <input type="hidden" name="id" value={b.id} />
@@ -87,7 +87,7 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
                     </button>
                   </form>
                 </td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell">
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell m-actions">
                   {b.live && <a href={`${pub}/blog/${b.slug}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>}
                   <Link href={`${base}/blogs/${b.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
                   <form action={`${base}/api/blogs`} method="post" onSubmit={ev => { ev.preventDefault(); remove(b.id, b.title); }}>

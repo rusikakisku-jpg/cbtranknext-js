@@ -16,6 +16,9 @@ const AD_SELECTOR = [
   'iframe[id^="google_ads_iframe"]',
   'div[id^="google_ads_"]',
   '.cbt-adslot',
+  // Google consent (Funding Choices) dialog + its click-blocking layer — not needed in the admin (no ads here)
+  '.fc-consent-root',
+  '.fc-ab-root',
 ].join(',');
 
 export default function AdGuard() {
@@ -25,7 +28,14 @@ export default function AdGuard() {
       w.adsbygoogle = w.adsbygoogle || ([] as unknown[]);
       (w.adsbygoogle as { pauseAdRequests?: number }).pauseAdRequests = 1;
     } catch { /* ignore */ }
-    const sweep = () => document.querySelectorAll(AD_SELECTOR).forEach(el => el.remove());
+    const sweep = () => {
+      document.querySelectorAll(AD_SELECTOR).forEach(el => el.remove());
+      // Funding Choices also adds an empty, style-reset <div> directly in <body> that swallows taps
+      document.querySelectorAll('body > div:not([class]):not([id]):not([hidden])').forEach(el => {
+        if (!el.childElementCount && /animation-delay:\s*0s\s*!important/.test(el.getAttribute('style') || '')) el.remove();
+      });
+      if (document.body.style.overflow === 'hidden' && !document.querySelector('.admin-sidebar.open')) document.body.style.overflow = '';
+    };
     sweep();
     const mo = new MutationObserver(sweep);
     mo.observe(document.documentElement, { childList: true, subtree: true });

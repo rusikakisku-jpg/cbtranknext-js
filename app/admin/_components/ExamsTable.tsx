@@ -89,7 +89,7 @@ export default function ExamsTable({ initial, initialQuery, base, pub }: { initi
       </form>
 
       <div style={{ overflowX: 'auto' }}>
-        <table className="admin-table">
+        <table className="admin-table cbt-mlist">
           <thead>
             <tr>
               <th style={{ width: 50 }}>ID</th>
@@ -103,23 +103,23 @@ export default function ExamsTable({ initial, initialQuery, base, pub }: { initi
           <tbody>
             {visible.map(e => (
               <tr key={e.id} className={busy[e.id] ? 'cbt-row-busy' : ''}>
-                <td style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
-                <td>
+                <td className="m-id" style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
+                <td className="m-title">
                   <a href={`${pub}/${e.slug}/answerkey`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span>{e.title}</span><span style={{ fontSize: 11, color: '#94a3b8' }}>↗</span>
                   </a>
                   <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>/{e.slug}/answerkey</div>
                 </td>
-                <td style={{ fontSize: 12.5, color: '#475569' }}>{e.location || '-'}</td>
-                <td style={{ fontSize: 12.5, color: '#475569' }}>{e.marks}</td>
-                <td>
-                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                <td className="m-meta" data-label="📍" style={{ fontSize: 12.5, color: '#475569' }}>{e.location || '-'}</td>
+                <td className="m-meta" data-label="✏️" style={{ fontSize: 12.5, color: '#475569' }}>{e.marks}</td>
+                <td className="m-flags">
+                  <div className="m-flag-row" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                     <Pill e={e} field="is_visible" label="Visible" />
                     <Pill e={e} field="is_latest" label="Latest" />
                     <Pill e={e} field="set_on_top" label="Top" />
                   </div>
                 </td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell">
+                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell m-actions">
                   <a href={`${pub}/${e.slug}/answerkey`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>
                   <Link href={`${base}/exams/${e.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
                   <form action={`${base}/api/exams`} method="post" onSubmit={ev => { ev.preventDefault(); remove(e.id, e.title); }}>

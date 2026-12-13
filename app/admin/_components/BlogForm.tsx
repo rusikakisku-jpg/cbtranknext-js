@@ -71,7 +71,7 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
           <textarea id="content" name="content" className="form-control" rows={16} defaultValue={v.content} />
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+        <div className="cbt-form-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
           <button type="submit" className="btn btn-primary" disabled={pending}>
             {pending ? 'Saving…' : (v.id ? '💾 Update Article' : '🚀 Publish Article')}
           </button>

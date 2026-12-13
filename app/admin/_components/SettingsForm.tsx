@@ -93,7 +93,7 @@ export default function SettingsForm({ values, base }: { values: SettingsValues;
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="cbt-form-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? 'Saving…' : '💾 Save Settings'}</button>
         <span style={{ fontSize: 12.5, color: '#64748b' }}>Changes reach visitors within about a minute.</span>
       </div>

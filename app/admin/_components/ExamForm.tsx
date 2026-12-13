@@ -122,7 +122,7 @@ export default function ExamForm({ values, base }: { values: ExamFormValues; bas
           <span className="cbt-form-hint">Advanced. Keep <code>[]</code> if not needed.</span>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+        <div className="cbt-form-actions" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
           <button type="submit" className="btn btn-primary" disabled={pending}>
             {pending ? 'Saving…' : (v.id ? '💾 Update Exam' : '🚀 Create Exam')}
           </button>

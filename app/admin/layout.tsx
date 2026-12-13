@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './admin.css';
 import './admin-compat.css';
+import './admin-mobile.css';
 import { notFound } from 'next/navigation';
 import AdGuard from './_components/AdGuard';
 import { adminHostAllowed } from './_lib/host';

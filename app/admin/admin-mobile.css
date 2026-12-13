@@ -1,0 +1,180 @@
+/* ══════════════════════════════════════════════════════════════════════════
+ * CBTRank Admin — premium mobile & tablet layer
+ * Loaded only on admin routes; every rule is scoped to .cbt-admin-root and
+ * (except one sidebar fix) lives inside a max-width media query, so the
+ * desktop admin (> 992px) and the public website are not affected.
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Tablet & phone (drawer sidebar mode) ─────────────────────────────────── */
+@media screen and (max-width: 992px) {
+  /* closed drawer must not cast a shadow strip on the left edge */
+  .cbt-admin-root .admin-sidebar:not(.open) { box-shadow: none !important; }
+  .cbt-admin-root .admin-sidebar.open { box-shadow: 18px 0 40px rgba(2, 6, 23, 0.45) !important; }
+  .cbt-admin-root .sidebar-backdrop.active { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+
+  /* glassy sticky top bar */
+  .cbt-admin-root .admin-topbar {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+  }
+  .cbt-admin-root .topbar-left { min-width: 0; flex: 1; gap: 10px; }
+  .cbt-admin-root .topbar-breadcrumb { min-width: 0; max-width: none !important; flex: 1; }
+  .cbt-admin-root .topbar-breadcrumb .crumb-root,
+  .cbt-admin-root .topbar-breadcrumb .crumb-separator { display: none; }
+  .cbt-admin-root .topbar-breadcrumb .crumb-current {
+    display: block; font-size: 16px; font-weight: 800; color: #0f172a; letter-spacing: -0.2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cbt-admin-root .live-clock-pill { display: none !important; }
+  .cbt-admin-root .mobile-toggle-btn,
+  .cbt-admin-root .topbar-btn {
+    width: 40px; height: 40px; min-width: 40px; padding: 0 !important;
+    border-radius: 12px !important; display: inline-flex !important; align-items: center; justify-content: center;
+  }
+  .cbt-admin-root .topbar-btn .btn-arrow { display: none; }
+  .cbt-admin-root .topbar-btn-label { display: none !important; }
+
+  /* bottom navigation: frosted, clearer active state */
+  .cbt-admin-root .admin-mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-top: 1px solid rgba(226, 232, 240, 0.9) !important;
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06) !important;
+  }
+  .cbt-admin-root .bottom-nav-item.active .bottom-nav-label { color: #0b4f6c; font-weight: 800; }
+}
+
+/* ── Phones & small tablets (card layouts) ────────────────────────────────── */
+@media screen and (max-width: 768px) {
+  .cbt-admin-root .admin-container { padding: 14px 12px calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  .cbt-admin-root .admin-card {
+    border-radius: 16px !important;
+    border: 1px solid #e8edf4 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04) !important;
+  }
+  .cbt-admin-root .admin-card-header {
+    flex-direction: column; align-items: stretch !important; gap: 12px;
+  }
+  .cbt-admin-root .admin-card-header > .btn,
+  .cbt-admin-root .admin-card-header > a.btn {
+    width: 100%; justify-content: center; min-height: 44px; border-radius: 12px; font-size: 14.5px;
+  }
+  .cbt-admin-root .admin-card-header > a.btn-sm { min-height: 40px; }
+
+  /* stat tiles: always 2 × 2, compact & premium */
+  .cbt-admin-root .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .cbt-admin-root .stat-card { padding: 14px 12px !important; border-radius: 14px !important; }
+  .cbt-admin-root .stat-card h3 { font-size: 10.5px !important; letter-spacing: 0.6px; }
+  .cbt-admin-root .stat-card .stat-val { font-size: 24px !important; line-height: 1.15; margin: 4px 0 2px; }
+  .cbt-admin-root .stat-card .stat-sub { font-size: 11.5px !important; line-height: 1.35; }
+  .cbt-admin-root .stat-card > div > div:last-child { width: 34px !important; height: 34px !important; font-size: 16px !important; border-radius: 10px !important; }
+
+  /* ── forms ── */
+  .cbt-admin-root .form-row { grid-template-columns: 1fr !important; gap: 0 !important; }
+  .cbt-admin-root .form-row .form-group { grid-column: auto !important; }
+  .cbt-admin-root .form-group { margin-bottom: 16px; }
+  .cbt-admin-root .form-group > label { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 6px; }
+  .cbt-admin-root .form-control {
+    font-size: 16px !important; min-height: 46px; border-radius: 12px !important; padding: 10px 14px !important;
+  }
+  .cbt-admin-root textarea.form-control { min-height: 120px; font-size: 14px !important; line-height: 1.55; }
+  .cbt-admin-root input[type="color"].form-control { padding: 4px !important; height: 46px !important; }
+  .cbt-admin-root .cbt-check-row { display: grid !important; grid-template-columns: 1fr; gap: 8px !important; }
+  .cbt-admin-root .cbt-check-row > label {
+    min-height: 48px; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+    font-size: 14px;
+  }
+  .cbt-admin-root .cbt-check-row > label:has(input:checked) { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .cbt-admin-root .cbt-check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #0b4f6c; flex: 0 0 auto; }
+  .cbt-admin-root .cbt-check-row > .cbt-toggle-pill { justify-self: start; }
+
+  /* sticky save bar just above the bottom navigation */
+  .cbt-admin-root .cbt-form-actions {
+    position: sticky; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); z-index: 50;
+    margin: 18px -12px -15px !important; padding: 12px !important;
+    background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid #e2e8f0; border-radius: 0 0 16px 16px;
+  }
+  .cbt-admin-root .cbt-form-actions .btn { flex: 1 1 0; min-height: 48px; border-radius: 12px; justify-content: center; font-size: 15px; }
+  .cbt-admin-root .cbt-form-actions > span { flex: 1 1 100%; text-align: center; order: 2; }
+
+  /* list search bar */
+  .cbt-admin-root .admin-filter-form input[type="search"] { min-height: 46px; border-radius: 12px !important; }
+
+  /* toast sits above the bottom nav, full-width on phones */
+  .cbt-admin-root .cbt-toast { left: 12px; right: 12px; max-width: none; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); text-align: center; }
+}
+
+/* ── List cards for every touch-size screen (≤ 992px, i.e. phones + tablets) ── */
+@media screen and (max-width: 992px) {
+  .cbt-admin-root .admin-table.cbt-mlist,
+  .cbt-admin-root .admin-table.cbt-mlist tbody { display: block !important; width: 100%; }
+  .cbt-admin-root .admin-table.cbt-mlist thead { display: none !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td[colspan] { flex: 1 1 100%; text-align: center !important; }
+  /* ── list cards (exams / blogs / dashboard recents) ── */
+  .cbt-admin-root .admin-table.cbt-mlist tr {
+    display: flex !important; flex-wrap: wrap; align-items: flex-start; gap: 8px 8px;
+    padding: 14px !important; border-radius: 14px !important; border: 1px solid #e6ebf2 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important; margin-bottom: 12px !important;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td {
+    border: 0 !important; padding: 0 !important; width: auto !important; background: transparent !important;
+  }
+  /* title owns the first line (next to the small #id badge); chips wrap to the next line */
+  .cbt-admin-root .admin-table.cbt-mlist td.m-title { order: 1; flex: 1 1 calc(100% - 72px); min-width: 0; font-size: 15px; line-height: 1.35; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-title a { word-break: normal; overflow-wrap: anywhere; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-title a { font-size: 15px; font-weight: 700 !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-title a { display: inline !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-title a > span + span { margin-left: 4px; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-id {
+    order: 2; flex: 0 0 auto; font-size: 11.5px !important; color: #64748b !important;
+    background: #f1f5f9 !important; border-radius: 999px; padding: 3px 9px !important; font-weight: 700 !important;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-meta {
+    order: 3; flex: 0 1 auto; max-width: 100%;
+    display: inline-flex !important; align-items: center; gap: 5px;
+    background: #f8fafc !important; border: 1px solid #e8edf4 !important; border-radius: 999px;
+    padding: 4px 10px !important; font-size: 12px !important; color: #475569 !important;
+    overflow: hidden; white-space: nowrap !important; text-overflow: ellipsis;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-meta[data-label]::before { content: attr(data-label); font-size: 12px; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-meta.m-chip-raw { background: transparent !important; border: 0 !important; padding: 0 !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-flags { order: 4; flex: 1 1 100%; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-flags .m-flag-row { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-flags form { display: block; margin: 0; }
+  .cbt-admin-root .admin-table.cbt-mlist .cbt-toggle-pill {
+    width: 100%; min-height: 38px; border-radius: 10px; font-size: 12.5px; padding: 6px 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions {
+    order: 5; flex: 1 1 100%; display: grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px !important;
+    padding-top: 10px !important; border-top: 1px solid #f1f5f9 !important;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions > a,
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions > form,
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions > form > button {
+    width: 100%; margin: 0 !important;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions .btn {
+    min-height: 40px; border-radius: 10px; justify-content: center; display: inline-flex; align-items: center; font-size: 13.5px;
+  }
+  /* dashboard recents: single compact "Edit" on the right of the chips */
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions-inline {
+    order: 3; flex: 0 0 auto; margin-left: auto; display: block !important; border-top: 0 !important; padding-top: 0 !important;
+  }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions-inline .btn { min-height: 34px; padding: 6px 14px !important; }
+  .cbt-admin-root .admin-table.cbt-mlist tr.cbt-row-busy { opacity: 0.55; }
+
+}
+
+/* ── very small phones ────────────────────────────────────────────────────── */
+@media screen and (max-width: 360px) {
+  .cbt-admin-root .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .cbt-admin-root .stat-card .stat-val { font-size: 21px !important; }
+  .cbt-admin-root .admin-table.cbt-mlist .cbt-toggle-pill { font-size: 11.5px; padding: 6px 4px; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-actions .btn { font-size: 12.5px; padding: 6px 4px !important; }
+}

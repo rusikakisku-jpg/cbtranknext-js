@@ -50,15 +50,15 @@ export default async function AdminDashboard() {
           <Link href={`${base}/exams`} className="btn btn-secondary btn-sm">View All →</Link>
         </div>
         <div style={{ overflowX: 'auto' }}>
-          <table className="admin-table">
+          <table className="admin-table cbt-mlist">
             <thead><tr><th style={{ width: 50 }}>ID</th><th>Exam</th><th style={{ width: 110 }}>Visible</th><th style={{ width: 90, textAlign: 'right' }}>Action</th></tr></thead>
             <tbody>
               {recentExams.map(e => (
                 <tr key={e.id}>
-                  <td style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
-                  <td style={{ fontWeight: 600 }}>{String(e.title)}{e.set_on_top ? <span style={{ marginLeft: 6, background: '#fef08a', color: '#854d0e', padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700 }}>★ TOP</span> : null}</td>
-                  <td>{e.is_visible ? '● Yes' : '○ Hidden'}</td>
-                  <td style={{ textAlign: 'right' }}><Link href={`${base}/exams/${e.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
+                  <td className="m-id" style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
+                  <td className="m-title" style={{ fontWeight: 600 }}>{String(e.title)}{e.set_on_top ? <span style={{ marginLeft: 6, background: '#fef08a', color: '#854d0e', padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700 }}>★ TOP</span> : null}</td>
+                  <td className="m-meta">{e.is_visible ? '● Visible' : '○ Hidden'}</td>
+                  <td className="m-actions m-actions-inline" style={{ textAlign: 'right' }}><Link href={`${base}/exams/${e.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
                 </tr>
               ))}
               {!recentExams.length && <tr><td colSpan={4} style={{ textAlign: 'center', padding: 30, color: '#64748b' }}>No exams yet.</td></tr>}
@@ -73,15 +73,15 @@ export default async function AdminDashboard() {
           <Link href={`${base}/blogs`} className="btn btn-secondary btn-sm">View All →</Link>
         </div>
         <div style={{ overflowX: 'auto' }}>
-          <table className="admin-table">
+          <table className="admin-table cbt-mlist">
             <thead><tr><th style={{ width: 50 }}>ID</th><th>Article</th><th style={{ width: 110 }}>Status</th><th style={{ width: 90, textAlign: 'right' }}>Action</th></tr></thead>
             <tbody>
               {recentBlogs.map(bp => (
                 <tr key={bp.id}>
-                  <td style={{ fontWeight: 600, color: '#64748b' }}>#{bp.id}</td>
-                  <td style={{ fontWeight: 600 }}>{String(bp.title)}</td>
-                  <td>{isPublished(bp) ? '● Published' : '○ Draft'}</td>
-                  <td style={{ textAlign: 'right' }}><Link href={`${base}/blogs/${bp.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
+                  <td className="m-id" style={{ fontWeight: 600, color: '#64748b' }}>#{bp.id}</td>
+                  <td className="m-title" style={{ fontWeight: 600 }}>{String(bp.title)}</td>
+                  <td className="m-meta">{isPublished(bp) ? '● Published' : '○ Draft'}</td>
+                  <td className="m-actions m-actions-inline" style={{ textAlign: 'right' }}><Link href={`${base}/blogs/${bp.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
                 </tr>
               ))}
               {!recentBlogs.length && <tr><td colSpan={4} style={{ textAlign: 'center', padding: 30, color: '#64748b' }}>No articles yet.</td></tr>}
