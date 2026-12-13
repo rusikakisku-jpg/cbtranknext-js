@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Flash from '../_components/Flash';
+import DashboardActivity from '../_components/DashboardActivity';
 import { requireAdmin } from '../_lib/auth';
 import { getDashboardData } from '../_lib/dashboard';
 import { getAdminBases } from '../_lib/host';
@@ -43,6 +44,8 @@ export default async function AdminDashboard() {
         {card('Blog Articles', bl.total, `${bl.published} published`, '#64748b', '📰', '#ecfdf5', '#059669')}
         {card('Blog Views', bl.views.toLocaleString('en-IN'), '● All-time article views', '#8b5cf6', '👁️', '#f5f3ff', '#7c3aed')}
       </div>
+
+      <DashboardActivity base={base} />
 
       <div className="admin-card">
         <div className="admin-card-header">

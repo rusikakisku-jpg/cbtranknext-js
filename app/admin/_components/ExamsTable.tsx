@@ -6,7 +6,7 @@
  * (▲ ▼ buttons + drag & drop), Run Cron, notes preview, links, delete.
  * Plain <form> posts still work if JavaScript is unavailable.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAdminPost } from './useAdminPost';
 
@@ -61,6 +61,14 @@ export default function ExamsTable({ initial, initialQuery, base, pub }: { initi
   const [notes, setNotes] = useState<{ title: string; html: string } | null>(null);
   const [cronBusy, setCronBusy] = useState(false);
   const { post, show, Toast } = useAdminPost(`${base}/api/exams`);
+  // real candidate submissions per exam (user_ranks.exam_id = slug or id) — loaded after the list renders
+  const [cand, setCand] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${base}/api/submissions?kind=exam_counts`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
+      .then(r => r.json()).then(j => { if (alive && j && j.counts) setCand(j.counts); }).catch(() => { /* optional info */ });
+    return () => { alive = false; };
+  }, [base]);
 
   const counts = useMemo(() => {
     const c: Record<Filter, number> = { all: rows.length, upcoming: 0, active: 0, completed: 0, visible: 0, hidden: 0, top: 0, latest: 0 };
@@ -282,6 +290,7 @@ export default function ExamsTable({ initial, initialQuery, base, pub }: { initi
                     {e.last_exam_date ? <div style={{ color: '#0284c7' }}>📅 Exam: {e.last_exam_date}</div> : null}
                     {e.answerkey_publish_date ? <div style={{ color: '#059669' }}>🔑 Key: {e.answerkey_publish_date}</div> : null}
                     <div className="cbt-chips">
+                      {cand ? <span className="cbt-chip cand" title="Candidates submitted (user_ranks)">👥 {((cand[e.slug] || 0) + (cand[String(e.id)] || 0)).toLocaleString('en-IN')}</span> : null}
                       {e.key_link ? <a className="cbt-chip" href={e.key_link} target="_blank" rel="noopener noreferrer">🔗 Key Link</a> : null}
                       {e.youtube ? <a className="cbt-chip red" href={e.youtube} target="_blank" rel="noopener noreferrer">▶️ Video</a> : null}
                       {e.has_desc ? <button type="button" className="cbt-chip" onClick={() => openNotes(e)}>📝 Notes</button> : null}
