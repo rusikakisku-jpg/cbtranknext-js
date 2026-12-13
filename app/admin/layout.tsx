@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './admin.css';
 import './admin-compat.css';
+import AdGuard from './_components/AdGuard';
 
 /**
  * /admin — CBTRank Admin Console (UI ported from odishaaspirants admin).
@@ -24,6 +25,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
         precedence="default"
       />
+      <AdGuard />
       {children}
     </>
   );

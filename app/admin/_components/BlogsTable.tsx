@@ -6,11 +6,11 @@ import { useAdminPost } from './useAdminPost';
 
 export interface BlogListItem { id: number; title: string; slug: string; category: string; views: number; date: string; live: boolean }
 
-export default function BlogsTable({ initial, initialQuery }: { initial: BlogListItem[]; initialQuery: string }) {
+export default function BlogsTable({ initial, initialQuery, base, pub }: { initial: BlogListItem[]; initialQuery: string; base: string; pub: string }) {
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState(initialQuery);
   const [busy, setBusy] = useState<Record<number, boolean>>({});
-  const { post, show, Toast } = useAdminPost('/admin/api/blogs');
+  const { post, show, Toast } = useAdminPost(`${base}/api/blogs`);
 
   const visible = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -48,7 +48,7 @@ export default function BlogsTable({ initial, initialQuery }: { initial: BlogLis
 
   return (
     <>
-      <form method="GET" action="/admin/blogs" onSubmit={ev => ev.preventDefault()} className="admin-filter-form" style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap', background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', alignItems: 'center' }}>
+      <form method="GET" action={`${base}/blogs`} onSubmit={ev => ev.preventDefault()} className="admin-filter-form" style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap', background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', alignItems: 'center' }}>
         <input type="search" name="q" className="form-control" style={{ maxWidth: 300 }} placeholder="🔍 Search title or slug..." value={q} onChange={ev => setQ(ev.target.value)} />
         <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>{visible.length} of {rows.length} articles</span>
         {q && <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '8px 14px' }} onClick={() => setQ('')}>Reset</button>}
@@ -71,7 +71,7 @@ export default function BlogsTable({ initial, initialQuery }: { initial: BlogLis
               <tr key={b.id} className={busy[b.id] ? 'cbt-row-busy' : ''}>
                 <td style={{ fontWeight: 600, color: '#64748b' }}>#{b.id}</td>
                 <td>
-                  <a href={`/blog/${b.slug}`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <a href={`${pub}/blog/${b.slug}`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span>{b.title}</span><span style={{ fontSize: 11, color: '#94a3b8' }}>↗</span>
                   </a>
                   <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>{b.date || '—'}</div>
@@ -79,7 +79,7 @@ export default function BlogsTable({ initial, initialQuery }: { initial: BlogLis
                 <td><span style={{ background: '#e0f2fe', color: '#0369a1', padding: '2px 8px', borderRadius: 12, fontSize: 11.5, fontWeight: 700, display: 'inline-block' }}>{b.category}</span></td>
                 <td style={{ fontSize: 13, color: '#475569' }}>{b.views.toLocaleString('en-IN')}</td>
                 <td>
-                  <form action="/admin/api/blogs" method="post" onSubmit={ev => { ev.preventDefault(); toggle(b.id); }}>
+                  <form action={`${base}/api/blogs`} method="post" onSubmit={ev => { ev.preventDefault(); toggle(b.id); }}>
                     <input type="hidden" name="_action" value="toggle" />
                     <input type="hidden" name="id" value={b.id} />
                     <button type="submit" disabled={busy[b.id]} className={`cbt-toggle-pill ${b.live ? 'on' : 'off'}`} title={b.live ? 'Click to move to Draft' : 'Click to Publish'}>
@@ -88,9 +88,9 @@ export default function BlogsTable({ initial, initialQuery }: { initial: BlogLis
                   </form>
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell">
-                  {b.live && <a href={`/blog/${b.slug}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>}
-                  <Link href={`/admin/blogs/${b.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
-                  <form action="/admin/api/blogs" method="post" onSubmit={ev => { ev.preventDefault(); remove(b.id, b.title); }}>
+                  {b.live && <a href={`${pub}/blog/${b.slug}`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>}
+                  <Link href={`${base}/blogs/${b.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
+                  <form action={`${base}/api/blogs`} method="post" onSubmit={ev => { ev.preventDefault(); remove(b.id, b.title); }}>
                     <input type="hidden" name="_action" value="delete" />
                     <input type="hidden" name="id" value={b.id} />
                     <button type="submit" className="btn btn-danger btn-sm" disabled={busy[b.id]}>Delete</button>

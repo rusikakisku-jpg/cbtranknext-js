@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Flash from '../../_components/Flash';
 import BlogsTable, { type BlogListItem } from '../../_components/BlogsTable';
 import { requireAdmin } from '../../_lib/auth';
+import { getAdminBases } from '../../_lib/host';
 import { listBlogs, isPublished } from '../../_lib/blogs';
 
 export const runtime = 'edge';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminBlogsPage({ searchParams }: { searchParams: Promise<{ q?: string; msg?: string; error?: string }> }) {
   await requireAdmin();
+  const { base, pub } = await getAdminBases();
   const { q = '', msg, error } = await searchParams;
   let items: BlogListItem[] = []; let dbError = '';
   try {
@@ -26,10 +28,10 @@ export default async function AdminBlogsPage({ searchParams }: { searchParams: P
           <h2>All Blog Articles ({items.length})</h2>
           <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>Write, edit, publish/unpublish or delete articles — changes save instantly</div>
         </div>
-        <Link href="/admin/blogs/new" className="btn btn-primary">✍️ Write New Article</Link>
+        <Link href={`${base}/blogs/new`} className="btn btn-primary">✍️ Write New Article</Link>
       </div>
       <Flash msg={msg} error={error || dbError} />
-      {!dbError && <BlogsTable initial={items} initialQuery={q} />}
+      {!dbError && <BlogsTable initial={items} initialQuery={q} base={base} pub={pub} />}
     </div>
   );
 }

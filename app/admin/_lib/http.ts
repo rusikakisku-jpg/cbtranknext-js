@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { isAdminAuthenticated } from './auth';
+import { basesForRequest } from './host';
 
 /** Same-origin guard (the session cookie is SameSite=Strict too). Compares the
  *  browser's Origin with the Host header the browser sent (works behind any proxy). */
@@ -16,17 +17,23 @@ export function wantsJson(req: Request): boolean {
   return (req.headers.get('accept') || '').includes('application/json');
 }
 
-/** 303 redirect with a RELATIVE Location (always stays on the domain the admin is using). */
-export function back(_req: Request, path: string): NextResponse {
+/** Map an internal '/admin/…' path to this host's admin URL ('/…' on setup.cbtrank.com). */
+export function hostPath(req: Request, path: string): string {
   const safe = path.startsWith('/admin') ? path : '/admin';
-  return new NextResponse(null, { status: 303, headers: { Location: safe } });
+  const { base } = basesForRequest(req);
+  return base ? safe : (safe.replace(/^\/admin(?=\/|\?|$)/, '') || '/');
+}
+
+/** 303 redirect with a RELATIVE Location (always stays on the domain the admin is using). */
+export function back(req: Request, path: string): NextResponse {
+  return new NextResponse(null, { status: 303, headers: { Location: hostPath(req, path) } });
 }
 
 export async function guard(req: Request): Promise<NextResponse | null> {
   if (!sameOrigin(req)) return new NextResponse('Forbidden', { status: 403 });
   if (!(await isAdminAuthenticated())) {
     return wantsJson(req)
-      ? NextResponse.json({ error: 'Session expired — please log in again.', redirect: '/admin/login' }, { status: 401 })
+      ? NextResponse.json({ error: 'Session expired — please log in again.', redirect: hostPath(req, '/admin/login') }, { status: 401 })
       : back(req, '/admin/login');
   }
   return null;

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Flash from '../_components/Flash';
 import { requireAdmin } from '../_lib/auth';
 import { getDashboardData } from '../_lib/dashboard';
+import { getAdminBases } from '../_lib/host';
 import { isPublished } from '../_lib/blogs';
 
 export const runtime = 'edge';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboard() {
   await requireAdmin();
+  const { base } = await getAdminBases();
   let error = '';
   let ex = { total: 0, visible: 0, latest: 0 }, bl = { total: 0, published: 0, views: 0 };
   let recentExams: Awaited<ReturnType<typeof getDashboardData>>['recentExams'] = [];
@@ -45,7 +47,7 @@ export default async function AdminDashboard() {
       <div className="admin-card">
         <div className="admin-card-header">
           <h2>Recent Exams</h2>
-          <Link href="/admin/exams" className="btn btn-secondary btn-sm">View All →</Link>
+          <Link href={`${base}/exams`} className="btn btn-secondary btn-sm">View All →</Link>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
@@ -56,7 +58,7 @@ export default async function AdminDashboard() {
                   <td style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
                   <td style={{ fontWeight: 600 }}>{String(e.title)}{e.set_on_top ? <span style={{ marginLeft: 6, background: '#fef08a', color: '#854d0e', padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700 }}>★ TOP</span> : null}</td>
                   <td>{e.is_visible ? '● Yes' : '○ Hidden'}</td>
-                  <td style={{ textAlign: 'right' }}><Link href={`/admin/exams/${e.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
+                  <td style={{ textAlign: 'right' }}><Link href={`${base}/exams/${e.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
                 </tr>
               ))}
               {!recentExams.length && <tr><td colSpan={4} style={{ textAlign: 'center', padding: 30, color: '#64748b' }}>No exams yet.</td></tr>}
@@ -68,7 +70,7 @@ export default async function AdminDashboard() {
       <div className="admin-card">
         <div className="admin-card-header">
           <h2>Recent Blog Articles</h2>
-          <Link href="/admin/blogs" className="btn btn-secondary btn-sm">View All →</Link>
+          <Link href={`${base}/blogs`} className="btn btn-secondary btn-sm">View All →</Link>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
@@ -79,7 +81,7 @@ export default async function AdminDashboard() {
                   <td style={{ fontWeight: 600, color: '#64748b' }}>#{bp.id}</td>
                   <td style={{ fontWeight: 600 }}>{String(bp.title)}</td>
                   <td>{isPublished(bp) ? '● Published' : '○ Draft'}</td>
-                  <td style={{ textAlign: 'right' }}><Link href={`/admin/blogs/${bp.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
+                  <td style={{ textAlign: 'right' }}><Link href={`${base}/blogs/${bp.id}`} className="btn btn-secondary btn-sm">Edit</Link></td>
                 </tr>
               ))}
               {!recentBlogs.length && <tr><td colSpan={4} style={{ textAlign: 'center', padding: 30, color: '#64748b' }}>No articles yet.</td></tr>}

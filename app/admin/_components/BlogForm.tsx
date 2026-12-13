@@ -8,17 +8,17 @@ export interface BlogFormValues {
   cover_image: string; content: string; status: string; published_at: string;
 }
 
-export default function BlogForm({ values }: { values: BlogFormValues }) {
+export default function BlogForm({ values, base }: { values: BlogFormValues; base: string }) {
   const v = values;
   return (
     <div className="admin-card">
       <div className="admin-card-header">
         <h2>{v.id ? `Edit Article: ${v.title}` : 'Write New Blog Article'}</h2>
-        <Link href="/admin/blogs" className="btn btn-secondary btn-sm">← Back to Blogs</Link>
+        <Link href={`${base}/blogs`} className="btn btn-secondary btn-sm">← Back to Blogs</Link>
       </div>
 
 
-      <AjaxForm action="/admin/api/blogs">{pending => (<>
+      <AjaxForm action={`${base}/api/blogs`}>{pending => (<>
         <input type="hidden" name="_action" value="save" />
         {v.id ? <input type="hidden" name="id" value={v.id} /> : null}
 
@@ -75,7 +75,7 @@ export default function BlogForm({ values }: { values: BlogFormValues }) {
           <button type="submit" className="btn btn-primary" disabled={pending}>
             {pending ? 'Saving…' : (v.id ? '💾 Update Article' : '🚀 Publish Article')}
           </button>
-          <Link href="/admin/blogs" className="btn btn-secondary">Cancel</Link>
+          <Link href={`${base}/blogs`} className="btn btn-secondary">Cancel</Link>
         </div>
       </>)}</AjaxForm>
     </div>

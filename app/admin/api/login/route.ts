@@ -3,7 +3,8 @@
  * @cloudflare/next-on-pages: "Invariant: Missing initURL"), so classic route handlers are used.
  */
 import { NextResponse } from 'next/server';
-import { ADMIN_COOKIE, ADMIN_COOKIE_PATH, checkCredentials, createSessionToken } from '../../_lib/auth';
+import { ADMIN_COOKIE, checkCredentials, createSessionToken } from '../../_lib/auth';
+import { basesForRequest } from '../../_lib/host';
 import { isAdminConfigured } from '../../_lib/env';
 import { back, sameOrigin } from '../../_lib/http';
 
@@ -20,6 +21,6 @@ export async function POST(req: Request) {
   }
   const { token, maxAge } = await createSessionToken();
   const res = back(req, '/admin');
-  res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'strict', path: ADMIN_COOKIE_PATH, maxAge });
+  res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, secure: true, sameSite: 'strict', path: basesForRequest(req).cookiePath, maxAge });
   return res;
 }

@@ -1,7 +1,7 @@
 /** POST /admin/api/blogs — _action = save | delete | toggle (admin session required). */
 import { NextResponse } from 'next/server';
 import { createBlog, updateBlog, deleteBlog, toggleBlogStatus } from '../../_lib/blogs';
-import { guard, back, wantsJson, refreshPublic, errMsg, field } from '../../_lib/http';
+import { guard, back, hostPath, wantsJson, refreshPublic, errMsg, field } from '../../_lib/http';
 
 export const runtime = 'edge';
 
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
       const slug = input.slug.trim().toLowerCase();
       refreshPublic(['/', '/blog', ...(slug ? [`/blog/${slug}`] : [])]);
       const to = `/admin/blogs?msg=${isEdit ? 'updated' : 'created'}`;
-      return wantsJson(req) ? NextResponse.json({ ok: true, redirect: to }) : back(req, to);
+      return wantsJson(req) ? NextResponse.json({ ok: true, redirect: hostPath(req, to) }) : back(req, to);
     } catch (e) {
       return wantsJson(req) ? NextResponse.json({ error: errMsg(e) }, { status: 400 })
         : back(req, `/admin/blogs?error=${encodeURIComponent(errMsg(e))}`);

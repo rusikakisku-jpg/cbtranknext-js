@@ -22,6 +22,26 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // ── Admin subdomain (setup.cbtrank.com) ─────────────────────────────────────
+  // Same behaviour as setup.odishaaspirants.com: the admin console is served at the
+  // ROOT of the subdomain and public pages are NOT served there. These rules only
+  // match requests whose Host is setup.cbtrank.com — cbtrank.com is untouched.
+  async rewrites() {
+    const adminHost = [{ type: 'host' as const, value: 'setup.cbtrank.com' }];
+    return {
+      beforeFiles: [
+        { source: '/', has: adminHost, destination: '/admin' },
+        { source: '/robots.txt', has: adminHost, destination: '/admin/robots.txt' },
+        {
+          source: '/:path((?!_next/|admin(?:/|$)|favicon\\.ico$|favicon\\.png$|apple-touch-icon\\.png$).+)',
+          has: adminHost,
+          destination: '/admin/:path',
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
       {

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import './login.css';
 import { isAdminAuthenticated } from '../_lib/auth';
 import { isAdminConfigured } from '../_lib/env';
+import { getAdminBases, adminHref } from '../_lib/host';
 import PasswordToggle from './PasswordToggle';
 
 export const runtime = 'edge';
@@ -13,7 +14,8 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await isAdminAuthenticated()) redirect('/admin');
+  const { base, pub } = await getAdminBases();
+  if (await isAdminAuthenticated()) redirect(adminHref(base, '/'));
   const { error } = await searchParams;
   const message = !isAdminConfigured() ? ERRORS.config : (error ? ERRORS[error] || ERRORS.invalid : '');
 
@@ -22,7 +24,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
       <div className="login-wrap">
         <div className="login-card">
           <div className="brand-header">
-            <a href="/" className="brand-emblem" title="Back to Homepage">
+            <a href={`${pub}/`} className="brand-emblem" title="Back to Homepage">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="https://upload.cbtrank.com/logo.png" alt="Logo" />
             </a>
@@ -34,7 +36,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
             <div className="alert-box"><span>⚠️</span><span>{message}</span></div>
           )}
 
-          <form id="adminLoginForm" action="/admin/api/login" method="post">
+          <form id="adminLoginForm" action={`${base}/api/login`} method="post">
             <div className="form-group">
               <label htmlFor="username">Username or Email</label>
               <div className="input-box">

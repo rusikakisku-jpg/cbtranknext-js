@@ -11,17 +11,17 @@ export interface ExamFormValues {
   external_exam_id: string; youtube_link: string; custom_fields: string;
 }
 
-export default function ExamForm({ values }: { values: ExamFormValues }) {
+export default function ExamForm({ values, base }: { values: ExamFormValues; base: string }) {
   const v = values;
   return (
     <div className="admin-card">
       <div className="admin-card-header">
         <h2>{v.id ? `Edit Exam: ${v.title}` : 'Create New CBTRank Exam (Answer Key Page)'}</h2>
-        <Link href="/admin/exams" className="btn btn-secondary btn-sm">← Back to Exams</Link>
+        <Link href={`${base}/exams`} className="btn btn-secondary btn-sm">← Back to Exams</Link>
       </div>
 
 
-      <AjaxForm action="/admin/api/exams">{pending => (<>
+      <AjaxForm action={`${base}/api/exams`}>{pending => (<>
         <input type="hidden" name="_action" value="save" />
         {v.id ? <input type="hidden" name="id" value={v.id} /> : null}
 
@@ -126,7 +126,7 @@ export default function ExamForm({ values }: { values: ExamFormValues }) {
           <button type="submit" className="btn btn-primary" disabled={pending}>
             {pending ? 'Saving…' : (v.id ? '💾 Update Exam' : '🚀 Create Exam')}
           </button>
-          <Link href="/admin/exams" className="btn btn-secondary">Cancel</Link>
+          <Link href={`${base}/exams`} className="btn btn-secondary">Cancel</Link>
         </div>
       </>)}</AjaxForm>
     </div>

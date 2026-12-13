@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { ADMIN_COOKIE, ADMIN_COOKIE_PATH } from '../_lib/auth';
+import { ADMIN_COOKIE } from '../_lib/auth';
+import { basesForRequest, adminHref } from '../_lib/host';
 
 export const runtime = 'edge';
 
-export async function GET() {
-  const res = new NextResponse(null, { status: 303, headers: { Location: '/admin/login' } });
-  res.cookies.set(ADMIN_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'strict', path: ADMIN_COOKIE_PATH, maxAge: 0 });
+export async function GET(req: Request) {
+  const b = basesForRequest(req);
+  const res = new NextResponse(null, { status: 303, headers: { Location: adminHref(b.base, '/login') } });
+  res.cookies.set(ADMIN_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'strict', path: b.cookiePath, maxAge: 0 });
   return res;
 }

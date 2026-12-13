@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import ExamForm from '../../../_components/ExamForm';
 import Flash from '../../../_components/Flash';
 import { requireAdmin } from '../../../_lib/auth';
+import { getAdminBases } from '../../../_lib/host';
 import { getExam, locationToText, marksRightOf, marksWrongOf } from '../../../_lib/exams';
 
 export const runtime = 'edge';
@@ -11,6 +12,7 @@ const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
 export default async function EditExamPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
+  const { base } = await getAdminBases();
   const id = parseInt((await params).id, 10);
   if (!Number.isFinite(id)) notFound();
   let exam = null; let dbError = '';
@@ -20,7 +22,7 @@ export default async function EditExamPage({ params }: { params: Promise<{ id: s
   return (
     <>
       {dbError || !exam ? <Flash error={dbError} /> : (
-        <ExamForm values={{
+        <ExamForm base={base} values={{
           id: exam.id, title: str(exam.title), slug: str(exam.slug), subtitle: str(exam.subtitle),
           is_visible: Boolean(exam.is_visible), is_latest: Boolean(exam.is_latest), set_on_top: Boolean(exam.set_on_top),
           status: str(exam.status) || 'upcoming', last_exam_date: str(exam.last_exam_date),

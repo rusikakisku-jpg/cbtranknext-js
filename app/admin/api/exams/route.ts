@@ -1,7 +1,7 @@
 /** POST /admin/api/exams — _action = save | delete | toggle (admin session required). */
 import { NextResponse } from 'next/server';
 import { createExam, updateExam, deleteExam, toggleExamField, type ExamToggleField } from '../../_lib/exams';
-import { guard, back, wantsJson, refreshPublic, errMsg, field, checked } from '../../_lib/http';
+import { guard, back, hostPath, wantsJson, refreshPublic, errMsg, field, checked } from '../../_lib/http';
 
 export const runtime = 'edge';
 
@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       const slug = input.slug.trim().toLowerCase();
       refreshPublic(['/', '/answerkey', ...(slug ? [`/${slug}/answerkey`] : [])]);
       const to = `/admin/exams?msg=${isEdit ? 'updated' : 'created'}`;
-      return wantsJson(req) ? NextResponse.json({ ok: true, redirect: to }) : back(req, to);
+      return wantsJson(req) ? NextResponse.json({ ok: true, redirect: hostPath(req, to) }) : back(req, to);
     } catch (e) {
       return wantsJson(req) ? NextResponse.json({ error: errMsg(e) }, { status: 400 })
         : back(req, `/admin/exams?error=${encodeURIComponent(errMsg(e))}`);

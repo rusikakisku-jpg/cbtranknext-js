@@ -26,11 +26,11 @@ function applyRules(list: ExamListItem[], id: number, field: Flag): ExamListItem
   });
 }
 
-export default function ExamsTable({ initial, initialQuery }: { initial: ExamListItem[]; initialQuery: string }) {
+export default function ExamsTable({ initial, initialQuery, base, pub }: { initial: ExamListItem[]; initialQuery: string; base: string; pub: string }) {
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState(initialQuery);
   const [busy, setBusy] = useState<Record<number, boolean>>({});
-  const { post, show, Toast } = useAdminPost('/admin/api/exams');
+  const { post, show, Toast } = useAdminPost(`${base}/api/exams`);
 
   const visible = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -69,7 +69,7 @@ export default function ExamsTable({ initial, initialQuery }: { initial: ExamLis
   const Pill = ({ e, field, label }: { e: ExamListItem; field: Flag; label: string }) => {
     const on = Boolean(e[field]);
     return (
-      <form action="/admin/api/exams" method="post" onSubmit={ev => { ev.preventDefault(); toggle(e.id, field); }}>
+      <form action={`${base}/api/exams`} method="post" onSubmit={ev => { ev.preventDefault(); toggle(e.id, field); }}>
         <input type="hidden" name="_action" value="toggle" />
         <input type="hidden" name="id" value={e.id} />
         <input type="hidden" name="field" value={field} />
@@ -82,7 +82,7 @@ export default function ExamsTable({ initial, initialQuery }: { initial: ExamLis
 
   return (
     <>
-      <form method="GET" action="/admin/exams" onSubmit={ev => ev.preventDefault()} className="admin-filter-form" style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap', background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', alignItems: 'center' }}>
+      <form method="GET" action={`${base}/exams`} onSubmit={ev => ev.preventDefault()} className="admin-filter-form" style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap', background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', alignItems: 'center' }}>
         <input type="search" name="q" className="form-control" style={{ maxWidth: 300 }} placeholder="🔍 Search title or slug..." value={q} onChange={ev => setQ(ev.target.value)} />
         <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>{visible.length} of {rows.length} exams</span>
         {q && <button type="button" className="btn btn-secondary btn-sm" style={{ padding: '8px 14px' }} onClick={() => setQ('')}>Reset</button>}
@@ -105,7 +105,7 @@ export default function ExamsTable({ initial, initialQuery }: { initial: ExamLis
               <tr key={e.id} className={busy[e.id] ? 'cbt-row-busy' : ''}>
                 <td style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
                 <td>
-                  <a href={`/${e.slug}/answerkey`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <a href={`${pub}/${e.slug}/answerkey`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span>{e.title}</span><span style={{ fontSize: 11, color: '#94a3b8' }}>↗</span>
                   </a>
                   <div style={{ fontSize: 11.5, color: '#94a3b8', marginTop: 2 }}>/{e.slug}/answerkey</div>
@@ -120,9 +120,9 @@ export default function ExamsTable({ initial, initialQuery }: { initial: ExamLis
                   </div>
                 </td>
                 <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} className="cbt-actions-cell">
-                  <a href={`/${e.slug}/answerkey`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>
-                  <Link href={`/admin/exams/${e.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
-                  <form action="/admin/api/exams" method="post" onSubmit={ev => { ev.preventDefault(); remove(e.id, e.title); }}>
+                  <a href={`${pub}/${e.slug}/answerkey`} target="_blank" rel="noopener" className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>View</a>
+                  <Link href={`${base}/exams/${e.id}`} className="btn btn-secondary btn-sm" style={{ marginRight: 3 }}>Edit</Link>
+                  <form action={`${base}/api/exams`} method="post" onSubmit={ev => { ev.preventDefault(); remove(e.id, e.title); }}>
                     <input type="hidden" name="_action" value="delete" />
                     <input type="hidden" name="id" value={e.id} />
                     <button type="submit" className="btn btn-danger btn-sm" disabled={busy[e.id]}>Delete</button>

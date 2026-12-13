@@ -5,9 +5,9 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getAdminEnv, isAdminConfigured } from './env';
+import { getAdminBases, adminHref } from './host';
 
 export const ADMIN_COOKIE = 'cbt_admin_session';
-export const ADMIN_COOKIE_PATH = '/admin';
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 const enc = new TextEncoder();
@@ -72,5 +72,5 @@ export async function isAdminAuthenticated(): Promise<boolean> {
 
 /** Use at the top of every protected admin page and server action. */
 export async function requireAdmin(): Promise<void> {
-  if (!(await isAdminAuthenticated())) redirect('/admin/login');
+  if (!(await isAdminAuthenticated())) redirect(adminHref((await getAdminBases()).base, '/login'));
 }
