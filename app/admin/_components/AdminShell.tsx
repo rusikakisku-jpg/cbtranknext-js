@@ -1,0 +1,141 @@
+/**
+ * Admin layout shell — markup ported from odishaaspirants views/partials/admin-nav.ejs
+ * and admin-footer.ejs (same class names, so the scoped admin.css renders it identically).
+ */
+import Link from 'next/link';
+import AdminShellClient from './AdminShellClient';
+
+export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit';
+
+const CRUMBS: Record<AdminSection, string> = {
+  dashboard: 'Dashboard Overview',
+  exams: 'All Exams (Answer Keys)',
+  'exams-new': 'Create Exam',
+  'exams-edit': 'Edit Exam',
+  blogs: 'All Blog Articles',
+  'blogs-new': 'Create Blog Article',
+  'blogs-edit': 'Edit Blog Article',
+};
+
+export default function AdminShell({ section, children }: { section: AdminSection; children: React.ReactNode }) {
+  const is = (...s: AdminSection[]) => (s.includes(section) ? 'active' : '');
+  return (
+    <div className="cbt-admin-root admin-body">
+      <div className="admin-app-layout">
+        <div className="sidebar-backdrop" id="sidebarBackdrop" />
+
+        <aside className="admin-sidebar" id="adminSidebar">
+          <div className="sidebar-brand">
+            <Link href="/admin" className="brand-link">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://upload.cbtrank.com/logo.png" alt="CBT RANK" className="brand-logo" width={36} height={36} style={{ objectFit: 'contain' }} />
+              <div className="brand-info">
+                <span className="brand-title">CBT RANK</span>
+                <span className="brand-subtitle"><span className="status-pulse-dot" /> Admin Console Pro</span>
+              </div>
+            </Link>
+            <button type="button" className="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Sidebar">✕</button>
+          </div>
+
+          <div className="sidebar-nav-container">
+            <div className="nav-section-title">CORE MANAGEMENT</div>
+            <nav className="sidebar-nav">
+              <Link href="/admin" className={`nav-item ${is('dashboard')}`}>
+                <span className="nav-icon">📊</span><span className="nav-text">Dashboard</span>
+              </Link>
+              <Link href="/admin/exams" className={`nav-item ${is('exams', 'exams-edit')}`}>
+                <span className="nav-icon">📝</span><span className="nav-text">All Exams</span>
+              </Link>
+              <Link href="/admin/exams/new" className={`nav-item ${is('exams-new')}`}>
+                <span className="nav-icon">➕</span><span className="nav-text">Create Exam</span><span className="nav-badge new">New</span>
+              </Link>
+            </nav>
+
+            <div className="nav-section-title">BLOG &amp; CONTENT</div>
+            <nav className="sidebar-nav">
+              <Link href="/admin/blogs" className={`nav-item ${is('blogs', 'blogs-edit')}`}>
+                <span className="nav-icon">📰</span><span className="nav-text">All Blog Articles</span>
+              </Link>
+              <Link href="/admin/blogs/new" className={`nav-item ${is('blogs-new')}`}>
+                <span className="nav-icon">✍️</span><span className="nav-text">Write Article</span><span className="nav-badge new">New</span>
+              </Link>
+            </nav>
+
+            <div className="nav-section-title">LIVE WEBSITE</div>
+            <nav className="sidebar-nav">
+              <a href="/" target="_blank" rel="noopener" className="nav-item">
+                <span className="nav-icon">🌐</span><span className="nav-text">View Public Site ↗</span>
+              </a>
+              <a href="/answerkey" target="_blank" rel="noopener" className="nav-item">
+                <span className="nav-icon">🧮</span><span className="nav-text">Answer Key Calculator ↗</span>
+              </a>
+            </nav>
+          </div>
+
+          <div className="sidebar-footer">
+            <div className="system-status-chip">
+              <div className="status-indicator"><span className="ping-circle" /><span className="ping-core" /></div>
+              <div className="status-texts">
+                <div className="status-line">Cloudflare D1</div>
+                <div className="status-sub">Pages Edge Runtime</div>
+              </div>
+            </div>
+            <div className="sidebar-user-row">
+              <div className="user-avatar">CR</div>
+              <div className="user-meta">
+                <span className="user-name">Admin Portal</span>
+                <span className="user-role">Super Administrator</span>
+              </div>
+              <a href="/admin/logout" className="sidebar-logout-btn" title="Logout from Admin">🚪</a>
+            </div>
+          </div>
+        </aside>
+
+        <div className="admin-main-viewport">
+          <header className="admin-topbar">
+            <div className="topbar-left">
+              <button type="button" className="mobile-toggle-btn" id="sidebarToggleBtn" aria-label="Open Sidebar">☰</button>
+              <div className="topbar-breadcrumb">
+                <span className="crumb-root">Console</span>
+                <span className="crumb-separator">/</span>
+                <span className="crumb-current">{CRUMBS[section]}</span>
+              </div>
+            </div>
+            <div className="topbar-right">
+              <div className="live-clock-pill" id="liveClockPill">🕒 <span id="clockTime">--:--:--</span></div>
+              <a href="/" target="_blank" rel="noopener" className="topbar-btn live-site-btn">
+                <span>🌐 <span className="topbar-btn-label">View Public Site</span></span>
+                <span className="btn-arrow">↗</span>
+              </a>
+              <a href="/admin/logout" className="topbar-btn logout-btn">
+                <span>🚪 <span className="topbar-btn-label">Logout</span></span>
+              </a>
+            </div>
+          </header>
+
+          <div className="admin-container">{children}</div>
+        </div>
+      </div>
+
+      <nav className="admin-mobile-bottom-nav" aria-label="Admin Mobile Navigation">
+        <Link href="/admin" className={`bottom-nav-item ${is('dashboard')}`}>
+          <span className="bottom-nav-icon">📊</span><span className="bottom-nav-label">Home</span>
+        </Link>
+        <Link href="/admin/exams" className={`bottom-nav-item ${is('exams', 'exams-edit')}`}>
+          <span className="bottom-nav-icon">📝</span><span className="bottom-nav-label">Exams</span>
+        </Link>
+        <Link href="/admin/exams/new" className={`bottom-nav-item bottom-nav-fab-wrap ${is('exams-new')}`}>
+          <span className="bottom-nav-fab">＋</span><span className="bottom-nav-label">New Exam</span>
+        </Link>
+        <Link href="/admin/blogs" className={`bottom-nav-item ${is('blogs', 'blogs-new', 'blogs-edit')}`}>
+          <span className="bottom-nav-icon">📰</span><span className="bottom-nav-label">Blogs</span>
+        </Link>
+        <button type="button" className="bottom-nav-item bottom-nav-menu-btn" id="bottomMenuTrigger" aria-label="Open Full Menu">
+          <span className="bottom-nav-icon">☰</span><span className="bottom-nav-label">Menu</span>
+        </button>
+      </nav>
+
+      <AdminShellClient />
+    </div>
+  );
+}

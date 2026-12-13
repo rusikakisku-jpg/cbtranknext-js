@@ -2,3 +2,9 @@ name = "cbtrank"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = ".vercel/output/static"
+
+# Cloudflare D1 database used by the /admin panel (same DB the live API reads)
+[[d1_databases]]
+binding = "DB"
+database_name = "cbtrank_db"
+database_id = "fd29c541-3fd2-4fa8-8dc1-19809ab907c3"

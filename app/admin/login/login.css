@@ -1,0 +1,311 @@
+/* AUTO-SCOPED copy of odishaaspirants views/admin/login.ejs styles — limited to .cbt-admin-login (admin login only). */
+    .cbt-admin-login, .cbt-admin-login *,
+.cbt-admin-login *::before, .cbt-admin-login::before,
+.cbt-admin-login *::after, .cbt-admin-login::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    .cbt-admin-login {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(11, 79, 108, 0.22), transparent 70%),
+                  radial-gradient(circle 400px at 80% 90%, rgba(2, 132, 199, 0.1), transparent),
+                  #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Subtle Grid */
+    .cbt-admin-login::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cbt-admin-login .login-wrap {
+      width: 100%;
+      max-width: 380px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Compact Glassmorphism Card */
+    .cbt-admin-login .login-card {
+      background: rgba(17, 24, 39, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 18px;
+      padding: 28px 24px 22px;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7),
+                  0 0 0 1px rgba(255, 255, 255, 0.04),
+                  0 0 35px rgba(11, 79, 108, 0.12);
+    }
+
+    /* Sleek Header */
+    .cbt-admin-login .brand-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .cbt-admin-login .brand-emblem {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 7px;
+      margin-bottom: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease;
+      text-decoration: none;
+    }
+
+    .cbt-admin-login .brand-emblem:hover {
+      transform: scale(1.05);
+      border-color: rgba(11, 79, 108, 0.4);
+    }
+
+    .cbt-admin-login .brand-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .cbt-admin-login .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.4px;
+      margin-bottom: 4px;
+    }
+
+    .cbt-admin-login .brand-subtitle {
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    /* Alert */
+    .cbt-admin-login .alert-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form Fields */
+    .cbt-admin-login .form-group {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .cbt-admin-login .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      letter-spacing: 0.1px;
+    }
+
+    .cbt-admin-login .input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .cbt-admin-login .input-box svg {
+      position: absolute;
+      left: 13px;
+      width: 16px;
+      height: 16px;
+      fill: #64748b;
+      pointer-events: none;
+      transition: fill 0.2s ease;
+    }
+
+    .cbt-admin-login .input-control {
+      width: 100%;
+      padding: 10px 12px 10px 38px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 9px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .cbt-admin-login .input-control::placeholder {
+      color: #475569;
+    }
+
+    .cbt-admin-login .input-control:focus {
+      border-color: #0b4f6c;
+      background: rgba(15, 23, 42, 0.9);
+      box-shadow: 0 0 0 3px rgba(11, 79, 108, 0.2);
+    }
+
+    .cbt-admin-login .input-box:focus-within svg {
+      fill: #ff4d73;
+    }
+
+    /* Password Toggle */
+    .cbt-admin-login .input-box.pwd input {
+      padding-right: 38px;
+    }
+
+    .cbt-admin-login .btn-toggle-pwd {
+      position: absolute;
+      right: 4px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #94a3b8;
+      padding: 6px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      transition: color 0.15s ease;
+    }
+
+    .cbt-admin-login .btn-toggle-pwd:hover {
+      color: #ffffff;
+    }
+
+    /* Primary Submit Button */
+    .cbt-admin-login .btn-submit {
+      width: 100%;
+      background: linear-gradient(135deg, #0b4f6c 0%, #062f42 100%);
+      color: #ffffff;
+      border: none;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(11, 79, 108, 0.35);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 18px;
+    }
+
+    .cbt-admin-login .btn-submit:hover {
+      background: linear-gradient(135deg, #bd1b44 0%, #8f1230 100%);
+      box-shadow: 0 6px 18px rgba(11, 79, 108, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .cbt-admin-login .btn-submit:active {
+      transform: translateY(0);
+    }
+
+    /* Compact 1-Line Quick Access Demo Pill */
+    .cbt-admin-login .quick-access-bar {
+      margin-top: 14px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .cbt-admin-login .quick-access-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cbt-admin-login .quick-access-info code {
+      font-family: 'JetBrains Mono', monospace;
+      color: #ff8da6;
+      background: rgba(11, 79, 108, 0.2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .cbt-admin-login .btn-autofill {
+      background: rgba(2, 132, 199, 0.15);
+      border: 1px solid rgba(2, 132, 199, 0.35);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .cbt-admin-login .btn-autofill:hover {
+      background: rgba(2, 132, 199, 0.3);
+      color: #7dd3fc;
+      border-color: rgba(2, 132, 199, 0.6);
+    }
+
+    /* Footer Meta */
+    .cbt-admin-login .card-footer {
+      margin-top: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cbt-admin-login .card-footer a {
+      font-size: 12px;
+      color: #64748b;
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .cbt-admin-login .card-footer a:hover {
+      color: #cbd5e1;
+    }
+
+    .cbt-admin-login .security-note {
+      font-size: 10.5px;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
