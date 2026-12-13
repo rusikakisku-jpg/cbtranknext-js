@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
-import AdminShell from '../../_components/AdminShell';
-import BlogForm from '../../_components/BlogForm';
-import Flash from '../../_components/Flash';
-import { requireAdmin } from '../../_lib/auth';
-import { getBlog, isPublished } from '../../_lib/blogs';
+import BlogForm from '../../../_components/BlogForm';
+import Flash from '../../../_components/Flash';
+import { requireAdmin } from '../../../_lib/auth';
+import { getBlog, isPublished } from '../../../_lib/blogs';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
@@ -19,7 +18,7 @@ export default async function EditBlogPage({ params }: { params: Promise<{ id: s
   if (!blog && !dbError) notFound();
 
   return (
-    <AdminShell section="blogs-edit">
+    <>
       {dbError || !blog ? <Flash error={dbError} /> : (
         <BlogForm values={{
           id: blog.id, title: str(blog.title), slug: str(blog.slug), excerpt: str(blog.excerpt),
@@ -28,6 +27,6 @@ export default async function EditBlogPage({ params }: { params: Promise<{ id: s
           status: isPublished(blog) ? 'publish' : 'draft', published_at: str(blog.published_at || blog.publish_date),
         }} />
       )}
-    </AdminShell>
+    </>
   );
 }

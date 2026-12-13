@@ -1,9 +1,8 @@
 import { notFound } from 'next/navigation';
-import AdminShell from '../../_components/AdminShell';
-import ExamForm from '../../_components/ExamForm';
-import Flash from '../../_components/Flash';
-import { requireAdmin } from '../../_lib/auth';
-import { getExam, locationToText, marksRightOf, marksWrongOf } from '../../_lib/exams';
+import ExamForm from '../../../_components/ExamForm';
+import Flash from '../../../_components/Flash';
+import { requireAdmin } from '../../../_lib/auth';
+import { getExam, locationToText, marksRightOf, marksWrongOf } from '../../../_lib/exams';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
@@ -19,7 +18,7 @@ export default async function EditExamPage({ params }: { params: Promise<{ id: s
   if (!exam && !dbError) notFound();
 
   return (
-    <AdminShell section="exams-edit">
+    <>
       {dbError || !exam ? <Flash error={dbError} /> : (
         <ExamForm values={{
           id: exam.id, title: str(exam.title), slug: str(exam.slug), subtitle: str(exam.subtitle),
@@ -32,6 +31,6 @@ export default async function EditExamPage({ params }: { params: Promise<{ id: s
           custom_fields: str(exam.custom_fields ?? exam.customfields ?? exam.extra_fields) || '[]',
         }} />
       )}
-    </AdminShell>
+    </>
   );
 }

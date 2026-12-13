@@ -1,0 +1,35 @@
+import Link from 'next/link';
+import Flash from '../../_components/Flash';
+import BlogsTable, { type BlogListItem } from '../../_components/BlogsTable';
+import { requireAdmin } from '../../_lib/auth';
+import { listBlogs, isPublished } from '../../_lib/blogs';
+
+export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
+
+export default async function AdminBlogsPage({ searchParams }: { searchParams: Promise<{ q?: string; msg?: string; error?: string }> }) {
+  await requireAdmin();
+  const { q = '', msg, error } = await searchParams;
+  let items: BlogListItem[] = []; let dbError = '';
+  try {
+    items = (await listBlogs()).map(b => ({
+      id: Number(b.id), title: String(b.title ?? ''), slug: String(b.slug ?? ''),
+      category: String(b.category || 'General'), views: Number(b.views || 0),
+      date: String(b.published_at || b.publish_date || '').split(/[ T]/)[0], live: isPublished(b),
+    }));
+  } catch (e) { dbError = e instanceof Error ? e.message : 'Database error'; }
+
+  return (
+    <div className="admin-card">
+      <div className="admin-card-header">
+        <div>
+          <h2>All Blog Articles ({items.length})</h2>
+          <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>Write, edit, publish/unpublish or delete articles — changes save instantly</div>
+        </div>
+        <Link href="/admin/blogs/new" className="btn btn-primary">✍️ Write New Article</Link>
+      </div>
+      <Flash msg={msg} error={error || dbError} />
+      {!dbError && <BlogsTable initial={items} initialQuery={q} />}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@
  *  - marks columns resolved across schema variants (marks_right / positive_marks …).
  */
 import {
-  d1All, d1Run, getTableColumns, hasColumn, resolveColumnName, slugify, nextId, syncSequence, keepIfUnchanged,
+  d1All, d1Batch, getTableColumns, hasColumn, resolveColumnName, slugify, syncSequence, keepIfUnchanged,
 } from './db';
 
 export type ExamRow = Record<string, unknown> & { id: number; title: string; slug: string };
@@ -62,16 +62,25 @@ export function marksWrongOf(row: Record<string, unknown>): unknown {
   return row.marks_wrong ?? row.mark_wrong ?? row.negative_marks ?? row.wrong_marks ?? '';
 }
 
+/** Light list query — only the columns the list/dashboard show (no long descriptions). */
+async function listColumns(): Promise<string> {
+  const cols = await getTableColumns('exams');
+  if (!cols.length) return '*';
+  const want = ['id', 'title', 'slug', 'subtitle', 'location_id', 'is_visible', 'is_latest', 'set_on_top', 'status',
+    resolveColumnName(cols, 'marks_right', RIGHT_ALIASES), resolveColumnName(cols, 'marks_wrong', WRONG_ALIASES)];
+  return Array.from(new Set(want.filter(c => cols.includes(c)))).join(', ') || '*';
+}
+
+const EXAM_ORDER = 'ORDER BY set_on_top DESC, is_latest DESC, id DESC';
+
 export async function listExams(search = ''): Promise<ExamRow[]> {
+  const sel = await listColumns();
   const q = search.trim();
   if (q) {
     const like = `%${q}%`;
-    return d1All<ExamRow>(
-      'SELECT * FROM exams WHERE title LIKE ? OR slug LIKE ? ORDER BY set_on_top DESC, is_latest DESC, id DESC',
-      [like, like]
-    );
+    return d1All<ExamRow>(`SELECT ${sel} FROM exams WHERE title LIKE ? OR slug LIKE ? ${EXAM_ORDER}`, [like, like]);
   }
-  return d1All<ExamRow>('SELECT * FROM exams ORDER BY set_on_top DESC, is_latest DESC, id DESC');
+  return d1All<ExamRow>(`SELECT ${sel} FROM exams ${EXAM_ORDER}`);
 }
 
 export async function getExam(id: number): Promise<ExamRow | null> {
@@ -79,12 +88,8 @@ export async function getExam(id: number): Promise<ExamRow | null> {
   return rows[0] || null;
 }
 
-export async function countExams(): Promise<{ total: number; visible: number; latest: number }> {
-  const r = await d1All<{ total: number; visible: number; latest: number }>(
-    'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN is_visible = 1 THEN 1 ELSE 0 END),0) AS visible, COALESCE(SUM(CASE WHEN is_latest = 1 THEN 1 ELSE 0 END),0) AS latest FROM exams'
-  );
-  return { total: Number(r[0]?.total || 0), visible: Number(r[0]?.visible || 0), latest: Number(r[0]?.latest || 0) };
-}
+export const EXAM_COUNT_SQL = 'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN is_visible = 1 THEN 1 ELSE 0 END),0) AS visible, COALESCE(SUM(CASE WHEN is_latest = 1 THEN 1 ELSE 0 END),0) AS latest FROM exams';
+export const EXAM_RECENT_SQL = `SELECT id, title, is_visible, set_on_top FROM exams ${EXAM_ORDER} LIMIT 6`;
 
 export interface ExamInput {
   title: string; slug: string; subtitle: string;
@@ -137,11 +142,15 @@ function buildDataMap(input: ExamInput, cols: string[]) {
 export async function createExam(input: ExamInput): Promise<number> {
   const cols = await getTableColumns('exams');
   const { data, slug, setOnTop } = buildDataMap(input, cols);
-  const dup = await d1All<{ id: number }>('SELECT id FROM exams WHERE slug = ? LIMIT 1', [slug]);
+  // Round-trip 1: duplicate-slug check + next id together
+  const [dup, max] = await d1Batch([
+    { sql: 'SELECT id FROM exams WHERE slug = ? LIMIT 1', params: [slug] },
+    { sql: 'SELECT COALESCE(MAX(id), 0) AS max_id FROM exams' },
+  ]);
   if (dup.length) throw new Error(`An exam with slug '${slug}' already exists (ID #${dup[0].id}).`);
-  if (setOnTop === 1) await d1Run('UPDATE exams SET set_on_top = 0');
+  let id = parseInt(String(max[0]?.max_id ?? 0), 10) + 1;
+  if (!Number.isFinite(id) || id < 1) id = Date.now();
 
-  const id = await nextId('exams');
   const now = new Date().toISOString();
   const names = ['id']; const vals: unknown[] = [id];
   for (const [col, val] of Object.entries(data)) {
@@ -149,20 +158,26 @@ export async function createExam(input: ExamInput): Promise<number> {
   }
   if (cols.includes('created_at')) { names.push('created_at'); vals.push(now); }
   if (cols.includes('updated_at')) { names.push('updated_at'); vals.push(now); }
-  await d1Run(`INSERT INTO exams (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, vals);
+  // Round-trip 2: (reset other "top") + insert, atomically
+  const writes: { sql: string; params?: unknown[] }[] = [];
+  if (setOnTop === 1) writes.push({ sql: 'UPDATE exams SET set_on_top = 0' });
+  writes.push({ sql: `INSERT INTO exams (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, params: vals });
+  await d1Batch(writes);
   await syncSequence('exams', id);
-  const row = await d1All<{ id: number }>('SELECT id FROM exams WHERE slug = ? LIMIT 1', [slug]);
-  return row[0]?.id ?? id;
+  return id;
 }
 
 export async function updateExam(id: number, input: ExamInput): Promise<void> {
-  const existing = await getExam(id);
-  if (!existing) throw new Error(`No exam found with ID #${id}.`);
   const cols = await getTableColumns('exams');
   const { data, slug, setOnTop } = buildDataMap(input, cols);
-  const dup = await d1All<{ id: number }>('SELECT id FROM exams WHERE slug = ? AND id != ? LIMIT 1', [slug, id]);
+  // Round-trip 1: current row + duplicate-slug check together
+  const [cur, dup] = await d1Batch([
+    { sql: 'SELECT * FROM exams WHERE id = ? LIMIT 1', params: [id] },
+    { sql: 'SELECT id FROM exams WHERE slug = ? AND id != ? LIMIT 1', params: [slug, id] },
+  ]);
+  const existing = cur[0];
+  if (!existing) throw new Error(`No exam found with ID #${id}.`);
   if (dup.length) throw new Error(`Slug '${slug}' is already used by exam ID #${dup[0].id}.`);
-  if (setOnTop === 1) await d1Run('UPDATE exams SET set_on_top = 0 WHERE id != ?', [id]);
 
   const sets: string[] = []; const vals: unknown[] = [];
   for (const [col, val] of Object.entries(data)) {
@@ -174,38 +189,57 @@ export async function updateExam(id: number, input: ExamInput): Promise<void> {
   }
   if (cols.length === 0 || hasColumn(cols, 'updated_at')) { sets.push(`${resolveColumnName(cols, 'updated_at')} = ?`); vals.push(new Date().toISOString()); }
   vals.push(id);
-  await d1Run(`UPDATE exams SET ${sets.join(', ')} WHERE id = ?`, vals);
+  // Round-trip 2: (reset other "top") + update, atomically
+  const writes: { sql: string; params?: unknown[] }[] = [];
+  if (setOnTop === 1) writes.push({ sql: 'UPDATE exams SET set_on_top = 0 WHERE id != ?', params: [id] });
+  writes.push({ sql: `UPDATE exams SET ${sets.join(', ')} WHERE id = ?`, params: vals });
+  await d1Batch(writes);
 }
 
-export async function toggleExamField(id: number, field: ExamToggleField): Promise<void> {
+export interface ExamFlags { id: number; is_visible: number; is_latest: number; set_on_top: number }
+
+/** Same rules as the worker. Returns the exam's new flags (for instant UI update). */
+export async function toggleExamField(id: number, field: ExamToggleField): Promise<ExamFlags> {
   if (!(EXAM_TOGGLE_FIELDS as readonly string[]).includes(field)) throw new Error('Invalid toggle field.');
-  const cur = await d1All<Record<string, unknown>>(`SELECT ${field} FROM exams WHERE id = ?`, [id]);
-  if (!cur.length) throw new Error(`No exam found with ID #${id}.`);
-  const newValue = cur[0][field] ? 0 : 1;
   const cols = await getTableColumns('exams');
+  const cur = await d1All<Record<string, unknown>>('SELECT id, is_visible, is_latest, set_on_top FROM exams WHERE id = ?', [id]);
+  if (!cur.length) throw new Error(`No exam found with ID #${id}.`);
+  const flags: ExamFlags = {
+    id, is_visible: cur[0].is_visible ? 1 : 0, is_latest: cur[0].is_latest ? 1 : 0, set_on_top: cur[0].set_on_top ? 1 : 0,
+  };
+  const newValue = flags[field] ? 0 : 1;
   const now = new Date().toISOString();
-  const withUpdated = (sql: string, params: unknown[]) => {
+  const tail = (sql: string, params: unknown[]) => {
     if (hasColumn(cols, 'updated_at')) { sql += `, ${resolveColumnName(cols, 'updated_at')} = ?`; params.push(now); }
     return { sql: sql + ' WHERE id = ?', params: [...params, id] };
   };
+  const writes: { sql: string; params?: unknown[] }[] = [];
   if (field === 'set_on_top' && newValue === 1) {
-    await d1Run('UPDATE exams SET set_on_top = 0 WHERE id != ?', [id]);
+    writes.push({ sql: 'UPDATE exams SET set_on_top = 0 WHERE id != ?', params: [id] });
     let sql = 'UPDATE exams SET set_on_top = 1';
     if (hasColumn(cols, 'is_visible')) sql += `, ${resolveColumnName(cols, 'is_visible')} = 1`;
     if (hasColumn(cols, 'is_latest')) sql += `, ${resolveColumnName(cols, 'is_latest')} = 1`;
-    const q = withUpdated(sql, []); await d1Run(q.sql, q.params); return;
-  }
-  if (field === 'is_latest' && newValue === 1) {
+    writes.push(tail(sql, []));
+    Object.assign(flags, { set_on_top: 1, is_visible: 1, is_latest: 1 });
+  } else if (field === 'is_latest' && newValue === 1) {
     let sql = `UPDATE exams SET ${resolveColumnName(cols, 'is_latest')} = 1`;
     if (hasColumn(cols, 'is_visible')) sql += `, ${resolveColumnName(cols, 'is_visible')} = 1`;
-    const q = withUpdated(sql, []); await d1Run(q.sql, q.params); return;
+    writes.push(tail(sql, []));
+    Object.assign(flags, { is_latest: 1, is_visible: 1 });
+  } else {
+    writes.push(tail(`UPDATE exams SET ${field} = ?`, [newValue]));
+    flags[field] = newValue;
   }
-  const q = withUpdated(`UPDATE exams SET ${field} = ?`, [newValue]);
-  await d1Run(q.sql, q.params);
+  await d1Batch(writes);
+  return flags;
 }
 
-export async function deleteExam(id: number): Promise<void> {
-  const existing = await getExam(id);
-  if (!existing) throw new Error(`No exam found with ID #${id}.`);
-  await d1Run('DELETE FROM exams WHERE id = ?', [id]);
+/** Delete in ONE round-trip; returns the deleted exam's slug (for cache refresh). */
+export async function deleteExam(id: number): Promise<string> {
+  const [found] = await d1Batch([
+    { sql: 'SELECT slug FROM exams WHERE id = ? LIMIT 1', params: [id] },
+    { sql: 'DELETE FROM exams WHERE id = ?', params: [id] },
+  ]);
+  if (!found.length) throw new Error(`No exam found with ID #${id}.`);
+  return String(found[0].slug || '');
 }

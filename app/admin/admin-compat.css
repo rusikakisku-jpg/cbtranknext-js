@@ -54,3 +54,22 @@ body:has(.cbt-admin-root) {
 .cbt-admin-root .cbt-check-row label { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; cursor: pointer; }
 .cbt-admin-root textarea.form-control { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; }
 .cbt-admin-root .cbt-actions-cell form { display: inline-block; margin: 0 3px 0 0; }
+
+/* 4. Loading skeleton + instant-update feedback */
+.cbt-admin-root .cbt-skel {
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%);
+  background-size: 400% 100%;
+  animation: cbtadm-shimmer 1.2s ease-in-out infinite;
+}
+@keyframes cbtadm-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.cbt-admin-root .cbt-toggle-pill[disabled] { opacity: 0.6; cursor: progress; }
+.cbt-admin-root tr.cbt-row-busy { opacity: 0.45; transition: opacity 0.15s ease; }
+.cbt-admin-root .cbt-toast {
+  position: fixed; right: 16px; bottom: 84px; z-index: 2000; max-width: 360px;
+  padding: 11px 16px; border-radius: 8px; font-weight: 600; font-size: 13.5px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18); animation: cbtadm-toast-in 0.18s ease-out;
+}
+.cbt-admin-root .cbt-toast.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.cbt-admin-root .cbt-toast.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+@keyframes cbtadm-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (min-width: 993px) { .cbt-admin-root .cbt-toast { bottom: 24px; } }

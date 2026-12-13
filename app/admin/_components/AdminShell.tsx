@@ -1,8 +1,10 @@
+'use client';
 /**
  * Admin layout shell — markup ported from odishaaspirants views/partials/admin-nav.ejs
  * and admin-footer.ejs (same class names, so the scoped admin.css renders it identically).
  */
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import AdminShellClient from './AdminShellClient';
 
 export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit';
@@ -17,7 +19,19 @@ const CRUMBS: Record<AdminSection, string> = {
   'blogs-edit': 'Edit Blog Article',
 };
 
-export default function AdminShell({ section, children }: { section: AdminSection; children: React.ReactNode }) {
+function sectionFor(path: string): AdminSection {
+  if (path.startsWith('/admin/exams/new')) return 'exams-new';
+  if (/^\/admin\/exams\/\d+/.test(path)) return 'exams-edit';
+  if (path.startsWith('/admin/exams')) return 'exams';
+  if (path.startsWith('/admin/blogs/new')) return 'blogs-new';
+  if (/^\/admin\/blogs\/\d+/.test(path)) return 'blogs-edit';
+  if (path.startsWith('/admin/blogs')) return 'blogs';
+  return 'dashboard';
+}
+
+/** Rendered once by app/admin/(console)/layout.tsx — stays mounted while pages change. */
+export default function AdminShell({ children }: { children: React.ReactNode }) {
+  const section = sectionFor(usePathname() || '/admin');
   const is = (...s: AdminSection[]) => (s.includes(section) ? 'active' : '');
   return (
     <div className="cbt-admin-root admin-body">

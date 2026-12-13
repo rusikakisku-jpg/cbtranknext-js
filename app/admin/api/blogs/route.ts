@@ -1,6 +1,6 @@
 /** POST /admin/api/blogs — _action = save | delete | toggle (admin session required). */
 import { NextResponse } from 'next/server';
-import { createBlog, updateBlog, deleteBlog, toggleBlogStatus, getBlog } from '../../_lib/blogs';
+import { createBlog, updateBlog, deleteBlog, toggleBlogStatus } from '../../_lib/blogs';
 import { guard, back, wantsJson, refreshPublic, errMsg, field } from '../../_lib/http';
 
 export const runtime = 'edge';
@@ -30,18 +30,21 @@ export async function POST(req: Request) {
     }
   }
 
-  let q = act === 'delete' ? 'msg=deleted' : 'msg=toggled';
+  // toggle / delete — JSON for the instant (no-reload) list UI, redirect for plain form posts
   try {
     if (act === 'delete') {
-      const bl = await getBlog(id);
-      await deleteBlog(id);
-      refreshPublic(['/', '/blog', ...(bl ? [`/blog/${bl.slug}`] : [])]);
-    } else if (act === 'toggle') {
-      await toggleBlogStatus(id);
-      refreshPublic(['/', '/blog']);
-    } else {
-      throw new Error('Unknown action.');
+      const slug = await deleteBlog(id);
+      refreshPublic(['/', '/blog', ...(slug ? [`/blog/${slug}`] : [])]);
+      return wantsJson(req) ? NextResponse.json({ ok: true, id }) : back(req, '/admin/blogs?msg=deleted');
     }
-  } catch (e) { q = `error=${encodeURIComponent(errMsg(e))}`; }
-  return back(req, `/admin/blogs?${q}`);
+    if (act === 'toggle') {
+      const status = await toggleBlogStatus(id);
+      refreshPublic(['/', '/blog']);
+      return wantsJson(req) ? NextResponse.json({ ok: true, status }) : back(req, '/admin/blogs?msg=toggled');
+    }
+    throw new Error('Unknown action.');
+  } catch (e) {
+    return wantsJson(req) ? NextResponse.json({ error: errMsg(e) }, { status: 400 })
+      : back(req, `/admin/blogs?error=${encodeURIComponent(errMsg(e))}`);
+  }
 }

@@ -29,10 +29,32 @@ export async function d1Run(sql: string, params: unknown[] = []): Promise<void> 
   await stmt.run();
 }
 
+/** Several statements in ONE database round-trip (atomic). Falls back to sequential. */
+export async function d1Batch(list: { sql: string; params?: unknown[] }[]): Promise<Record<string, unknown>[][]> {
+  const d = db();
+  const stmts = list.map(q => (q.params && q.params.length ? d.prepare(q.sql).bind(...q.params) : d.prepare(q.sql)));
+  if (typeof d.batch === 'function') {
+    const res = await d.batch(stmts);
+    return res.map(r => (r && r.results) || []);
+  }
+  const out: Record<string, unknown>[][] = [];
+  for (const st of stmts) out.push(((await st.all()).results || []) as Record<string, unknown>[]);
+  return out;
+}
+
+/* Table columns rarely change → cache per worker instance for 10 minutes
+   (saves one database round-trip on almost every admin request). */
+const COLS_TTL_MS = 10 * 60 * 1000;
+const colsCache = new Map<string, { cols: string[]; at: number }>();
+
 export async function getTableColumns(table: 'exams' | 'blogs'): Promise<string[]> {
+  const hit = colsCache.get(table);
+  if (hit && Date.now() - hit.at < COLS_TTL_MS) return hit.cols;
   try {
     const info = await d1All<{ name: string }>(`PRAGMA table_info(${table})`);
-    return info.map(c => c.name);
+    const cols = info.map(c => c.name);
+    if (cols.length) colsCache.set(table, { cols, at: Date.now() });
+    return cols;
   } catch {
     return [];
   }

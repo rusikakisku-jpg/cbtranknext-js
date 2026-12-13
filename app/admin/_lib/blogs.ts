@@ -6,7 +6,7 @@
  * Improvement vs the worker: editing a post NEVER resets its view counter.
  */
 import {
-  d1All, d1Run, getTableColumns, hasColumn, resolveColumnName, slugify, nextId, syncSequence, keepIfUnchanged,
+  d1All, d1Batch, getTableColumns, hasColumn, resolveColumnName, slugify, syncSequence, keepIfUnchanged,
 } from './db';
 import { getAdminEnv } from './env';
 
@@ -43,12 +43,8 @@ export async function getBlog(id: number): Promise<BlogRow | null> {
   return rows[0] || null;
 }
 
-export async function countBlogs(): Promise<{ total: number; published: number; views: number }> {
-  const r = await d1All<{ total: number; published: number; views: number }>(
-    "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN LOWER(status) IN ('publish','published') THEN 1 ELSE 0 END),0) AS published, COALESCE(SUM(views),0) AS views FROM blogs"
-  );
-  return { total: Number(r[0]?.total || 0), published: Number(r[0]?.published || 0), views: Number(r[0]?.views || 0) };
-}
+export const BLOG_COUNT_SQL = "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN LOWER(status) IN ('publish','published') THEN 1 ELSE 0 END),0) AS published, COALESCE(SUM(views),0) AS views FROM blogs";
+export const BLOG_RECENT_SQL = 'SELECT id, title, status FROM blogs ORDER BY id DESC LIMIT 6';
 
 export interface BlogInput {
   title: string; slug: string; excerpt: string; category: string; author: string;
@@ -97,9 +93,14 @@ function fieldsFor(input: BlogInput, prevPublished: string | null) {
 export async function createBlog(input: BlogInput): Promise<number> {
   const cols = await getTableColumns('blogs');
   const { slug, fields } = fieldsFor(input, null);
-  const dup = await d1All<{ id: number }>('SELECT id FROM blogs WHERE slug = ? LIMIT 1', [slug]);
+  // Round-trip 1: duplicate-slug check + next id together
+  const [dup, max] = await d1Batch([
+    { sql: 'SELECT id FROM blogs WHERE slug = ? LIMIT 1', params: [slug] },
+    { sql: 'SELECT COALESCE(MAX(id), 0) AS max_id FROM blogs' },
+  ]);
   if (dup.length) throw new Error(`A blog with slug '${slug}' already exists (ID #${dup[0].id}).`);
-  const id = await nextId('blogs');
+  let id = parseInt(String(max[0]?.max_id ?? 0), 10) + 1;
+  if (!Number.isFinite(id) || id < 1) id = Date.now();
   const now = new Date().toISOString();
   const names = ['id']; const vals: unknown[] = [id]; const handled = new Set<string>(['id']);
   const add = (col: string, val: unknown) => { const l = col.toLowerCase(); if (!handled.has(l)) { handled.add(l); names.push(col); vals.push(val); } };
@@ -107,20 +108,25 @@ export async function createBlog(input: BlogInput): Promise<number> {
   if (hasColumn(cols, 'views')) add(resolveColumnName(cols, 'views'), 0);
   if (hasColumn(cols, 'created_at')) add(resolveColumnName(cols, 'created_at'), now);
   if (hasColumn(cols, 'updated_at')) add(resolveColumnName(cols, 'updated_at'), now);
-  await d1Run(`INSERT INTO blogs (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, vals);
+  // Round-trip 2: insert
+  await d1Batch([{ sql: `INSERT INTO blogs (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`, params: vals }]);
   await syncSequence('blogs', id);
-  const row = await d1All<{ id: number }>('SELECT id FROM blogs WHERE slug = ? LIMIT 1', [slug]);
-  return row[0]?.id ?? id;
+  return id;
 }
 
 export async function updateBlog(id: number, input: BlogInput): Promise<void> {
-  const existing = await getBlog(id);
+  const cols = await getTableColumns('blogs');
+  const slugGuess = input.slug.trim().toLowerCase() || slugify(input.title.trim());
+  // Round-trip 1: current row + duplicate-slug check together
+  const [cur, dup] = await d1Batch([
+    { sql: 'SELECT * FROM blogs WHERE id = ? LIMIT 1', params: [id] },
+    { sql: 'SELECT id FROM blogs WHERE slug = ? AND id != ? LIMIT 1', params: [slugGuess, id] },
+  ]);
+  const existing = cur[0];
   if (!existing) throw new Error(`No blog found with ID #${id}.`);
   const prev = (existing.published_at || existing.publish_date) ? String(existing.published_at || existing.publish_date) : null;
-  const cols = await getTableColumns('blogs');
   const { slug, fields } = fieldsFor(input, prev);
-  const dup = await d1All<{ id: number }>('SELECT id FROM blogs WHERE slug = ? AND id != ? LIMIT 1', [slug, id]);
-  if (dup.length) throw new Error(`Slug '${slug}' is already used by blog ID #${dup[0].id}.`);
+  if (dup.length && slug === slugGuess) throw new Error(`Slug '${slug}' is already used by blog ID #${dup[0].id}.`);
   const sets: string[] = []; const vals: unknown[] = []; const handled = new Set<string>();
   const add = (col: string, val: unknown) => { const l = col.toLowerCase(); if (!handled.has(l)) { handled.add(l); sets.push(`${col} = ?`); vals.push(val); } };
   for (const f of fields) {
@@ -131,14 +137,16 @@ export async function updateBlog(id: number, input: BlogInput): Promise<void> {
   }
   if (hasColumn(cols, 'updated_at')) add(resolveColumnName(cols, 'updated_at'), new Date().toISOString());
   vals.push(id);
-  await d1Run(`UPDATE blogs SET ${sets.join(', ')} WHERE id = ?`, vals);
+  // Round-trip 2: update
+  await d1Batch([{ sql: `UPDATE blogs SET ${sets.join(', ')} WHERE id = ?`, params: vals }]);
 }
 
-export async function toggleBlogStatus(id: number): Promise<void> {
-  const cur = await getBlog(id);
-  if (!cur) throw new Error(`No blog found with ID #${id}.`);
-  const newStatus = isPublished(cur) ? 'draft' : 'publish';
+/** Flips publish ↔ draft (same as the worker). Returns the new status. */
+export async function toggleBlogStatus(id: number): Promise<string> {
   const cols = await getTableColumns('blogs');
+  const cur = await d1All<Record<string, unknown>>('SELECT id, status FROM blogs WHERE id = ? LIMIT 1', [id]);
+  if (!cur.length) throw new Error(`No blog found with ID #${id}.`);
+  const newStatus = isPublished(cur[0]) ? 'draft' : 'publish';
   const nowIso = new Date().toISOString();
   let sql = 'UPDATE blogs SET status = ?'; const params: unknown[] = [newStatus];
   if (newStatus === 'publish') {
@@ -146,11 +154,16 @@ export async function toggleBlogStatus(id: number): Promise<void> {
     if (hasColumn(cols, 'publish_date')) { sql += `, ${resolveColumnName(cols, 'publish_date')} = ?`; params.push(nowIso.split('T')[0]); }
   }
   if (hasColumn(cols, 'updated_at')) { sql += `, ${resolveColumnName(cols, 'updated_at')} = ?`; params.push(nowIso); }
-  await d1Run(sql + ' WHERE id = ?', [...params, id]);
+  await d1Batch([{ sql: sql + ' WHERE id = ?', params: [...params, id] }]);
+  return newStatus;
 }
 
-export async function deleteBlog(id: number): Promise<void> {
-  const cur = await getBlog(id);
-  if (!cur) throw new Error(`No blog found with ID #${id}.`);
-  await d1Run('DELETE FROM blogs WHERE id = ?', [id]);
+/** Delete in ONE round-trip; returns the deleted blog's slug (for cache refresh). */
+export async function deleteBlog(id: number): Promise<string> {
+  const [found] = await d1Batch([
+    { sql: 'SELECT slug FROM blogs WHERE id = ? LIMIT 1', params: [id] },
+    { sql: 'DELETE FROM blogs WHERE id = ?', params: [id] },
+  ]);
+  if (!found.length) throw new Error(`No blog found with ID #${id}.`);
+  return String(found[0].slug || '');
 }

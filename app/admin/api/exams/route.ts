@@ -1,6 +1,6 @@
 /** POST /admin/api/exams — _action = save | delete | toggle (admin session required). */
 import { NextResponse } from 'next/server';
-import { createExam, updateExam, deleteExam, toggleExamField, getExam, type ExamToggleField } from '../../_lib/exams';
+import { createExam, updateExam, deleteExam, toggleExamField, type ExamToggleField } from '../../_lib/exams';
 import { guard, back, wantsJson, refreshPublic, errMsg, field, checked } from '../../_lib/http';
 
 export const runtime = 'edge';
@@ -35,18 +35,21 @@ export async function POST(req: Request) {
     }
   }
 
-  let q = act === 'delete' ? 'msg=deleted' : 'msg=toggled';
+  // toggle / delete — JSON for the instant (no-reload) list UI, redirect for plain form posts
   try {
     if (act === 'delete') {
-      const ex = await getExam(id);
-      await deleteExam(id);
-      refreshPublic(['/', '/answerkey', ...(ex ? [`/${ex.slug}/answerkey`] : [])]);
-    } else if (act === 'toggle') {
-      await toggleExamField(id, field(fd, 'field') as ExamToggleField);
-      refreshPublic(['/', '/answerkey']);
-    } else {
-      throw new Error('Unknown action.');
+      const slug = await deleteExam(id);
+      refreshPublic(['/', '/answerkey', ...(slug ? [`/${slug}/answerkey`] : [])]);
+      return wantsJson(req) ? NextResponse.json({ ok: true, id }) : back(req, '/admin/exams?msg=deleted');
     }
-  } catch (e) { q = `error=${encodeURIComponent(errMsg(e))}`; }
-  return back(req, `/admin/exams?${q}`);
+    if (act === 'toggle') {
+      const flags = await toggleExamField(id, field(fd, 'field') as ExamToggleField);
+      refreshPublic(['/', '/answerkey']);
+      return wantsJson(req) ? NextResponse.json({ ok: true, flags }) : back(req, '/admin/exams?msg=toggled');
+    }
+    throw new Error('Unknown action.');
+  } catch (e) {
+    return wantsJson(req) ? NextResponse.json({ error: errMsg(e) }, { status: 400 })
+      : back(req, `/admin/exams?error=${encodeURIComponent(errMsg(e))}`);
+  }
 }

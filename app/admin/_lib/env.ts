@@ -16,6 +16,8 @@ export interface D1PreparedLike {
 }
 export interface D1Like {
   prepare: (sql: string) => D1PreparedLike;
+  /** Runs several statements in ONE round-trip (atomic transaction). */
+  batch?: (stmts: D1PreparedLike[]) => Promise<{ results?: Record<string, unknown>[] }[]>;
 }
 
 type AnyEnv = Record<string, unknown>;

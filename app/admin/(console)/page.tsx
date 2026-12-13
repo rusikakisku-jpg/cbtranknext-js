@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import AdminShell from './_components/AdminShell';
-import Flash from './_components/Flash';
-import { requireAdmin } from './_lib/auth';
-import { countExams, listExams } from './_lib/exams';
-import { countBlogs, listBlogs, isPublished } from './_lib/blogs';
+import Flash from '../_components/Flash';
+import { requireAdmin } from '../_lib/auth';
+import { getDashboardData } from '../_lib/dashboard';
+import { isPublished } from '../_lib/blogs';
 
 export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
@@ -12,9 +11,11 @@ export default async function AdminDashboard() {
   await requireAdmin();
   let error = '';
   let ex = { total: 0, visible: 0, latest: 0 }, bl = { total: 0, published: 0, views: 0 };
-  let recentExams: Awaited<ReturnType<typeof listExams>> = [], recentBlogs: Awaited<ReturnType<typeof listBlogs>> = [];
+  let recentExams: Awaited<ReturnType<typeof getDashboardData>>['recentExams'] = [];
+  let recentBlogs: Awaited<ReturnType<typeof getDashboardData>>['recentBlogs'] = [];
   try {
-    [ex, bl, recentExams, recentBlogs] = await Promise.all([countExams(), countBlogs(), listExams(), listBlogs()]);
+    const d = await getDashboardData(); // one database round-trip
+    ex = d.exams; bl = d.blogs; recentExams = d.recentExams; recentBlogs = d.recentBlogs;
   } catch (e) { error = e instanceof Error ? e.message : 'Database error'; }
 
   const card = (title: string, val: React.ReactNode, sub: string, subColor: string, icon: string, bg: string, color: string) => (
@@ -31,7 +32,7 @@ export default async function AdminDashboard() {
   );
 
   return (
-    <AdminShell section="dashboard">
+    <>
       <div className="admin-welcome-banner" style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', borderRadius: 12, padding: '22px 26px', marginBottom: 24, color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
@@ -79,7 +80,7 @@ export default async function AdminDashboard() {
           <table className="admin-table">
             <thead><tr><th style={{ width: 50 }}>ID</th><th>Exam</th><th style={{ width: 110 }}>Visible</th><th style={{ width: 90, textAlign: 'right' }}>Action</th></tr></thead>
             <tbody>
-              {recentExams.slice(0, 6).map(e => (
+              {recentExams.map(e => (
                 <tr key={e.id}>
                   <td style={{ fontWeight: 600, color: '#64748b' }}>#{e.id}</td>
                   <td style={{ fontWeight: 600 }}>{String(e.title)}{e.set_on_top ? <span style={{ marginLeft: 6, background: '#fef08a', color: '#854d0e', padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700 }}>★ TOP</span> : null}</td>
@@ -102,7 +103,7 @@ export default async function AdminDashboard() {
           <table className="admin-table">
             <thead><tr><th style={{ width: 50 }}>ID</th><th>Article</th><th style={{ width: 110 }}>Status</th><th style={{ width: 90, textAlign: 'right' }}>Action</th></tr></thead>
             <tbody>
-              {recentBlogs.slice(0, 6).map(bp => (
+              {recentBlogs.map(bp => (
                 <tr key={bp.id}>
                   <td style={{ fontWeight: 600, color: '#64748b' }}>#{bp.id}</td>
                   <td style={{ fontWeight: 600 }}>{String(bp.title)}</td>
@@ -115,6 +116,6 @@ export default async function AdminDashboard() {
           </table>
         </div>
       </div>
-    </AdminShell>
+    </>
   );
 }
