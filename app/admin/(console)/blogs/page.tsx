@@ -16,7 +16,8 @@ export default async function AdminBlogsPage({ searchParams }: { searchParams: P
   try {
     items = (await listBlogs()).map(b => ({
       id: Number(b.id), title: String(b.title ?? ''), slug: String(b.slug ?? ''),
-      category: String(b.category || 'General'), views: Number(b.views || 0),
+      category: String(b.category || 'Syllabus & Exam pattern'), views: Number(b.views || 0),
+      cover: (() => { const c = String(b.cover_image || b.image || '').trim(); return !c ? '' : /^(https?:|data:)/i.test(c) ? c : `https://upload.cbtrank.com/${c.replace(/^\/+/, '')}`; })(),
       date: String(b.published_at || b.publish_date || '').split(/[ T]/)[0], live: isPublished(b),
     }));
   } catch (e) { dbError = e instanceof Error ? e.message : 'Database error'; }

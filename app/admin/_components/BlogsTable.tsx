@@ -3,19 +3,35 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAdminPost } from './useAdminPost';
+import AssetsModal from './AssetsModal';
 
-export interface BlogListItem { id: number; title: string; slug: string; category: string; views: number; date: string; live: boolean }
+const CATEGORIES = ['Syllabus & Exam pattern', 'Exam date Out', 'City Intimation Out', 'Answerkey Out', 'Admit Card Out'];
+
+export interface BlogListItem { id: number; title: string; slug: string; category: string; views: number; date: string; live: boolean; cover?: string }
 
 export default function BlogsTable({ initial, initialQuery, base, pub }: { initial: BlogListItem[]; initialQuery: string; base: string; pub: string }) {
   const [rows, setRows] = useState(initial);
   const [q, setQ] = useState(initialQuery);
   const [busy, setBusy] = useState<Record<number, boolean>>({});
   const { post, show, Toast } = useAdminPost(`${base}/api/blogs`);
+  const [cat, setCat] = useState('All');
+  const [st, setSt] = useState<'all' | 'publish' | 'draft'>('all');
+  const [assetsOpen, setAssetsOpen] = useState(false);
+  const stats = useMemo(() => {
+    const published = rows.filter(b => b.live).length;
+    return { total: rows.length, published, drafts: rows.length - published, views: rows.reduce((n, b) => n + (b.views || 0), 0) };
+  }, [rows]);
 
   const visible = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return t ? rows.filter(b => b.title.toLowerCase().includes(t) || b.slug.toLowerCase().includes(t)) : rows;
-  }, [rows, q]);
+    return rows.filter(b => {
+      if (st === 'publish' && !b.live) return false;
+      if (st === 'draft' && b.live) return false;
+      if (cat === 'Other' && CATEGORIES.includes(b.category)) return false;
+      if (cat !== 'All' && cat !== 'Other' && b.category !== cat) return false;
+      return !t || b.title.toLowerCase().includes(t) || b.slug.toLowerCase().includes(t) || b.category.toLowerCase().includes(t);
+    });
+  }, [rows, q, cat, st]);
 
   async function toggle(id: number) {
     if (busy[id]) return;
@@ -48,6 +64,26 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
 
   return (
     <>
+      <div className="stats-grid cbt-blog-stats">
+        {([['Total Articles', stats.total, '📚', '#0284c7'], ['Published Live', stats.published, '🚀', '#059669'], ['Drafts', stats.drafts, '📝', '#d97706'], ['Total Views', stats.views.toLocaleString('en-IN'), '👁️', '#7c3aed']] as const).map(([label, val, icon, color]) => (
+          <div className="stat-card" key={label}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div><h3>{label}</h3><div className="stat-val" style={{ color }}>{val}</div></div>
+              <div style={{ width: 40, height: 40, borderRadius: 10, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{icon}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="cbt-pills" style={{ marginBottom: 14 }}>
+        {['All', ...CATEGORIES, 'Other'].map(c => (
+          <button key={c} type="button" className={`cbt-pill ${st === 'all' && cat === c ? 'active' : ''}`} onClick={() => { setCat(c); setSt('all'); }}>{c === 'All' ? 'All Categories' : c}</button>
+        ))}
+        <button type="button" className={`cbt-pill ${st === 'publish' ? 'active' : ''}`} onClick={() => { setSt('publish'); setCat('All'); }}>Published</button>
+        <button type="button" className={`cbt-pill ${st === 'draft' ? 'active' : ''}`} onClick={() => { setSt('draft'); setCat('All'); }}>Drafts</button>
+        <button type="button" className="cbt-pill" style={{ marginLeft: 'auto' }} onClick={() => setAssetsOpen(true)}>📁 Assets Library</button>
+      </div>
+
       <form method="GET" action={`${base}/blogs`} onSubmit={ev => ev.preventDefault()} className="admin-filter-form" style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap', background: '#f8fafc', padding: 14, borderRadius: 8, border: '1px solid #e2e8f0', alignItems: 'center' }}>
         <input type="search" name="q" className="form-control" style={{ maxWidth: 300 }} placeholder="🔍 Search title or slug..." value={q} onChange={ev => setQ(ev.target.value)} />
         <span style={{ fontSize: 12.5, color: '#64748b', fontWeight: 600 }}>{visible.length} of {rows.length} articles</span>
@@ -71,6 +107,10 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
               <tr key={b.id} className={busy[b.id] ? 'cbt-row-busy' : ''}>
                 <td className="m-id" style={{ fontWeight: 600, color: '#64748b' }}>#{b.id}</td>
                 <td className="m-title">
+                  {b.cover
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={b.cover} alt="" loading="lazy" className="cbt-blog-thumb" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+                    : null}
                   <a href={`${pub}/blog/${b.slug}`} target="_blank" rel="noopener" style={{ fontWeight: 600, color: '#0f172a', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5 }}>
                     <span>{b.title}</span><span style={{ fontSize: 11, color: '#94a3b8' }}>↗</span>
                   </a>
@@ -105,6 +145,7 @@ export default function BlogsTable({ initial, initialQuery, base, pub }: { initi
         </table>
       </div>
       {Toast}
+      <AssetsModal base={base} mode="manage" open={assetsOpen} onClose={() => setAssetsOpen(false)} />
     </>
   );
 }

@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 
-export default function AjaxForm({ action, children }: { action: string; children: (pending: boolean) => React.ReactNode }) {
+export default function AjaxForm({ action, children, beforeSubmit }: { action: string; children: (pending: boolean) => React.ReactNode; beforeSubmit?: () => void }) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   return (
@@ -14,6 +14,7 @@ export default function AjaxForm({ action, children }: { action: string; childre
       method="post"
       onSubmit={async e => {
         e.preventDefault();
+        try { beforeSubmit?.(); } catch { /* ignore */ }
         setPending(true); setError('');
         try {
           const res = await fetch(action, { method: 'POST', body: new FormData(e.currentTarget), headers: { Accept: 'application/json' }, credentials: 'same-origin' });

@@ -10,7 +10,7 @@ export default async function NewBlogPage() {
   const { base } = await getAdminBases();
   return (
     <>
-      <BlogForm base={base} values={{ title: '', slug: '', excerpt: '', category: 'Exam Analysis', author: 'Team CBTRANK', cover_image: '', content: '', status: 'publish', published_at: '' }} />
+      <BlogForm base={base} values={{ title: '', slug: '', excerpt: '', category: 'Syllabus & Exam pattern', author: 'Mangal', cover_image: '', content: '', status: 'publish', published_at: '' }} />
     </>
   );
 }

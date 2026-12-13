@@ -12,6 +12,11 @@ import { getAdminEnv } from './env';
 
 export type BlogRow = Record<string, unknown> & { id: number; title: string; slug: string };
 
+/** Same defaults & category list as the live blogs worker (worker-blogs-crud). */
+export const BLOG_DEFAULT_CATEGORY = 'Syllabus & Exam pattern';
+export const BLOG_DEFAULT_AUTHOR = 'Mangal';
+export const BLOG_CATEGORIES = ['Syllabus & Exam pattern', 'Exam date Out', 'City Intimation Out', 'Answerkey Out', 'Admit Card Out'] as const;
+
 export function formatCoverUrl(raw: string): string {
   const t = (raw || '').trim();
   if (!t) return '';
@@ -60,14 +65,17 @@ function fieldsFor(input: BlogInput, prevPublished: string | null) {
   const nowIso = new Date().toISOString();
   const today = nowIso.split('T')[0];
   let publishedAt = input.published_at.trim();
-  if (status === 'publish') {
-    if (!publishedAt) publishedAt = prevPublished || nowIso;
-    else if (publishedAt.length === 10 && publishedAt !== prevPublished) publishedAt += ' 00:00:00'; // unchanged date stays exactly as stored
+  if (publishedAt.length === 10) {
+    // date picker gives YYYY-MM-DD (worker stores 'YYYY-MM-DD 00:00:00');
+    // if it is the already-stored day, keep the stored value exactly
+    const prevDay = prevPublished ? prevPublished.split(/[T ]/)[0] : '';
+    publishedAt = prevPublished && prevDay === publishedAt ? prevPublished : publishedAt + ' 00:00:00';
   }
+  if (status === 'publish' && !publishedAt) publishedAt = prevPublished || nowIso;
   const publishDate = publishedAt
     ? (publishedAt.includes('T') ? publishedAt.split('T')[0] : publishedAt.split(' ')[0])
     : (status === 'publish' ? today : '');
-  const author = input.author.trim() || 'Team CBTRANK';
+  const author = input.author.trim() || BLOG_DEFAULT_AUTHOR;
   const cover = formatCoverUrl(input.cover_image);
   const content = input.content.trim();
   return {
@@ -76,7 +84,7 @@ function fieldsFor(input: BlogInput, prevPublished: string | null) {
       { key: 'title', val: title, aliases: [] as string[] },
       { key: 'slug', val: slug, aliases: [] },
       { key: 'excerpt', val: input.excerpt.trim(), aliases: [] },
-      { key: 'category', val: input.category.trim() || 'Exam Analysis', aliases: [] },
+      { key: 'category', val: input.category.trim() || BLOG_DEFAULT_CATEGORY, aliases: [] },
       { key: 'author', val: author, aliases: ['author_name'] },
       { key: 'author_name', val: author, aliases: ['author'] },
       { key: 'cover_image', val: cover, aliases: ['image', 'coverImage', 'thumbnail'] },

@@ -10,19 +10,12 @@
 import { d1All, d1Batch } from './db';
 
 export const SITE_SETTING_DEFAULTS = {
-  cbt_notice_enabled: '0',
-  cbt_notice_text: '',
-  cbt_notice_url: '',
-  cbt_notice_bg: '#0044cc',
-  cbt_notice_color: '#ffffff',
   cbt_ads_enabled: '1',
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
 export type SiteSettings = Record<SiteSettingKey, string>;
 export const SITE_SETTING_KEYS = Object.keys(SITE_SETTING_DEFAULTS) as SiteSettingKey[];
-
-const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   const out: SiteSettings = { ...SITE_SETTING_DEFAULTS };
@@ -38,26 +31,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 /** Validate + normalise submitted values (never trusts the browser). */
 export function cleanSiteSettings(input: Partial<Record<SiteSettingKey, string>>): SiteSettings {
-  const v = { ...SITE_SETTING_DEFAULTS, ...input } as SiteSettings;
-  const text = String(v.cbt_notice_text || '').replace(/\s+/g, ' ').trim();
-  if (text.length > 250) throw new Error('Notice text can be at most 250 characters.');
-  const url = String(v.cbt_notice_url || '').trim();
-  if (url && !/^https?:\/\/[^\s]+$/i.test(url) && !/^\/[^\s]*$/.test(url)) {
-    throw new Error('Notice link must start with https:// (or be a site path like /answerkey).');
-  }
-  const bg = String(v.cbt_notice_bg || '').trim();
-  const color = String(v.cbt_notice_color || '').trim();
-  if (!HEX.test(bg) || !HEX.test(color)) throw new Error('Colours must be in #RRGGBB format.');
-  const enabled = v.cbt_notice_enabled === '1' ? '1' : '0';
-  if (enabled === '1' && !text) throw new Error('Write the notice text before turning the notice bar ON.');
-  return {
-    cbt_notice_enabled: enabled,
-    cbt_notice_text: text,
-    cbt_notice_url: url,
-    cbt_notice_bg: bg.toLowerCase(),
-    cbt_notice_color: color.toLowerCase(),
-    cbt_ads_enabled: v.cbt_ads_enabled === '0' ? '0' : '1',
-  };
+  return { cbt_ads_enabled: input.cbt_ads_enabled === '0' ? '0' : '1' };
 }
 
 /** Upsert only our own `cbt_` keys — every other row of the settings table is left untouched. */
