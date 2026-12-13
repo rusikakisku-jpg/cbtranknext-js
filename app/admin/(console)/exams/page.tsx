@@ -14,12 +14,23 @@ export default async function AdminExamsPage({ searchParams }: { searchParams: P
   const { q = '', msg, error } = await searchParams;
   let items: ExamListItem[] = []; let dbError = '';
   try {
-    items = (await listExams()).map(e => ({
-      id: Number(e.id), title: String(e.title ?? ''), slug: String(e.slug ?? ''),
-      location: locationToText(e.location_id),
-      marks: `+${String(marksRightOf(e))} / −${String(marksWrongOf(e))}`,
-      is_visible: e.is_visible ? 1 : 0, is_latest: e.is_latest ? 1 : 0, set_on_top: e.set_on_top ? 1 : 0,
-    }));
+    items = (await listExams()).map(e => {
+      const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+      let customCount = 0;
+      try { const cf = JSON.parse(str(e.custom_fields) || '[]'); customCount = Array.isArray(cf) ? cf.length : 0; } catch { customCount = 0; }
+      const st = str(e.status).trim().toLowerCase();
+      return {
+        id: Number(e.id), title: str(e.title), slug: str(e.slug), subtitle: str(e.subtitle),
+        location: locationToText(e.location_id), locationType: str(e.location_type_id) || 'States/UT',
+        marks: `+${str(marksRightOf(e))} / −${str(marksWrongOf(e))}`,
+        is_visible: e.is_visible ? 1 : 0, is_latest: e.is_latest ? 1 : 0, set_on_top: e.set_on_top ? 1 : 0,
+        status: ['upcoming', 'active', 'completed'].includes(st) ? st : 'upcoming',
+        sequence: e.is_latest ? (parseInt(str(e.sequence), 10) || 0) : 0,
+        last_exam_date: str(e.last_exam_date).trim(), answerkey_publish_date: str(e.answerkey_publish_date).trim(),
+        external_exam_id: str(e.external_exam_id), key_link: str(e.answerkey_login_link), youtube: str(e.youtube_link),
+        has_desc: Number(e.has_desc || 0) === 1, custom_count: customCount,
+      };
+    });
   } catch (e) { dbError = e instanceof Error ? e.message : 'Database error'; }
 
   return (

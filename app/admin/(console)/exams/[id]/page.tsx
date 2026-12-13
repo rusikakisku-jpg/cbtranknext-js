@@ -25,7 +25,7 @@ export default async function EditExamPage({ params }: { params: Promise<{ id: s
         <ExamForm base={base} values={{
           id: exam.id, title: str(exam.title), slug: str(exam.slug), subtitle: str(exam.subtitle),
           is_visible: Boolean(exam.is_visible), is_latest: Boolean(exam.is_latest), set_on_top: Boolean(exam.set_on_top),
-          status: str(exam.status) || 'upcoming', last_exam_date: str(exam.last_exam_date),
+          status: str(exam.status).trim().toLowerCase() || 'upcoming', last_exam_date: str(exam.last_exam_date), answerkey_publish_date: str(exam.answerkey_publish_date),
           location_type_id: str(exam.location_type_id) || 'States/UT', location_id: locationToText(exam.location_id),
           marks_right: str(marksRightOf(exam)), marks_wrong: str(marksWrongOf(exam)),
           answerkey_login_link: str(exam.answerkey_login_link), description: str(exam.description),

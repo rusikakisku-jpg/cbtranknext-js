@@ -145,3 +145,41 @@ body:has(.cbt-admin-root) {
   .cbt-admin-root .cbt-pill[style] { margin-left: 0 !important; }
   .cbt-admin-root .cbt-blog-thumb { width: 72px; height: 48px; }
 }
+
+/* 6. Exams (worker parity): sections, status, latest serial order, chips */
+.cbt-admin-root .cbt-section-title {
+  font-size: 12px; font-weight: 800; color: #0b4f6c; text-transform: uppercase; letter-spacing: .6px;
+  margin: 22px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e0f2fe;
+}
+.cbt-admin-root .cbt-section-title:first-of-type { margin-top: 4px; }
+.cbt-admin-root .cbt-status { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: middle; }
+.cbt-admin-root .cbt-seq { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; color: #0369a1; background: #e0f2fe; border: 1px solid #bae6fd; padding: 1px 7px; border-radius: 6px; }
+.cbt-admin-root .cbt-order-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.cbt-admin-root .cbt-drag { cursor: grab; user-select: none; padding: 2px 6px; border-radius: 6px; background: #f1f5f9; border: 1px solid #e2e8f0; }
+.cbt-admin-root .cbt-mini { border: 1px solid #e2e8f0; background: #fff; border-radius: 6px; font-size: 11px; padding: 2px 6px; cursor: pointer; line-height: 1.3; }
+.cbt-admin-root .cbt-mini:hover { background: #0b4f6c; color: #fff; border-color: #0b4f6c; }
+.cbt-admin-root tr.cbt-dragging { opacity: .45; outline: 2px dashed #0b4f6c; }
+.cbt-admin-root .cbt-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cbt-admin-root .cbt-chip { font: inherit; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; text-decoration: none; cursor: pointer; }
+.cbt-admin-root .cbt-chip.red { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.cbt-admin-root .cbt-chip.purple { border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }
+.cbt-admin-root .cbt-flag-cards { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px !important; }
+.cbt-admin-root .cbt-flag-cards > label { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; background: #f8fafc; align-items: flex-start !important; }
+.cbt-admin-root .cbt-flag-cards > label:has(input:checked) { background: #ecfdf5; border-color: #a7f3d0; }
+.cbt-admin-root .cbt-flag-cards > label span { display: flex; flex-direction: column; gap: 2px; }
+.cbt-admin-root .cbt-flag-cards > label small { font-size: 11.5px; font-weight: 500; color: #64748b; }
+
+@media screen and (max-width: 992px) {
+  .cbt-admin-root .admin-table.cbt-mlist td.m-order { order: 0; flex: 1 1 100%; text-align: left !important; }
+  .cbt-admin-root .admin-table.cbt-mlist td.m-order:has(> span[style]) { display: none !important; } /* hide the empty "—" */
+  .cbt-admin-root .admin-table.cbt-mlist td.m-dates { order: 3; flex: 1 1 100%; }
+  .cbt-admin-root .cbt-mini { min-width: 36px; min-height: 32px; font-size: 13px; }
+  .cbt-admin-root .cbt-drag { display: none; } /* touch: use ▲ ▼ */
+}
+@media screen and (max-width: 768px) {
+  .cbt-admin-root .cbt-flag-cards { grid-template-columns: 1fr; }
+}
+@media screen and (min-width: 993px) {
+  .cbt-admin-root .admin-table.cbt-exams-table th,
+  .cbt-admin-root .admin-table.cbt-exams-table td { padding-left: 10px; padding-right: 10px; }
+}
