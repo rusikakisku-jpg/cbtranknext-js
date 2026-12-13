@@ -11,6 +11,7 @@ import AdsterraBanner from "./components/AdsterraBanner";
 import { getAdSenseClientId } from "./config/adsense";
 import { MONETAG_CONFIG } from "./config/monetag";
 import MonetagVignette from "./components/MonetagVignette";
+import SiteLiveSettings from "./components/SiteLiveSettings";
 import { getAdsConsentDefaultScript } from "./config/ads-consent";
 
 export const metadata: Metadata = {
@@ -140,6 +141,7 @@ export default function RootLayout({
         <AdsterraSocialBar />
         <div className="page-body">
           <Navbar />
+          <SiteLiveSettings />
           {children}
           <AdsterraBanner size="320x50" />
           <Footer />

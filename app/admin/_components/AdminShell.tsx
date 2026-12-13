@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AdminShellClient from './AdminShellClient';
 
-export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit';
+export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings';
 
 const CRUMBS: Record<AdminSection, string> = {
   dashboard: 'Dashboard Overview',
@@ -17,6 +17,7 @@ const CRUMBS: Record<AdminSection, string> = {
   blogs: 'All Blog Articles',
   'blogs-new': 'Create Blog Article',
   'blogs-edit': 'Edit Blog Article',
+  settings: 'Portal Settings',
 };
 
 function sectionFor(rawPath: string): AdminSection {
@@ -28,6 +29,7 @@ function sectionFor(rawPath: string): AdminSection {
   if (path.startsWith('/admin/blogs/new')) return 'blogs-new';
   if (/^\/admin\/blogs\/\d+/.test(path)) return 'blogs-edit';
   if (path.startsWith('/admin/blogs')) return 'blogs';
+  if (path.startsWith('/admin/settings')) return 'settings';
   return 'dashboard';
 }
 
@@ -75,6 +77,13 @@ export default function AdminShell({ children, base, pub }: { children: React.Re
               </Link>
               <Link href={a('/blogs/new')} className={`nav-item ${is('blogs-new')}`}>
                 <span className="nav-icon">✍️</span><span className="nav-text">Write Article</span><span className="nav-badge new">New</span>
+              </Link>
+            </nav>
+
+            <div className="nav-section-title">PORTAL SETTINGS</div>
+            <nav className="sidebar-nav">
+              <Link href={a('/settings')} className={`nav-item ${is('settings')}`}>
+                <span className="nav-icon">⚙️</span><span className="nav-text">Global Settings</span>
               </Link>
             </nav>
 

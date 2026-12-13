@@ -13,7 +13,8 @@ body:has(:is(.cbt-admin-root, .cbt-admin-login)) .cbt-adslot,
 body:has(:is(.cbt-admin-root, .cbt-admin-login)) ins.adsbygoogle,
 body:has(:is(.cbt-admin-root, .cbt-admin-login)) .google-auto-placed,
 body:has(:is(.cbt-admin-root, .cbt-admin-login)) .adsbygoogle-noablate,
-body:has(:is(.cbt-admin-root, .cbt-admin-login)) .adsterra-banner-placeholder {
+body:has(:is(.cbt-admin-root, .cbt-admin-login)) .adsterra-banner-placeholder,
+body:has(:is(.cbt-admin-root, .cbt-admin-login)) .cbt-notice-bar {
   display: none !important;
 }
 body:has(:is(.cbt-admin-root, .cbt-admin-login)) .page-body {

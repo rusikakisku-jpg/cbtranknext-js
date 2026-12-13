@@ -44,6 +44,7 @@ function AdUnit({ clientId, slotId, format }: { clientId: string; slotId: string
     const tryPush = () => {
       const ins = insRef.current;
       if (!ins || pushedRef.current) return;
+      if ((window as unknown as { __cbtAdsOff?: boolean }).__cbtAdsOff) return; // admin Settings: ads switched OFF
       if (ins.getAttribute('data-adsbygoogle-status')) {
         pushedRef.current = true;
         return;
