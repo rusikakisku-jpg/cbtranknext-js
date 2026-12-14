@@ -304,3 +304,31 @@ body:has(.cbt-admin-root) {
   .cbt-admin-root .cbt-rc-table .c-url span { max-width: 100%; }
   .cbt-admin-root .cbt-rc-table td.c-st { flex-wrap: wrap; justify-content: flex-start; }
 }
+
+/* 10. Exam shifts & answer-key URL explorer */
+.cbt-admin-root .cbt-sh-notice { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.cbt-admin-root .cbt-sh-kpis { margin-bottom: 18px; }
+.cbt-admin-root .cbt-sh-scroll { max-height: 620px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+.cbt-admin-root .cbt-sh-tbl { margin: 0; }
+.cbt-admin-root .cbt-sh-tbl th { position: sticky; top: 0; z-index: 1; }
+.cbt-admin-root .cbt-sh-tbl td { font-size: 13px; vertical-align: middle; }
+.cbt-admin-root .cbt-sh-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.cbt-admin-root .cbt-sh-lang { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 700; background: #0369a1; color: #fff; border: 0; text-decoration: none; cursor: pointer; min-height: 32px; }
+.cbt-admin-root .cbt-sh-lang:hover { background: #0284c7; }
+.cbt-admin-root .cbt-sh-lang.off { background: #e2e8f0; color: #475569; }
+.cbt-admin-root .cbt-sh-url { display: inline-block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; font-size: 11.5px; color: #64748b; vertical-align: middle; }
+.cbt-admin-root .cbt-sh-act { white-space: nowrap; text-align: center; }
+.cbt-admin-root .cbt-sh-act > * { margin: 2px; }
+@media screen and (max-width: 768px) {
+  .cbt-admin-root .cbt-sh-scroll { max-height: none; border: 0; overflow: visible; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl thead { display: none; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl, .cbt-admin-root table.admin-table.cbt-sh-tbl tbody, .cbt-admin-root table.admin-table.cbt-sh-tbl tr { display: block; width: 100%; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl tr { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0 !important; border: 0 !important; text-align: right; min-width: 0; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td[data-label]::before { content: attr(data-label); font-weight: 700; color: #64748b; font-size: 11.5px; flex-shrink: 0; text-align: left; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td.cbt-sh-langs { justify-content: flex-end; }
+  .cbt-admin-root .cbt-sh-url { max-width: 62vw; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td.cbt-sh-act { justify-content: stretch !important; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td.cbt-sh-act::before { display: none; }
+  .cbt-admin-root table.admin-table.cbt-sh-tbl td.cbt-sh-act > * { flex: 1; min-height: 40px; justify-content: center; }
+}
