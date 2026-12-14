@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AdminShellClient from './AdminShellClient';
 
-export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions';
+export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions' | 'analytics' | 'recalc';
 
 const CRUMBS: Record<AdminSection, string> = {
   dashboard: 'Dashboard Overview',
@@ -19,6 +19,8 @@ const CRUMBS: Record<AdminSection, string> = {
   'blogs-edit': 'Edit Blog Article',
   settings: 'Portal Settings',
   submissions: 'URL Submissions',
+  analytics: 'Exam Deep Analytics',
+  recalc: 'Bulk Re-calculator',
 };
 
 function sectionFor(rawPath: string): AdminSection {
@@ -32,6 +34,8 @@ function sectionFor(rawPath: string): AdminSection {
   if (path.startsWith('/admin/blogs')) return 'blogs';
   if (path.startsWith('/admin/settings')) return 'settings';
   if (path.startsWith('/admin/submissions')) return 'submissions';
+  if (path.startsWith('/admin/analytics')) return 'analytics';
+  if (path.startsWith('/admin/recalc')) return 'recalc';
   return 'dashboard';
 }
 
@@ -86,6 +90,12 @@ export default function AdminShell({ children, base, pub }: { children: React.Re
             <nav className="sidebar-nav">
               <Link href={a('/submissions')} className={`nav-item ${is('submissions')}`}>
                 <span className="nav-icon">🔗</span><span className="nav-text">URL Submissions</span><span className="nav-badge new">Live</span>
+              </Link>
+              <Link href={a('/analytics')} className={`nav-item ${is('analytics')}`}>
+                <span className="nav-icon">📈</span><span className="nav-text">Exam Analytics</span>
+              </Link>
+              <Link href={a('/recalc')} className={`nav-item ${is('recalc')}`}>
+                <span className="nav-icon">🔄</span><span className="nav-text">Bulk Re-calculator</span>
               </Link>
             </nav>
 

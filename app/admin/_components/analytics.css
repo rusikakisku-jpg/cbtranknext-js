@@ -1,0 +1,91 @@
+/* Exam Deep Analytics report — scoped to .cbt-report (admin only). Mirrors the worker's A4 layout. */
+.cbt-report { --r-blue: #0284c7; --r-blue-d: #0369a1; --r-line: #cbd5e1; }
+.cbt-report .r-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.cbt-report .r-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.cbt-report .r-search { display: flex; gap: 6px; }
+.cbt-report .r-search .form-control { width: 210px; }
+.cbt-report .r-match { font-size: 12px; color: #64748b; margin-bottom: 12px; }
+.cbt-report .r-paper-wrap { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 12px; }
+.cbt-report .r-paper { max-width: 733px; margin: 0 auto; background: #fff; border: 1px solid var(--r-line); border-radius: 10px; padding: 24px 20px; color: #0f172a; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.45; }
+.cbt-report .r-head { text-align: center; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1.5px solid var(--r-line); }
+.cbt-report .r-h1 { font-size: clamp(14px, 2vw, 18px); font-weight: 800; letter-spacing: -.2px; line-height: 1.3; margin: 0 0 6px; color: #0f172a; overflow-wrap: anywhere; }
+.cbt-report .r-by { display: inline-block; font-size: 12px; font-weight: 700; color: #2563eb; text-decoration: none; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 3px; }
+.cbt-report .r-dt { font-size: 11.5px; color: #64748b; font-weight: 500; }
+.cbt-report .r-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+.cbt-report .r-stat { background: #f8fafc; border: 1px solid var(--r-line); border-radius: 6px; padding: 10px 6px; text-align: center; break-inside: avoid; }
+.cbt-report .r-stat .l { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; color: #475569; margin-bottom: 3px; }
+.cbt-report .r-stat .v { font-size: 20px; font-weight: 800; line-height: 1.15; margin-bottom: 3px; }
+.cbt-report .r-stat .s { font-size: 10px; color: #64748b; }
+.cbt-report .r-stat.male .v { color: #0284c7; } .cbt-report .r-stat.female .v { color: #e11d48; } .cbt-report .r-stat.avg .v { color: #059669; }
+.cbt-report .r-block { margin-bottom: 20px; }
+.cbt-report .r-title { font-size: 12.5px; font-weight: 800; color: #0f172a; margin: 0 0 8px; text-align: center; break-after: avoid; }
+.cbt-report .r-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cbt-report table { width: 100%; border-collapse: collapse; font-size: 11px; background: #fff; border: 1px solid var(--r-line); }
+.cbt-report th { background: var(--r-blue); color: #fff; padding: 6px 4px; font-weight: 800; text-transform: uppercase; font-size: 9.5px; letter-spacing: .3px; border: 1px solid var(--r-blue-d); white-space: nowrap; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cbt-report td { padding: 5px 4px; border: 1px solid var(--r-line); color: #1e293b; text-align: center; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cbt-report tr { break-inside: avoid; page-break-inside: avoid; }
+.cbt-report thead { display: table-header-group; }
+.cbt-report tbody tr:nth-child(even) { background: #f8fafc; }
+.cbt-report td.b { font-weight: 700; } .cbt-report td.bb { font-weight: 800; } .cbt-report td.nw { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.cbt-report td.muted { color: #64748b; } .cbt-report td.cv { font-weight: 600; color: #334155; }
+.cbt-report td.male { color: #0284c7; } .cbt-report td.female { color: #e11d48; }
+.cbt-report td.r-avg { color: #fff !important; font-weight: 800; font-size: 12px; }
+.cbt-report .r-roll { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: .8px; }
+.cbt-report .r-cat { display: inline-block; font-weight: 700; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; }
+.cbt-report .r-avgb { display: inline-block; font-weight: 700; background: #ecfdf5; color: #059669; padding: 1px 5px; border-radius: 3px; border: 1px solid #a7f3d0; }
+.cbt-report .r-loc { margin-bottom: 22px; }
+.cbt-report .r-loc-head { text-align: center; margin-bottom: 8px; break-after: avoid; }
+.cbt-report .r-loc-head .n { font-size: 13px; font-weight: 700; } .cbt-report .r-loc-head .n b { color: #1e40af; }
+.cbt-report .r-loc-head .c { font-size: 11.5px; font-weight: 600; color: #475569; }
+.cbt-report .r-doc-foot { padding-top: 14px; margin-top: 20px; border-top: 1px solid var(--r-line); font-size: 10px; color: #94a3b8; text-align: center; }
+.cbt-report .r-print-foot { display: none; }
+.cbt-report .r-seclist { display: flex; flex-direction: column; gap: 8px; }
+.cbt-report .r-secitem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+.cbt-report .r-secitem label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: #1e293b; cursor: pointer; flex: 1; margin: 0; }
+.cbt-report .r-secitem input { width: 18px; height: 18px; accent-color: var(--r-blue); }
+.cbt-report .r-secbtns { display: inline-flex; gap: 5px; }
+.cbt-report .r-secbtns .cbt-mini { min-width: 34px; min-height: 32px; }
+.cbt-report .r-secbtns .cbt-mini:disabled { opacity: .35; cursor: not-allowed; }
+.cbt-report .r-modal-foot { display: flex; justify-content: space-between; gap: 10px; padding: 12px 18px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+
+@media screen and (max-width: 640px) {
+  .cbt-report .r-paper-wrap { padding: 8px 0; border: 0; background: transparent; }
+  .cbt-report .r-paper { padding: 16px 10px; }
+  .cbt-report .r-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .cbt-report .r-actions { flex-direction: column; align-items: stretch; }
+  .cbt-report .r-btns > * { flex: 1 1 calc(50% - 8px); justify-content: center; min-height: 40px; }
+  .cbt-report .r-search .form-control { width: auto; flex: 1; min-width: 0; }
+}
+
+/* PDF export: fixed A4 width while html2pdf renders */
+body.pdf-render-mode .cbt-report .r-paper-wrap { padding: 0 !important; border: 0 !important; background: #fff !important; }
+body.pdf-render-mode .cbt-report .r-paper { width: 733px !important; min-width: 733px !important; max-width: 733px !important; border: 0 !important; padding: 6px 8px 14px !important; margin: 0 !important; }
+body.pdf-render-mode .cbt-report .r-doc-foot { display: none !important; }
+body.pdf-render-mode .cbt-report .r-table-wrap { overflow: visible !important; }
+body.pdf-render-mode .cbt-report table { font-size: 9px !important; }
+body.pdf-render-mode .cbt-report th { font-size: 8px !important; padding: 4px 2px !important; }
+body.pdf-render-mode .cbt-report td { padding: 3px 2px !important; }
+
+/* Print: only the report, A4, running footer on every page */
+@media print {
+  @page { size: A4 portrait; margin: 10mm 8mm 14mm 8mm; }
+  html, body { background: #fff !important; }
+  .cbt-admin-root .admin-sidebar, .cbt-admin-root .admin-topbar, .cbt-admin-root .admin-mobile-bottom-nav,
+  .cbt-admin-root .sidebar-backdrop, .cbt-report .no-print, .cbt-toast { display: none !important; }
+  .cbt-admin-root .admin-main-viewport { padding: 0 !important; margin: 0 !important; min-height: 0 !important; }
+  .cbt-admin-root .admin-container { padding: 0 !important; max-width: none !important; }
+  .cbt-admin-root .admin-app-layout { display: block !important; }
+  .cbt-report .r-paper-wrap { padding: 0 !important; border: 0 !important; background: #fff !important; }
+  .cbt-report .r-paper { max-width: none !important; border: 0 !important; padding: 0 0 8mm !important; }
+  .cbt-report .r-table-wrap { overflow: visible !important; }
+  .cbt-report table { font-size: 9px !important; }
+  .cbt-report th { font-size: 8px !important; padding: 4px 3px !important; }
+  .cbt-report td { padding: 3px !important; }
+  .cbt-report .r-doc-foot { display: none !important; }
+  .cbt-report .r-print-foot { display: flex !important; position: fixed; left: 0; right: 0; bottom: 0; justify-content: space-between; border-top: 1px solid #cbd5e1; padding-top: 2mm; font-size: 8pt; color: #64748b; background: #fff; }
+  .cbt-report .r-print-foot a { color: #0284c7; text-decoration: none; font-weight: 700; }
+}
+
+.cbt-report .r-range { display: flex; gap: 8px; align-items: center; }
+.cbt-report .r-range input[type=range] { flex: 1; accent-color: var(--r-blue); }
+.cbt-report .r-range .form-control { width: 78px; text-align: center; }

@@ -56,3 +56,8 @@ export function getD1(): D1Like | null {
   const db = env.DB as D1Like | undefined;
   return db && typeof db.prepare === 'function' ? db : null;
 }
+
+/** Optional plain variable (non-secret settings such as RECALC_API_URL). */
+export function getAdminVar(key: string): string {
+  return pick(getCfEnv(), key).trim();
+}
