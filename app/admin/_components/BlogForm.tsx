@@ -5,12 +5,14 @@
  * assets picker, excerpt counter, TinyMCE editor with HTML mode, templates, preview,
  * publish date picker) in the odishaaspirants admin-card look.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import AjaxForm from './AjaxForm';
 import AssetsModal, { type AssetsMode } from './AssetsModal';
 import RichEditor, { type RichEditorHandle } from './RichEditor';
+import SarkariPostFields from './SarkariPostFields';
 import { assetsApi, assetInsertHtml, escapeHtml } from './media';
+import { type BlogPostMeta, embedBlogPostMeta, extractBlogPostMeta, hasStructuredSarkariContent } from '../../utils/blogPostMeta';
 
 export interface BlogFormValues {
   id?: number; title: string; slug: string; excerpt: string; category: string; author: string;
@@ -59,9 +61,11 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
   const v = values;
   const isEdit = Boolean(v.id);
   const api = assetsApi(base);
+  const parsedInitial = useMemo(() => extractBlogPostMeta(v.content), [v.content]);
   const editorRef = useRef<RichEditorHandle>(null);
-  const contentRef = useRef<string>(v.content);
+  const contentRef = useRef<string>(parsedInitial.cleanHtml);
 
+  const [postMeta, setPostMeta] = useState<BlogPostMeta>(() => parsedInitial.meta);
   const [title, setTitle] = useState(v.title);
   const [slug, setSlug] = useState(v.slug);
   const [slugManual, setSlugManual] = useState(isEdit);
@@ -105,16 +109,27 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
   function insertTemplate(html: string) { editorRef.current?.insertHtml(html); }
 
   function openPreview() {
-    const html = editorRef.current?.getHtml() ?? contentRef.current;
+    const html = extractBlogPostMeta(editorRef.current?.getHtml() ?? contentRef.current).cleanHtml;
     const c = coverUrl(cover);
     const dateTag = status === 'publish' ? `• 📅 ${pubDate || 'Today'}` : '• 📝 Draft';
+    const layoutTag = postMeta.layout === 'classic' ? '📄 Classic Sarkari Single-Column' : '📰 2-Column Blog + Sidebar';
+    const metaBadges = [
+      postMeta.department ? `<span class="cbt-cat-chip" style="background:#0b4f6c;color:#fff;">🏛️ ${escapeHtml(postMeta.department)}</span>` : '',
+      postMeta.total_vacancy ? `<span class="cbt-cat-chip" style="background:#ecfdf5;color:#065f46;">📌 ${escapeHtml(postMeta.total_vacancy)}</span>` : '',
+      postMeta.last_date ? `<span class="cbt-cat-chip" style="background:#fef2f2;color:#b91c1c;">⏰ Last Date: ${escapeHtml(postMeta.last_date)}</span>` : '',
+    ].filter(Boolean).join('');
     setPreview(
       (c ? `<img src="${escapeHtml(c)}" alt="Cover" style="width:100%;max-height:280px;object-fit:cover;border-radius:10px;margin-bottom:16px;" />` : '')
       + `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><span class="cbt-cat-chip">${escapeHtml(category || 'Other')}</span>`
+      + `<span class="cbt-cat-chip" style="background:#e0f2fe;color:#0369a1;">${escapeHtml(layoutTag)}</span>`
+      + metaBadges
       + `<span style="font-size:12px;color:#64748b;">By ${escapeHtml((document.getElementById('author') as HTMLInputElement | null)?.value || 'Mangal')}</span>`
       + `<span style="font-size:12px;color:#0284c7;">${escapeHtml(dateTag)}</span></div>`
       + `<h1 style="font-size:24px;font-weight:800;margin:0 0 14px;">${escapeHtml(title || 'Untitled Article')}</h1>`
-      + (html || '<p style="color:#94a3b8;">(No content written yet)</p>')
+      + (postMeta.short_desc ? `<p style="background:#f8fafc;border-left:4px solid #0b4f6c;padding:10px 14px;border-radius:6px;margin-bottom:14px;"><strong>Overview:</strong> ${escapeHtml(postMeta.short_desc)}</p>` : '')
+      + (html || (hasStructuredSarkariContent(postMeta)
+        ? '<p style="color:#0369a1;background:#f0f9ff;padding:10px 14px;border-radius:8px;">Structured Sarkari tables (Important Dates, Fees, Vacancy, Links) will render on the live post page.</p>'
+        : '<p style="color:#94a3b8;">(No content written yet)</p>'))
     );
   }
 
@@ -126,9 +141,9 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
       </div>
 
       <AjaxForm action={`${base}/api/blogs`} beforeSubmit={() => {
-        const html = editorRef.current?.getHtml();
+        const html = editorRef.current?.getHtml() ?? contentRef.current;
         const ta = document.getElementById('content') as HTMLTextAreaElement | null;
-        if (ta && typeof html === 'string') ta.value = html;
+        if (ta && typeof html === 'string') ta.value = embedBlogPostMeta(html, postMeta);
       }}>{pending => (<>
         <input type="hidden" name="_action" value="save" />
         {v.id ? <input type="hidden" name="id" value={v.id} /> : null}
@@ -198,9 +213,11 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
             placeholder="1-2 sentence summary for Google search preview & social sharing…" />
         </div>
 
+        <SarkariPostFields base={base} meta={postMeta} onChange={setPostMeta} />
+
         <div className="form-group">
           <div className="cbt-label-row" style={{ marginBottom: 6 }}>
-            <label htmlFor="content" style={{ margin: 0 }}>Article Body / Content *</label>
+            <label htmlFor="content" style={{ margin: 0 }}>Article Body / Content <span className="cbt-label-note">(optional if using structured Sarkari fields)</span></label>
           </div>
           <div className="cbt-btn-row" style={{ marginTop: 0, marginBottom: 8 }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCodeMode(editorRef.current?.toggleCode() ?? false)}>{codeMode ? '🎨 Visual Editor' : '💻 HTML Code'}</button>
@@ -209,7 +226,7 @@ export default function BlogForm({ values, base }: { values: BlogFormValues; bas
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => insertTemplate(CUTOFF_TPL)}>📊 Cut-off Template</button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={openPreview}>👁️ Preview</button>
           </div>
-          <RichEditor ref={editorRef} id="content" name="content" defaultValue={v.content} base={base} />
+          <RichEditor ref={editorRef} id="content" name="content" defaultValue={parsedInitial.cleanHtml} base={base} />
         </div>
 
         <div className="form-row">

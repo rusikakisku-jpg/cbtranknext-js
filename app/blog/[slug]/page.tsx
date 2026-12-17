@@ -7,6 +7,8 @@ import { notFound } from 'next/navigation';
 import { fetchBlogsFromCloudflareD1, fetchBlogBySlug } from '../../data/blogs';
 import BlogViewTracker from '../../components/BlogViewTracker';
 import AdSlot from '../../components/AdSlot';
+import BlogSarkariSections from '../../components/BlogSarkariSections';
+import { defaultBlogPostMeta, extractBlogPostMeta } from '../../utils/blogPostMeta';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -147,6 +149,13 @@ export default async function BlogPostPage({ params }: PageProps) {
   }));
 
   const isHtmlString = typeof post.content === 'string';
+  const extracted = isHtmlString
+    ? extractBlogPostMeta(post.content as string)
+    : { cleanHtml: '', meta: defaultBlogPostMeta() };
+  const cleanHtml = extracted.cleanHtml;
+  const postMeta = extracted.meta;
+  const isClassicMode = postMeta.layout === 'classic';
+  const postDisplayDate = postMeta.post_date || (post.date ? post.date.split(' ')[0] : 'Recent');
 
   const coverUrl = post.coverImage
     ? (post.coverImage.startsWith('http') ? post.coverImage : `https://upload.cbtrank.com/${post.coverImage.replace(/^\/+/, '')}`)
@@ -207,11 +216,12 @@ export default async function BlogPostPage({ params }: PageProps) {
     ],
   };
 
-  const htmlParts = isHtmlString ? splitHtmlAtMiddle(post.content as string) : null;
+  const htmlParts = isHtmlString && cleanHtml ? splitHtmlAtMiddle(cleanHtml) : null;
   const jsonSections = !isHtmlString && Array.isArray(post.content)
     ? (post.content as Array<{ heading?: string; paragraph: string }>)
     : [];
   const midSectionIndex = jsonSections.length >= 3 ? Math.floor(jsonSections.length / 2) - 1 : -1;
+  const relatedPosts = recentPosts.filter(p => p.slug !== post.slug).slice(0, 5);
 
   return (
     <main style={{ minHeight: '80vh', padding: '12px 0 36px' }}>
@@ -236,6 +246,104 @@ export default async function BlogPostPage({ params }: PageProps) {
             min-height: 600px;
           }
         }
+        .cbt-classic-container {
+          max-width: 960px;
+          margin: 0 auto;
+          padding: 0 14px;
+        }
+        .cbt-classic-card {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 10px;
+          padding: 24px 26px;
+          box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+        }
+        @media (max-width: 640px) {
+          .cbt-classic-card {
+            padding: 16px 14px;
+          }
+        }
+        .cbt-classic-breadcrumb {
+          font-size: 13px;
+          color: #64748b;
+          margin-bottom: 12px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          align-items: center;
+        }
+        .cbt-classic-breadcrumb a {
+          color: #0369a1;
+          text-decoration: none;
+          font-weight: 600;
+        }
+        .cbt-classic-title {
+          font-size: clamp(22px, 3vw, 28px);
+          font-weight: 800;
+          color: #b91c1c;
+          margin: 0 0 8px 0;
+          line-height: 1.3;
+        }
+        .cbt-classic-meta-strip {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px 18px;
+          align-items: center;
+          padding: 10px 14px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 8px;
+          font-size: 13.5px;
+          margin-bottom: 16px;
+        }
+        .cbt-classic-social-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 18px;
+        }
+        .cbt-classic-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          border-radius: 6px;
+          font-size: 13px;
+          font-weight: 700;
+          color: #ffffff;
+          text-decoration: none;
+        }
+        .cbt-classic-related {
+          margin-top: 26px;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 8px;
+          overflow: hidden;
+        }
+        .cbt-classic-related-head {
+          background: #0b4f6c;
+          color: #ffffff;
+          font-weight: 800;
+          font-size: 15px;
+          padding: 10px 16px;
+        }
+        .cbt-classic-related ul {
+          margin: 0;
+          padding: 10px 18px;
+          list-style: disc;
+        }
+        .cbt-classic-related li {
+          margin: 7px 0;
+          font-size: 14px;
+        }
+        .cbt-classic-related a {
+          color: #1d4ed8;
+          font-weight: 600;
+          text-decoration: none;
+        }
+        .cbt-classic-related a:hover {
+          text-decoration: underline;
+        }
       `}</style>
       <BlogViewTracker slug={post.slug} />
       <script
@@ -246,6 +354,155 @@ export default async function BlogPostPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
       />
+
+      {isClassicMode ? (
+        <div className="cbt-classic-container">
+          <article className="cbt-classic-card">
+            <nav className="cbt-classic-breadcrumb" aria-label="Breadcrumb">
+              <Link href="/">Home</Link>
+              <span>/</span>
+              <Link href="/blog">Blog</Link>
+              {post.category && (
+                <>
+                  <span>/</span>
+                  <Link href={`/blog?q=${encodeURIComponent(post.category)}`}>{post.category}</Link>
+                </>
+              )}
+              <span>/</span>
+              <span style={{ color: '#0f172a', fontWeight: 600 }}>{post.title}</span>
+            </nav>
+
+            <h1 className="cbt-classic-title">{post.title}</h1>
+
+            <div className="cbt-classic-meta-strip">
+              {postMeta.department && (
+                <span>
+                  <strong style={{ color: '#0b4f6c' }}>Board / Dept:</strong> {postMeta.department}
+                </span>
+              )}
+              <span>
+                <strong style={{ color: '#b91c1c' }}>Post Date / Update:</strong> {postDisplayDate}
+              </span>
+              {postMeta.last_date && (
+                <span>
+                  <strong style={{ color: '#b91c1c' }}>Last Date:</strong> {postMeta.last_date}
+                </span>
+              )}
+              {postMeta.total_vacancy && (
+                <span style={{ background: '#dcfce7', color: '#166534', padding: '2px 8px', borderRadius: 4, fontWeight: 700 }}>
+                  {postMeta.total_vacancy}
+                </span>
+              )}
+              <span style={{ color: '#64748b' }}>By {post.author_name || 'Mangal'}</span>
+            </div>
+
+            <div className="cbt-classic-social-row">
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${post.title} - ${currentUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cbt-classic-pill"
+                style={{ background: '#16a34a' }}
+              >
+                Share on WhatsApp
+              </a>
+              <a
+                href={`https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(post.title)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cbt-classic-pill"
+                style={{ background: '#0284c7' }}
+              >
+                Share on Telegram
+              </a>
+              <Link href="/answerkey" className="cbt-classic-pill" style={{ background: '#0b4f6c' }}>
+                Rank &amp; Score Calculator &rarr;
+              </Link>
+            </div>
+
+            {post.coverImage && (
+              <div style={{ marginBottom: 18, textAlign: 'center' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverUrl}
+                  alt={post.title}
+                  loading="lazy"
+                  style={{ maxWidth: '100%', height: 'auto', maxHeight: 420, borderRadius: 8, border: '1px solid #e2e8f0', objectFit: 'cover' }}
+                />
+              </div>
+            )}
+
+            {/* Google AdSense manual ad (top of article) */}
+            <AdSlot placement="blog_top" />
+
+            {/* Classic Sarkari Structured Sections */}
+            <BlogSarkariSections
+              layout="classic"
+              title={post.title}
+              category={post.category || 'Exam Analysis'}
+              meta={postMeta}
+            />
+
+            {/* Optional Rich Editorial Article Body */}
+            {(cleanHtml || jsonSections.length > 0) && (
+              <div className="article-body article-content" style={{ marginTop: 18 }}>
+                {isHtmlString ? (
+                  htmlParts ? (
+                    <>
+                      <div dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
+                      <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
+                      <div dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
+                    </>
+                  ) : (
+                    <div dangerouslySetInnerHTML={{ __html: cleanHtml }} />
+                  )
+                ) : (
+                  jsonSections.map((sec, i) => (
+                    <Fragment key={i}>
+                      <section style={{ marginBottom: '20px' }}>
+                        {sec.heading && <h2>{sec.heading}</h2>}
+                        <p>{sec.paragraph}</p>
+                      </section>
+                      {i === midSectionIndex && (
+                        <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
+                      )}
+                    </Fragment>
+                  ))
+                )}
+              </div>
+            )}
+
+            {/* Google AdSense manual ad (after article content) */}
+            <AdSlot placement="blog_after_content" />
+
+            {/* Answer Key CTA Box */}
+            <div style={{ marginTop: '26px', padding: '18px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#111111', marginBottom: '6px' }}>
+                Check Your Answer Key Marks &amp; Rank
+              </h3>
+              <p style={{ fontSize: '0.84rem', color: '#64748b', marginBottom: '12px' }}>
+                Calculate your raw score, normalized rank, and shift statistics instantly.
+              </p>
+              <Link href="/answerkey" className="btn-cta" style={{ display: 'inline-flex', padding: '10px 22px', fontSize: '0.88rem' }}>
+                Open Calculator &rarr;
+              </Link>
+            </div>
+
+            {relatedPosts.length > 0 && (
+              <div className="cbt-classic-related">
+                <div className="cbt-classic-related-head">Related Exam Updates &amp; Articles</div>
+                <ul>
+                  {relatedPosts.map(p => (
+                    <li key={p.slug}>
+                      <Link href={`/blog/${p.slug}`}>{p.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </article>
+        </div>
+      ) : (
       <div className="blog-main-container">
         <div className="blog-layout">
           
@@ -270,6 +527,12 @@ export default async function BlogPostPage({ params }: PageProps) {
 
                 <div className="article-meta">
                   <span className="byline">by {post.author_name || 'Mangal'}</span>
+                  {postMeta.department && (
+                    <span className="byline">{postMeta.department}</span>
+                  )}
+                  {postMeta.total_vacancy && (
+                    <span className="byline">{postMeta.total_vacancy}</span>
+                  )}
                   <span className="posted-on" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
@@ -277,7 +540,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                       <line x1="8" y1="2" x2="8" y2="6"/>
                       <line x1="3" y1="10" x2="21" y2="10"/>
                     </svg>{' '}
-                    {post.date ? post.date.split(' ')[0] : 'Recent'}
+                    {postDisplayDate}
                   </span>
                 </div>
 
@@ -296,6 +559,14 @@ export default async function BlogPostPage({ params }: PageProps) {
               {/* Google AdSense manual ad (top of article) */}
               <AdSlot placement="blog_top" />
 
+              {/* Optional Structured Sarkari Sections (renders only if populated) */}
+              <BlogSarkariSections
+                layout="blog_2col"
+                title={post.title}
+                category={post.category || 'Exam Analysis'}
+                meta={postMeta}
+              />
+
               {/* Article Body */}
               <div className="article-body article-content">
                 {isHtmlString ? (
@@ -306,7 +577,7 @@ export default async function BlogPostPage({ params }: PageProps) {
                       <div dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
                     </>
                   ) : (
-                    <div dangerouslySetInnerHTML={{ __html: post.content as string }} />
+                    cleanHtml ? <div dangerouslySetInnerHTML={{ __html: cleanHtml }} /> : null
                   )
                 ) : (
                   jsonSections.map((sec, i) => (
@@ -497,6 +768,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
         </div>
       </div>
+      )}
     </main>
   );
 }

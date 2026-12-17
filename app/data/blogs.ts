@@ -1,3 +1,5 @@
+import { extractBlogPostMeta } from '../utils/blogPostMeta';
+
 export interface BlogPost {
   id?: number;
   slug: string;
@@ -165,8 +167,14 @@ function formatCoverImageUrl(rawImage?: string | null): string | undefined {
 }
 
 function formatCleanExcerpt(rawExcerpt?: string | null, rawDescription?: string | null, title?: string): string {
-  const text = (rawExcerpt && rawExcerpt.trim()) ? rawExcerpt : (rawDescription || title || '');
-  const clean = text.replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+  if (rawExcerpt && rawExcerpt.trim()) {
+    const clean = rawExcerpt.replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+    return clean.length <= 160 ? clean : clean.slice(0, 157).trim() + '...';
+  }
+  const { cleanHtml, meta } = extractBlogPostMeta(rawDescription || '');
+  const plainFromBody = cleanHtml.replace(/<[^>]*>?/gm, '').replace(/\s+/g, ' ').trim();
+  const fallback = plainFromBody || meta.short_desc || title || '';
+  const clean = fallback.replace(/\s+/g, ' ').trim();
   if (clean.length <= 160) return clean;
   return clean.slice(0, 157).trim() + '...';
 }
