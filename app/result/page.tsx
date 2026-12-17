@@ -443,15 +443,88 @@ export default function ResultPage() {
       const html2canvas = html2canvasModule.default || html2canvasModule;
 
       const canvas = await html2canvas(templateEl, {
-        scale: 2.5,
+        scale: 3,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff',
+        backgroundColor: null,
         logging: false
       });
 
-      const imgData = canvas.toDataURL('image/png', 1.0);
+      // Trim any subpixel gaps outside the blue border so the image ends flush on the border
+      let finalCanvas = canvas;
+      try {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const width = canvas.width;
+          const height = canvas.height;
+          const imgData = ctx.getImageData(0, 0, width, height);
+          const data = imgData.data;
 
+          const isBlue = (idx: number) => {
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+            return a > 140 && b > 130 && (b - r) > 30 && (b - g) > 20;
+          };
+
+          // Scan from top down (up to 80px)
+          let minY = 0;
+          for (let y = 0; y < Math.min(height, 80); y++) {
+            let hasBlue = false;
+            for (let x = 0; x < width; x++) {
+              if (isBlue((y * width + x) * 4)) { hasBlue = true; break; }
+            }
+            if (hasBlue) { minY = y; break; }
+          }
+
+          // Scan from bottom up (up to 80px)
+          let maxY = height - 1;
+          for (let y = height - 1; y >= Math.max(0, height - 80); y--) {
+            let hasBlue = false;
+            for (let x = 0; x < width; x++) {
+              if (isBlue((y * width + x) * 4)) { hasBlue = true; break; }
+            }
+            if (hasBlue) { maxY = y; break; }
+          }
+
+          // Scan from left to right (up to 80px)
+          let minX = 0;
+          for (let x = 0; x < Math.min(width, 80); x++) {
+            let hasBlue = false;
+            for (let y = minY; y <= maxY; y++) {
+              if (isBlue((y * width + x) * 4)) { hasBlue = true; break; }
+            }
+            if (hasBlue) { minX = x; break; }
+          }
+
+          // Scan from right to left (up to 80px)
+          let maxX = width - 1;
+          for (let x = width - 1; x >= Math.max(0, width - 80); x--) {
+            let hasBlue = false;
+            for (let y = minY; y <= maxY; y++) {
+              if (isBlue((y * width + x) * 4)) { hasBlue = true; break; }
+            }
+            if (hasBlue) { maxX = x; break; }
+          }
+
+          if (minX > 0 || minY > 0 || maxX < width - 1 || maxY < height - 1) {
+            const cropW = maxX - minX + 1;
+            const cropH = maxY - minY + 1;
+            if (cropW > 100 && cropH > 100) {
+              const cropped = document.createElement('canvas');
+              cropped.width = cropW;
+              cropped.height = cropH;
+              const cropCtx = cropped.getContext('2d');
+              if (cropCtx) {
+                cropCtx.drawImage(canvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+                finalCanvas = cropped;
+              }
+            }
+          }
+        }
+      } catch (cropErr) {
+        console.warn('Could not auto-trim canvas borders:', cropErr);
+      }
+
+      const imgData = finalCanvas.toDataURL('image/png', 1.0);
       // Trigger direct download as "CBT Rank.png"
       const link = document.createElement('a');
       link.download = 'CBT Rank.png';
@@ -546,258 +619,1099 @@ export default function ResultPage() {
         />
       )}
 
-      <main>
+      <main style={{ width: '100%', maxWidth: '100%', overflowX: 'hidden', boxSizing: 'border-box' }}>
+        <style>{`
+          /* ============================================================
+             DEDICATED FULL-BLEED SCORECARD DESIGN SYSTEM FOR /result
+             Matches the authentic official scorecard UI 1:1 with download template
+             ============================================================ */
+          .result-main {
+            flex: 1;
+            width: 100%;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 18px 12px 60px;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #0f172a;
+          }
+
+          /* Single Unified Scorecard Card (1:1 with Download Template) */
+          .scorecard-card {
+            background: #ffffff !important;
+            border-radius: 14px !important;
+            border: 5px solid #0044cc !important;
+            box-shadow: 0 4px 24px rgba(0, 68, 204, 0.10), 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+            padding: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 0 !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+            position: relative !important;
+          }
+
+          @media (max-width: 768px) {
+            .result-main {
+              padding: 12px 8px 50px !important;
+            }
+            .scorecard-card {
+              border-width: 4.5px !important;
+              border-radius: 12px !important;
+            }
+          }
+
+          /* Security Watermark Grid */
+          .scorecard-watermark-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 24px 10px;
+            align-items: center;
+            justify-items: center;
+            pointer-events: none;
+            user-select: none;
+            z-index: 10;
+            overflow: hidden;
+            padding: 16px;
+          }
+
+          .scorecard-watermark-item {
+            transform: rotate(-25deg);
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #0044cc;
+            opacity: 0.06;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            font-family: system-ui, -apple-system, sans-serif;
+          }
+
+          /* Header Section */
+          .scorecard-header-box {
+            position: relative;
+            z-index: 1;
+            background: #ffffff;
+            padding: 10px 16px;
+            text-align: center;
+            border-bottom: 2.5px solid #0044cc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            box-sizing: border-box;
+          }
+
+          .scorecard-header-box.text-banner {
+            background: #0044cc;
+            color: #ffffff;
+            padding: 12px 16px;
+          }
+
+          .scorecard-header-logo {
+            max-height: 65px;
+            max-width: 100%;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+          }
+
+          .scorecard-header-title {
+            font-size: 1.08rem;
+            font-weight: 900;
+            margin: 0;
+            line-height: 1.3;
+            color: #ffffff;
+          }
+
+          /* Candidate Examination Details Table */
+          .scorecard-table-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            overflow-x: auto;
+            box-sizing: border-box;
+          }
+
+          .scorecard-cand-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+            border-bottom: 2.5px solid #0044cc;
+          }
+
+          .scorecard-cand-th {
+            width: 38%;
+            background: #f8fafc;
+            padding: 6px 12px;
+            text-align: left;
+            font-weight: 700;
+            color: #475569;
+            font-size: 0.77rem;
+            border-right: 1px solid #cbd5e1;
+            box-sizing: border-box;
+          }
+
+          .scorecard-cand-td {
+            width: 62%;
+            background: #ffffff;
+            padding: 6px 12px;
+            font-weight: 800;
+            color: #0f172a;
+            font-size: 0.78rem;
+            text-align: left;
+            box-sizing: border-box;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+          }
+
+          .scorecard-cand-td.is-roll {
+            font-weight: 900;
+            color: #0044cc;
+            font-family: monospace;
+          }
+
+          .scorecard-cand-td.is-venue {
+            font-size: 0.74rem;
+          }
+
+          /* Interactive Recalculate Controls Bar */
+          .scorecard-recalc-bar {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #cbd5e1;
+            box-sizing: border-box;
+          }
+
+          .scorecard-recalc-inputs {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #334155;
+            flex-wrap: wrap;
+            gap: 6px;
+          }
+
+          @media (max-width: 520px) {
+            .scorecard-recalc-bar {
+              padding: 5px 10px;
+            }
+          }
+
+          /* Subject-Wise Performance Table */
+          .scorecard-subject-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 0.80rem;
+            text-align: center;
+            border-bottom: 1px solid #cbd5e1;
+          }
+
+          .scorecard-subj-head {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+          }
+
+          .scorecard-subj-th {
+            padding: 8px 5px;
+            border-right: 1px solid #334155;
+            white-space: nowrap;
+            box-sizing: border-box;
+          }
+
+          .scorecard-subj-th:last-child {
+            border-right: none;
+          }
+
+          .scorecard-subj-td {
+            padding: 8px 5px;
+            border-right: 1px solid #cbd5e1;
+            white-space: nowrap;
+            box-sizing: border-box;
+          }
+
+          .scorecard-subj-td:last-child {
+            border-right: none;
+          }
+
+          /* Section column width strictly matches candidate table key column */
+          .scorecard-sec-th,
+          .scorecard-sec-name {
+            width: 38%;
+            box-sizing: border-box;
+            padding: 8px 10px;
+          }
+
+          .scorecard-total-th {
+            width: 15%;
+            box-sizing: border-box;
+          }
+
+          .scorecard-subj-tfoot {
+            background: #eff6ff;
+            border-top: 2.5px solid #3b82f6;
+            font-weight: 900;
+            font-size: 0.84rem;
+          }
+
+          .scorecard-subject-table .th-desktop-label {
+            display: inline;
+          }
+
+          .scorecard-subject-table .th-mobile-label {
+            display: none;
+          }
+
+          .scorecard-subj-legend {
+            position: relative;
+            z-index: 1;
+            padding: 8px 12px;
+            background: #f8fafc;
+            font-size: 0.74rem;
+            color: #475569;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 14px;
+            line-height: 1.4;
+            box-sizing: border-box;
+          }
+
+          .scorecard-subj-legend .legend-title {
+            font-weight: 900;
+            color: #1e293b;
+            font-size: 0.88rem;
+            line-height: 1;
+          }
+
+          .scorecard-subj-legend .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+          }
+
+          @media (max-width: 640px) {
+            /* Compact User Info (Candidate Details Table) on Mobile */
+            .scorecard-cand-table {
+              font-size: 0.68rem !important;
+            }
+            .scorecard-cand-th {
+              font-size: 0.67rem !important;
+              padding: 4.5px 8px !important;
+              width: 36% !important;
+              line-height: 1.3 !important;
+            }
+            .scorecard-cand-td {
+              font-size: 0.68rem !important;
+              padding: 4.5px 8px !important;
+              width: 64% !important;
+              line-height: 1.3 !important;
+            }
+            .scorecard-cand-td.is-venue {
+              font-size: 0.63rem !important;
+              line-height: 1.25 !important;
+            }
+
+            /* Compact Subject-Wise Performance Table on Mobile */
+            .scorecard-subject-table {
+              font-size: 0.70rem !important;
+            }
+            .scorecard-subj-head .scorecard-subj-th {
+              font-size: 0.68rem !important;
+              padding: 6px 3px !important;
+            }
+            .scorecard-subj-td {
+              font-size: 0.70rem !important;
+              padding: 6px 3px !important;
+            }
+            /* Section column on mobile strictly matches candidate key column (36%) */
+            .scorecard-sec-th,
+            .scorecard-sec-name {
+              width: 36% !important;
+              font-size: 0.69rem !important;
+              padding: 6px 6px !important;
+              line-height: 1.25 !important;
+            }
+            .scorecard-total-th {
+              width: 16% !important;
+            }
+            .scorecard-subj-tfoot td {
+              font-size: 0.71rem !important;
+              padding: 7px 3px !important;
+            }
+            .scorecard-subj-tfoot td:last-child {
+              font-size: 0.78rem !important;
+            }
+            .scorecard-subject-table .th-desktop-label {
+              display: none !important;
+            }
+            .scorecard-subject-table .th-mobile-label {
+              display: inline !important;
+              font-size: 0.76rem !important;
+              font-weight: 900 !important;
+              letter-spacing: 0.02em !important;
+            }
+            .scorecard-subj-legend {
+              font-size: 0.68rem !important;
+              padding: 6px 8px !important;
+              gap: 4px 8px !important;
+            }
+            .scorecard-watermark-item {
+              font-size: 0.98rem !important;
+              opacity: 0.062 !important;
+            }
+          }
+
+          /* Bottom Action Buttons Stack (Below the Scorecard Container) */
+          .scorecard-actions-panel {
+            position: relative;
+            z-index: 1;
+            padding: 16px 0 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          /* 1. Primary Action: View Live Rank */
+          .result-action-card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            border-radius: 14px;
+            text-decoration: none;
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+          }
+
+          .result-action-rank {
+            background: linear-gradient(135deg, #003db8 0%, #0044cc 45%, #2563eb 100%);
+            color: #ffffff;
+            padding: 14px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 18px rgba(0, 68, 204, 0.28), 0 1px 3px rgba(0, 0, 0, 0.08);
+            justify-content: space-between;
+            overflow: hidden;
+          }
+
+          .result-action-rank::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+            transform: skewX(-25deg);
+            transition: left 0.75s ease;
+          }
+
+          .result-action-rank:hover::before {
+            left: 150%;
+          }
+
+          .result-action-rank:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 26px rgba(0, 68, 204, 0.38), 0 2px 6px rgba(0, 0, 0, 0.1);
+            filter: brightness(1.03);
+          }
+
+          .result-action-rank:active {
+            transform: scale(0.985);
+          }
+
+          .result-action-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+          }
+
+          .result-action-icon-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            flex-shrink: 0;
+          }
+
+          .rank-icon-pill {
+            width: 42px;
+            height: 42px;
+            background: rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(8px);
+            color: #fbbf24;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+          }
+
+          .result-action-labels {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+
+          .result-action-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          }
+
+          .result-action-title {
+            font-weight: 800;
+            font-size: 0.98rem;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+          }
+
+          .result-live-badge {
+            background: rgba(16, 185, 129, 0.22);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            font-size: 0.65rem;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            padding: 2px 7px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            text-transform: uppercase;
+          }
+
+          .result-live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 6px #34d399;
+            animation: liveDotPulse 1.6s ease-in-out infinite;
+          }
+
+          @keyframes liveDotPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+          }
+
+          .result-action-subtitle {
+            font-size: 0.76rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.82);
+            line-height: 1.2;
+          }
+
+          .result-action-arrow-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(6px);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.82rem;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.2s ease;
+          }
+
+          .result-action-rank:hover .result-action-arrow-btn {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateX(2px);
+          }
+
+          /* 2. Secondary Duo Row: Review Answerkey & Download Scorecard */
+          .result-actions-dual-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .result-action-review,
+          .result-action-download {
+            background: #ffffff;
+            border: 1.5px solid #e2e8f0;
+            color: #0f172a;
+            padding: 10px 10px;
+            gap: 8px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            width: 100%;
+            min-width: 0;
+            justify-content: center;
+            align-items: center;
+            text-align: left;
+            box-sizing: border-box;
+            border-radius: 12px;
+          }
+
+          .result-action-review .result-action-title,
+          .result-action-download .result-action-title {
+            color: #0f172a;
+            font-size: 0.85rem;
+            font-weight: 800;
+            line-height: 1.25;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: break-word;
+          }
+
+          .review-icon-pill {
+            width: 30px;
+            height: 30px;
+            background: #f5f3ff;
+            color: #7c3aed;
+            border: 1px solid #ede9fe;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+
+          .download-icon-pill {
+            width: 30px;
+            height: 30px;
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #dcfce7;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+          }
+
+          .review-icon-pill svg,
+          .download-icon-pill svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+          }
+
+          .result-action-review:hover {
+            border-color: #c7d2fe;
+            background: #faf5ff;
+            box-shadow: 0 4px 16px rgba(124, 58, 237, 0.1);
+            transform: translateY(-2px);
+          }
+
+          .result-action-download:hover:not(:disabled) {
+            border-color: #bbf7d0;
+            background: #f0fdf4;
+            box-shadow: 0 4px 16px rgba(22, 163, 74, 0.1);
+            transform: translateY(-2px);
+          }
+
+          .result-action-review:active,
+          .result-action-download:active:not(:disabled) {
+            transform: scale(0.98);
+          }
+
+          .result-action-download:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+          }
+
+          .result-btn-spinner {
+            animation: spinActionIcon 0.9s linear infinite;
+          }
+
+          @keyframes spinActionIcon {
+            100% { transform: rotate(360deg); }
+          }
+
+          /* Backwards-compatible aliases */
+          .app-btn-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: linear-gradient(135deg, #0044cc 0%, #2563eb 100%);
+            color: #ffffff;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.92rem;
+            text-decoration: none;
+            box-shadow: 0 4px 14px rgba(0, 68, 204, 0.28);
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+          }
+
+          .app-btn-duo-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+          }
+
+          .app-btn-sub {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1.5px solid #e2e8f0;
+            padding: 10px 10px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+          }
+
+          /* Responsive adjustments for narrow screens */
+          @media (max-width: 480px) {
+            .result-action-rank {
+              padding: 12px 14px;
+            }
+            .rank-icon-pill {
+              width: 36px;
+              height: 36px;
+            }
+            .result-action-title {
+              font-size: 0.90rem;
+            }
+            .result-action-arrow-btn span {
+              display: none;
+            }
+            .result-action-arrow-btn {
+              padding: 6px 10px;
+            }
+            .result-actions-dual-grid,
+            .app-btn-duo-row {
+              gap: 8px;
+            }
+            .result-action-review,
+            .result-action-download {
+              padding: 9px 8px;
+              gap: 6px;
+              border-radius: 10px;
+            }
+            .review-icon-pill,
+            .download-icon-pill {
+              width: 28px;
+              height: 28px;
+              border-radius: 7px;
+            }
+            .review-icon-pill svg,
+            .download-icon-pill svg {
+              width: 15px;
+              height: 15px;
+            }
+            .result-action-review .result-action-title,
+            .result-action-download .result-action-title {
+              font-size: clamp(0.70rem, 2.7vw, 0.78rem);
+              line-height: 1.2;
+            }
+          }
+
+          @media (max-width: 360px) {
+            .result-actions-dual-grid,
+            .app-btn-duo-row {
+              gap: 6px;
+            }
+            .result-action-review,
+            .result-action-download {
+              padding: 8px 5px;
+              gap: 5px;
+            }
+            .review-icon-pill,
+            .download-icon-pill {
+              width: 24px;
+              height: 24px;
+              border-radius: 6px;
+            }
+            .review-icon-pill svg,
+            .download-icon-pill svg {
+              width: 13px;
+              height: 13px;
+            }
+            .result-action-review .result-action-title,
+            .result-action-download .result-action-title {
+              font-size: 0.68rem;
+              letter-spacing: -0.01em;
+            }
+          }
+
+          @media (max-width: 320px) {
+            .result-actions-dual-grid,
+            .app-btn-duo-row {
+              grid-template-columns: 1fr;
+              gap: 8px;
+            }
+            .result-action-review,
+            .result-action-download {
+              padding: 10px 14px;
+              justify-content: center;
+              font-size: 0.82rem;
+            }
+          }
+        `}</style>
+
       <div className="result-main">
 
-        {/* Main Scorecard Card */}
-        <div className="scorecard-card" id="cbrank-scorecard-card" style={{ position: 'relative', overflow: 'hidden', width: '100%', boxSizing: 'border-box' }}>
+        {/* UNIFIED SCORECARD CONTAINER (1:1 with Download Template UI) */}
+        <div className="scorecard-card" id="cbrank-scorecard-card">
 
-          {/* Watermark */}
-          <div style={{
-            position: 'absolute', top: '40%', left: '50%',
-            transform: 'translate(-50%, -50%) rotate(-25deg)',
-            fontSize: '6rem', fontWeight: 900, color: 'rgba(0, 68, 204, 0.025)',
-            letterSpacing: '12px', pointerEvents: 'none', userSelect: 'none',
-            zIndex: 0, whiteSpace: 'nowrap', textTransform: 'uppercase'
-          }}>
-            CBT RANK
+          {/* Multiple Repeating Security Watermarks: CBT Rank */}
+          <div className="scorecard-watermark-grid">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="scorecard-watermark-item">
+                CBT Rank
+              </div>
+            ))}
           </div>
 
-          {/* 1. Exam & Candidate Info Header */}
-          <div className="info-section-header" style={{ position: 'relative', zIndex: 1, width: '100%', boxSizing: 'border-box' }}>
-            {resultData.headerImgUrl ? (
-              <div style={{ width: '100%', textAlign: 'center' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={resultData.headerImgUrl} alt="Exam Header Logo" className="exam-logo" style={{ margin: '0 auto' }} />
-              </div>
-            ) : resultData.headerBannerText ? (
-              <h1 className="exam-name-title" style={{ width: '100%', textAlign: 'center' }}>{resultData.headerBannerText}</h1>
-            ) : (
-              resultData.examName && (
-                <h1 className="exam-name-title" style={{ width: '100%', textAlign: 'center' }}>{resultData.examName}</h1>
-              )
+          {/* 1. Header Section (Logo OR Blue Text Banner) */}
+          {resultData.headerImgUrl ? (
+            <div className="scorecard-header-box">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={resultData.headerImgUrl}
+                alt="Exam Header Logo"
+                className="scorecard-header-logo"
+              />
+            </div>
+          ) : (
+            <div className="scorecard-header-box text-banner">
+              <h2 className="scorecard-header-title">
+                {resultData.headerBannerText || resultData.examName || 'CBT Competitive Examination'}
+              </h2>
+            </div>
+          )}
+
+          {/* 2. Candidate Examination Details Table (Edge to Edge, 2 Columns) */}
+          <div className="scorecard-table-wrapper">
+            <table className="scorecard-cand-table">
+              <tbody>
+                {displayRows.map((row, idx) => {
+                  const isLast = idx === displayRows.length - 1;
+                  const isRoll = /roll|registration|id|participant\s*id|applicant/i.test(row.label);
+                  return (
+                    <tr key={idx} style={{ borderBottom: isLast ? 'none' : '1px solid #cbd5e1' }}>
+                      <th className="scorecard-cand-th">
+                        {row.label}
+                      </th>
+                      <td
+                        className={`scorecard-cand-td ${isRoll ? 'is-roll' : ''} ${row.label.toLowerCase().includes('center') || row.label.toLowerCase().includes('venue') ? 'is-venue' : ''}`}
+                      >
+                        {row.value}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* 3. Interactive Recalculate Controls Bar (no-print) */}
+          <div className="scorecard-recalc-bar no-print">
+            <div className="scorecard-recalc-inputs">
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                Right (+):{' '}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  id="right-val-input"
+                  value={rightVal === 0 ? '' : rightVal}
+                  placeholder="0"
+                  step="any"
+                  min="0"
+                  style={{ width: '56px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '3px 6px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 900, fontSize: '0.85rem', outline: 'none' }}
+                  onChange={e => {
+                    const v = e.target.value;
+                    let n = 0;
+                    if (v !== '') {
+                      const parsed = parseFloat(v);
+                      if (!isNaN(parsed)) n = parsed;
+                    }
+                    setRightVal(n);
+                    try {
+                      cbtSaveString(STORAGE_KEYS.MARKS_RIGHT, n.toString());
+                      const parsedForm = cbtGet<FormData>(STORAGE_KEYS.FORM_DATA);
+                      if (parsedForm) {
+                        parsedForm.marks_right = n;
+                        cbtSave(STORAGE_KEYS.FORM_DATA, parsedForm);
+                        setFormData(parsedForm);
+                      }
+                    } catch (err) {
+                      console.error('Error saving recalculated right val:', err);
+                    }
+                  }}
+                />
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                Wrong (-):{' '}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  id="wrong-val-input"
+                  value={wrongVal === 0 ? '' : wrongVal}
+                  placeholder="0"
+                  step="any"
+                  min="0"
+                  style={{ width: '56px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '3px 6px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 900, fontSize: '0.85rem', outline: 'none' }}
+                  onChange={e => {
+                    const v = e.target.value;
+                    let n = 0;
+                    if (v !== '') {
+                      const parsed = parseFloat(v);
+                      if (!isNaN(parsed)) n = parsed;
+                    }
+                    setWrongVal(n);
+                    try {
+                      cbtSaveString(STORAGE_KEYS.MARKS_WRONG, n.toString());
+                      const parsedForm = cbtGet<FormData>(STORAGE_KEYS.FORM_DATA);
+                      if (parsedForm) {
+                        parsedForm.marks_wrong = n;
+                        cbtSave(STORAGE_KEYS.FORM_DATA, parsedForm);
+                        setFormData(parsedForm);
+                      }
+                    } catch (err) {
+                      console.error('Error saving recalculated wrong val:', err);
+                    }
+                  }}
+                />
+              </label>
+              {hasBonus && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  Bonus (+):{' '}
+                  <span
+                    style={{
+                      width: '56px',
+                      background: '#fff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '6px',
+                      padding: '3px 6px',
+                      textAlign: 'center',
+                      fontFamily: 'monospace',
+                      fontWeight: 900,
+                      fontSize: '0.85rem',
+                      color: '#0f172a',
+                      display: 'inline-block',
+                      boxSizing: 'border-box'
+                    }}
+                  >
+                    {rightVal}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 4. Subject-Wise Performance Table (Flush, Edge to Edge) */}
+          <div className="scorecard-table-wrapper">
+            <table className="scorecard-subject-table">
+              <thead>
+                <tr className="scorecard-subj-head">
+                  <th className="scorecard-subj-th scorecard-sec-th scorecard-sec-name" style={{ textAlign: 'left' }}>Section</th>
+                  <th className="scorecard-subj-th">
+                    <span className="th-desktop-label">Total</span>
+                    <span className="th-mobile-label">TQ</span>
+                  </th>
+                  <th className="scorecard-subj-th" style={{ color: '#4ade80' }}>
+                    <span className="th-desktop-label">Right</span>
+                    <span className="th-mobile-label">R</span>
+                  </th>
+                  <th className="scorecard-subj-th" style={{ color: '#f87171' }}>
+                    <span className="th-desktop-label">Wrong</span>
+                    <span className="th-mobile-label">W</span>
+                  </th>
+                  {hasBonus && (
+                    <th className="scorecard-subj-th" style={{ color: '#c084fc' }}>
+                      <span className="th-desktop-label">Bonus</span>
+                      <span className="th-mobile-label">B</span>
+                    </th>
+                  )}
+                  <th className="scorecard-subj-th" style={{ color: '#fbbf24' }}>
+                    <span className="th-desktop-label">Skip</span>
+                    <span className="th-mobile-label">S</span>
+                  </th>
+                  <th className="scorecard-subj-th scorecard-total-th" style={{ padding: '8px 10px', textAlign: 'right' }}>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultData.sections.map((sec, idx) => {
+                  const sm = calcSectionMarks(sec, rightVal, wrongVal, fallbackBonus);
+                  return (
+                    <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
+                      <td className="scorecard-subj-td scorecard-sec-name" style={{ textAlign: 'left', fontWeight: 800, color: '#0f172a', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.35 }}>
+                        {sec.name}
+                      </td>
+                      <td className="scorecard-subj-td" style={{ fontWeight: 700 }}>{sec.total}</td>
+                      <td className="scorecard-subj-td" style={{ fontWeight: 800, color: '#16a34a' }}>{sec.correct}</td>
+                      <td className="scorecard-subj-td" style={{ fontWeight: 800, color: '#dc2626' }}>{sec.wrong}</td>
+                      {hasBonus && (
+                        <td className="scorecard-subj-td" style={{ fontWeight: 800, color: '#9333ea' }}>{sec.bonus !== undefined ? sec.bonus : fallbackBonus}</td>
+                      )}
+                      <td className="scorecard-subj-td" style={{ fontWeight: 700, color: '#d97706' }}>{sec.unattempted}</td>
+                      <td className="scorecard-subj-td" style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 900, color: sm >= 0 ? '#0f172a' : '#dc2626' }}>
+                        {sm.toFixed(2)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot>
+                <tr className="scorecard-subj-tfoot">
+                  <td className="scorecard-subj-td scorecard-sec-name" style={{ textAlign: 'left', color: '#1e3a8a', whiteSpace: 'normal' }}>
+                    <span className="th-desktop-label">GRAND TOTAL</span>
+                    <span className="th-mobile-label">TOTAL</span>
+                  </td>
+                  <td className="scorecard-subj-td" style={{ color: '#0f172a' }}>{totalQuestions}</td>
+                  <td className="scorecard-subj-td" style={{ color: '#16a34a' }}>{totalRight}</td>
+                  <td className="scorecard-subj-td" style={{ color: '#dc2626' }}>{totalWrong}</td>
+                  {hasBonus && (
+                    <td className="scorecard-subj-td" style={{ color: '#9333ea' }}>{totalBonus}</td>
+                  )}
+                  <td className="scorecard-subj-td" style={{ color: '#d97706' }}>{totalUnattempted}</td>
+                  <td className="scorecard-subj-td" style={{ padding: '9px 10px', textAlign: 'right', color: raw >= 0 ? '#0044cc' : '#dc2626', fontSize: '0.95rem', fontFamily: 'monospace' }}>
+                    {raw.toFixed(2)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {/* 5. Note / Legend Bar (Explaining TQ, R, W, S, B) */}
+          <div className="scorecard-subj-legend">
+            <span className="legend-title">*</span>
+            <span className="legend-item"><strong style={{ color: '#2563eb' }}>TQ</strong> = Total Questions</span>
+            <span className="legend-item"><strong style={{ color: '#16a34a' }}>R</strong> = Right</span>
+            <span className="legend-item"><strong style={{ color: '#dc2626' }}>W</strong> = Wrong</span>
+            <span className="legend-item"><strong style={{ color: '#d97706' }}>S</strong> = Skip</span>
+            {hasBonus && (
+              <span className="legend-item"><strong style={{ color: '#9333ea' }}>B</strong> = Bonus</span>
             )}
-
-            {/* Candidate & Examination Info Table (2-Column Format: Label | Value) */}
-            <div style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              borderRadius: '10px',
-              border: '1.5px solid #e2e8f0',
-              overflow: 'hidden',
-              marginTop: '12px',
-              background: '#ffffff'
-            }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem', textAlign: 'left' }}>
-                <tbody>
-                  {displayRows.map((row, idx) => {
-                    const isLast = idx === displayRows.length - 1;
-                    const isRoll = /roll|registration|id|participant\s*id|applicant/i.test(row.label);
-                    return (
-                      <tr key={idx} style={{ borderBottom: isLast ? 'none' : '1px solid #e2e8f0' }}>
-                        <th style={{ width: '35%', background: '#f8fafc', padding: '8px 12px', textAlign: 'left', fontWeight: 700, color: '#475569', borderRight: '1px solid #e2e8f0' }}>
-                          {row.label}
-                        </th>
-                        <td style={{
-                          width: '65%',
-                          background: '#ffffff',
-                          padding: '8px 12px',
-                          fontWeight: isRoll ? 900 : 800,
-                          color: isRoll ? '#0044cc' : '#0f172a',
-                          fontFamily: isRoll ? 'monospace' : 'inherit',
-                          textAlign: 'left',
-                          fontSize: row.label.toLowerCase().includes('center') || row.label.toLowerCase().includes('venue') ? '0.8rem' : 'inherit'
-                        }}>
-                          {row.value}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
           </div>
 
-          {/* 2. Section Performance Table with Recalc Controls */}
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <div className="recalc-header">
-              <h3 style={{ fontSize: '0.78rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Subject-Wise Performance Breakdown</h3>
-              <div className="recalc-controls no-print">
-                <label>
-                  Right (+):{' '}
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    id="right-val-input"
-                    value={rightVal === 0 ? '' : rightVal}
-                    placeholder="0"
-                    step="any"
-                    min="0"
-                    style={{ width: '64px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 6px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 900, fontSize: '0.88rem', outline: 'none' }}
-                    onChange={e => {
-                      const v = e.target.value;
-                      let n = 0;
-                      if (v !== '') {
-                        const parsed = parseFloat(v);
-                        if (!isNaN(parsed)) n = parsed;
-                      }
-                      setRightVal(n);
-                      try {
-                        cbtSaveString(STORAGE_KEYS.MARKS_RIGHT, n.toString());
-                        const parsedForm = cbtGet<FormData>(STORAGE_KEYS.FORM_DATA);
-                        if (parsedForm) {
-                          parsedForm.marks_right = n;
-                          cbtSave(STORAGE_KEYS.FORM_DATA, parsedForm);
-                          setFormData(parsedForm);
-                        }
-                      } catch (err) {}
-                    }}
-                  />
-                </label>
-                <label>
-                  Wrong (-):{' '}
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    id="wrong-val-input"
-                    value={wrongVal === 0 ? '' : wrongVal}
-                    placeholder="0"
-                    step="any"
-                    min="0"
-                    style={{ width: '64px', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 6px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 900, fontSize: '0.88rem', outline: 'none' }}
-                    onChange={e => {
-                      const v = e.target.value;
-                      let n = 0;
-                      if (v !== '') {
-                        const parsed = parseFloat(v);
-                        if (!isNaN(parsed)) n = parsed;
-                      }
-                      setWrongVal(n);
-                      try {
-                        cbtSaveString(STORAGE_KEYS.MARKS_WRONG, n.toString());
-                        const parsedForm = cbtGet<FormData>(STORAGE_KEYS.FORM_DATA);
-                        if (parsedForm) {
-                          parsedForm.marks_wrong = n;
-                          cbtSave(STORAGE_KEYS.FORM_DATA, parsedForm);
-                          setFormData(parsedForm);
-                        }
-                      } catch (err) {}
-                    }}
-                  />
-                </label>
+        </div>
+        {/* END OF BLUE-BORDERED SCORECARD CONTAINER */}
+
+        {/* 6. Action Buttons Stack (Placed outside the scorecard container) */}
+        <div className="scorecard-actions-panel no-print">
+          {/* Primary Action Card: View Live Rank */}
+          {APP_FEATURE_FLAGS.SHOW_VIEW_RANK && (
+            <Link
+              href="/rank"
+              className="result-action-card result-action-rank"
+              aria-label="View Your Live Rank"
+            >
+              <div className="result-action-content">
+                <div className="result-action-icon-pill rank-icon-pill" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.45 1-1 1H7v4h10v-4h-2c-.55 0-1-.45-1-1v-2.34" />
+                    <path d="M6 5h12v4c0 3.31-2.69 6-6 6s-6-2.69-6-6V5z" />
+                  </svg>
+                </div>
+                <div className="result-action-labels">
+                  <div className="result-action-header">
+                    <span className="result-action-title">View Live Rank</span>
+                    <span className="result-live-badge">
+                      <span className="result-live-dot" />
+                      LIVE
+                    </span>
+                  </div>
+                  <span className="result-action-subtitle">Check category, shift &amp; overall rank</span>
+                </div>
               </div>
-            </div>
+              <div className="result-action-arrow-btn" aria-hidden="true">
+                <span>View Rank</span>
+                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </Link>
+          )}
 
-            {/* Subject-Wise Performance Table: Section | Total | Attempted | Unattempted | Right | Wrong | [Bonus] | Marks */}
-            <div className="table-responsive" style={{ marginTop: '10px' }}>
-              <table className="sec-table">
-                <thead>
-                  <tr>
-                    <th className="th-sec-name" style={{ textAlign: 'left', minWidth: '110px' }}>Section</th>
-                    <th className="th-total" style={{ textAlign: 'center' }}>Total</th>
-                    <th className="th-att" style={{ textAlign: 'center' }}>Attempted</th>
-                    <th className="th-unatt" style={{ textAlign: 'center' }}>Unattempted</th>
-                    <th className="th-right" style={{ textAlign: 'center', color: '#16a34a' }}>Right (+{rightVal})</th>
-                    <th className="th-wrong" style={{ textAlign: 'center', color: '#dc2626' }}>Wrong (-{wrongVal})</th>
-                    {hasBonus && (
-                      <th className="th-bonus" style={{ textAlign: 'center', color: '#9333ea', fontWeight: 800 }}>Bonus (+{rightVal})</th>
-                    )}
-                    <th className="th-marks" style={{ textAlign: 'right' }}>Marks</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resultData.sections.map((sec, idx) => {
-                    const sm = calcSectionMarks(sec, rightVal, wrongVal, fallbackBonus);
-                    const secAttempted = sec.correct + sec.wrong + (sec.bonus || fallbackBonus || 0);
-                    return (
-                      <tr key={idx}>
-                        <td className="td-sec-name" style={{ textAlign: 'left', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.35 }}>{sec.name}</td>
-                        <td className="td-total" style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{sec.total}</td>
-                        <td className="td-att" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 800 }}>{secAttempted}</td>
-                        <td className="td-unatt" style={{ textAlign: 'center', whiteSpace: 'nowrap', color: '#d97706' }}>{sec.unattempted}</td>
-                        <td className="td-right" style={{ textAlign: 'center', whiteSpace: 'nowrap', color: '#16a34a', fontWeight: 800 }}>{sec.correct}</td>
-                        <td className="td-wrong" style={{ textAlign: 'center', whiteSpace: 'nowrap', color: '#dc2626', fontWeight: 800 }}>{sec.wrong}</td>
-                        {hasBonus && (
-                          <td className="td-bonus" style={{ textAlign: 'center', whiteSpace: 'nowrap', color: '#9333ea', fontWeight: 800 }}>{sec.bonus !== undefined ? sec.bonus : fallbackBonus}</td>
-                        )}
-                        <td className={`td-marks ${sm < 0 ? 'neg' : ''}`} style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 900, color: sm < 0 ? '#dc2626' : '#0f172a' }}>
-                          {sm.toFixed(2)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-                <tfoot>
-                  <tr className="tfoot-row">
-                    <td className="td-sec-name" style={{ textAlign: 'left', fontWeight: 900, whiteSpace: 'normal' }}>Total</td>
-                    <td className="td-total" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900 }}>{totalQuestions}</td>
-                    <td className="td-att" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900 }}>{totalAttempted}</td>
-                    <td className="td-unatt" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900, color: '#d97706' }}>{totalUnattempted}</td>
-                    <td className="td-right" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900, color: '#16a34a' }}>{totalRight}</td>
-                    <td className="td-wrong" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900, color: '#dc2626' }}>{totalWrong}</td>
-                    {hasBonus && (
-                      <td className="td-bonus" style={{ textAlign: 'center', whiteSpace: 'nowrap', fontWeight: 900, color: '#9333ea' }}>{totalBonus}</td>
-                    )}
-                    <td className={`td-marks ${raw < 0 ? 'neg' : ''}`} style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 900, color: raw < 0 ? '#dc2626' : '#0044cc', fontSize: '0.92rem' }}>
-                      {raw.toFixed(2)}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          </div>
-
-          {/* Action Buttons under Subject Breakdown (Hidden on Print / Hidden on Downloaded Image) */}
-          <div className="result-action-buttons no-print">
-            {/* Button 1: Review Answerkey */}
+          {/* Secondary Duo Row: Review Answerkey & Download Scorecard */}
+          <div className="result-actions-dual-grid app-btn-duo-row">
             {APP_FEATURE_FLAGS.SHOW_REVIEW_ANSWERKEY && (
               <Link
                 href="/review-answerkey"
-                className="btn-result-action btn-review-ak"
+                className="result-action-card result-action-review app-btn-sub"
+                aria-label="Review Answer Key Questions"
               >
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                </svg>
-                <span>Review Answerkey</span>
+                <div className="result-action-icon-pill review-icon-pill" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                </div>
+                <span className="result-action-title">Review Answerkey</span>
               </Link>
             )}
 
-            {/* Button 2: Download Scorecard */}
             {APP_FEATURE_FLAGS.SHOW_DOWNLOAD_SCORECARD && (
               <button
                 type="button"
                 disabled={isGeneratingImg}
                 onClick={handleDownloadImageScorecard}
-                className={`btn-result-action btn-download-sc ${isGeneratingImg ? 'loading' : ''}`}
+                className="result-action-card result-action-download app-btn-sub"
+                aria-label="Download Scorecard Image"
               >
-                {isGeneratingImg ? (
-                  <span>Generating Scorecard...</span>
-                ) : (
-                  <>
-                    <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                <div className="result-action-icon-pill download-icon-pill" aria-hidden="true">
+                  {isGeneratingImg ? (
+                    <svg className="result-btn-spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <circle cx="12" cy="12" r="10" strokeDasharray="60" strokeDashoffset="20" strokeLinecap="round" />
                     </svg>
-                    <span>Download Scorecard</span>
-                  </>
-                )}
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="7 10 12 15 17 10" />
+                      <line x1="12" y1="15" x2="12" y2="3" />
+                    </svg>
+                  )}
+                </div>
+                <span className="result-action-title">
+                  {isGeneratingImg ? 'Generating...' : 'Download Scorecard'}
+                </span>
               </button>
             )}
-
-            {/* Button 3: View Your Rank */}
-            {APP_FEATURE_FLAGS.SHOW_VIEW_RANK && (
-              <Link
-                href="/rank"
-                className="btn-result-action btn-view-rank"
-              >
-                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
-                <span>View Your Rank</span>
-              </Link>
-            )}
           </div>
-
         </div>
+
 
         {/* Google AdSense manual ad (below scorecard & action buttons) */}
         <AdSlot placement="result_after_scorecard" />
@@ -805,7 +1719,8 @@ export default function ResultPage() {
     </main>
 
     {/* ─────────────────────────────────────────────────────────── */}
-    {/* Dedicated Full-Bleed Table Scorecard Design                */}
+    {/* ─────────────────────────────────────────────────────────── */}
+    {/* Dedicated Full-Bleed Table Scorecard (1:1 Mobile Portrait)  */}
     {/* Captured by html2canvas when "Download Scorecard" is clicked */}
     {/* ─────────────────────────────────────────────────────────── */}
     <div
@@ -814,18 +1729,17 @@ export default function ResultPage() {
         position: 'fixed',
         left: '-9999px',
         top: 0,
-        width: '520px',
+        width: '380px',
         background: '#ffffff',
         fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         color: '#0f172a',
         padding: 0,
         boxSizing: 'border-box',
         border: '5px solid #0044cc',
-        borderTop: '5px solid #0044cc',
-        borderRight: '5px solid #0044cc',
-        borderBottom: '5px solid #0044cc',
-        borderLeft: '5px solid #0044cc',
-        overflow: 'hidden'
+        borderRadius: 0,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column'
       }}
     >
       {/* Multiple Repeating Security Watermarks: CBT Rank */}
@@ -838,26 +1752,26 @@ export default function ResultPage() {
           bottom: 0,
           display: 'grid',
           gridTemplateColumns: 'repeat(2, 1fr)',
-          gridTemplateRows: 'repeat(5, 1fr)',
+          gridTemplateRows: 'repeat(6, 1fr)',
           gap: '24px 10px',
           alignItems: 'center',
           justifyItems: 'center',
           pointerEvents: 'none',
           userSelect: 'none',
-          zIndex: 99,
+          zIndex: 10,
           overflow: 'hidden',
           padding: '16px'
         }}
       >
-        {Array.from({ length: 10 }).map((_, i) => (
+        {Array.from({ length: 12 }).map((_, i) => (
           <div
             key={i}
             style={{
               transform: 'rotate(-25deg)',
-              fontSize: '1.45rem',
-              fontWeight: 900,
+              fontSize: '0.98rem',
+              fontWeight: 800,
               color: '#0044cc',
-              opacity: 0.055,
+              opacity: 0.062,
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               whiteSpace: 'nowrap',
@@ -875,20 +1789,20 @@ export default function ResultPage() {
           position: 'relative',
           zIndex: 1,
           background: '#ffffff',
-          padding: '10px 16px',
+          padding: '8px 14px',
           textAlign: 'center',
-          borderBottom: '2px solid #0044cc',
+          borderBottom: '2.5px solid #0044cc',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: '48px'
+          minHeight: '44px'
         }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={resultData.headerImgUrl}
             alt="Exam Header Logo"
             style={{
-              maxHeight: '65px',
+              maxHeight: '55px',
               maxWidth: '100%',
               objectFit: 'contain',
               display: 'block',
@@ -902,43 +1816,60 @@ export default function ResultPage() {
           zIndex: 1,
           background: '#0044cc',
           color: '#ffffff',
-          padding: '12px 16px',
+          padding: '10px 14px',
           textAlign: 'center',
-          borderBottom: '2px solid #0044cc'
+          borderBottom: '2.5px solid #0044cc'
         }}>
-          <h2 style={{ fontSize: '1.08rem', fontWeight: 900, margin: 0, lineHeight: 1.3, color: '#ffffff' }}>
+          <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: 0, lineHeight: 1.3, color: '#ffffff' }}>
             {resultData.headerBannerText || resultData.examName || 'CBT Competitive Examination'}
           </h2>
         </div>
       )}
 
-      {/* Candidate Details Table (Edge to Edge, 2 Columns: Label | Value) */}
+      {/* 2. Candidate Examination Details Table (Edge to Edge, 2 Columns: Label | Value) */}
       <table style={{
         position: 'relative',
         zIndex: 1,
         width: '100%',
+        tableLayout: 'fixed',
         borderCollapse: 'collapse',
-        fontSize: '0.78rem',
-        borderBottom: '2px solid #0044cc'
+        fontSize: '0.68rem',
+        borderBottom: '2.5px solid #0044cc'
       }}>
         <tbody>
           {displayRows.map((row, idx) => {
             const isLast = idx === displayRows.length - 1;
             const isRoll = /roll|registration|id|participant\s*id|applicant/i.test(row.label);
+            const isVenue = row.label.toLowerCase().includes('center') || row.label.toLowerCase().includes('venue');
             return (
               <tr key={idx} style={{ borderBottom: isLast ? 'none' : '1px solid #cbd5e1' }}>
-                <th style={{ width: '38%', background: '#f8fafc', padding: '6px 12px', textAlign: 'left', fontWeight: 700, color: '#475569', borderRight: '1px solid #cbd5e1' }}>
+                <th style={{
+                  width: '36%',
+                  background: '#f8fafc',
+                  padding: '4.5px 8px',
+                  textAlign: 'left',
+                  fontWeight: 700,
+                  color: '#475569',
+                  fontSize: '0.67rem',
+                  lineHeight: 1.3,
+                  borderRight: '1px solid #cbd5e1',
+                  boxSizing: 'border-box'
+                }}>
                   {row.label}
                 </th>
                 <td style={{
-                  width: '62%',
+                  width: '64%',
                   background: '#ffffff',
-                  padding: '6px 12px',
+                  padding: '4.5px 8px',
                   fontWeight: isRoll ? 900 : 800,
                   color: isRoll ? '#0044cc' : '#0f172a',
                   fontFamily: isRoll ? 'monospace' : 'inherit',
                   textAlign: 'left',
-                  fontSize: row.label.toLowerCase().includes('center') || row.label.toLowerCase().includes('venue') ? '0.75rem' : 'inherit'
+                  fontSize: isVenue ? '0.63rem' : '0.68rem',
+                  lineHeight: isVenue ? 1.25 : 1.3,
+                  boxSizing: 'border-box',
+                  wordBreak: 'break-word',
+                  overflowWrap: 'anywhere'
                 }}>
                   {row.value}
                 </td>
@@ -948,27 +1879,82 @@ export default function ResultPage() {
         </tbody>
       </table>
 
-      {/* Subject-Wise Performance Table (Edge to Edge, 100% Flush) */}
+      {/* 3. Right (+) / Wrong (-) Marks Row (Clean Static Bar 1:1 with Mobile UI) */}
+      <div style={{
+        position: 'relative',
+        zIndex: 1,
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        width: '100%',
+        minHeight: '28px',
+        padding: '0 10px',
+        background: '#f8fafc',
+        borderBottom: '1px solid #cbd5e1',
+        boxSizing: 'border-box',
+        fontSize: '0.74rem',
+        fontWeight: 700,
+        color: '#334155'
+      }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
+          <span>Right (+):&nbsp;</span>
+          <span style={{
+            fontWeight: 800,
+            fontSize: '0.74rem',
+            color: '#0f172a',
+            lineHeight: 1
+          }}>
+            {rightVal}
+          </span>
+        </div>
+        <div style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
+          <span>Wrong (-):&nbsp;</span>
+          <span style={{
+            fontWeight: 800,
+            fontSize: '0.74rem',
+            color: '#0f172a',
+            lineHeight: 1
+          }}>
+            {wrongVal}
+          </span>
+        </div>
+        {hasBonus && (
+          <div style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
+            <span>Bonus (+):&nbsp;</span>
+            <span style={{
+              fontWeight: 800,
+              fontSize: '0.74rem',
+              color: '#0f172a',
+              lineHeight: 1
+            }}>
+              {rightVal}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Subject-Wise Performance Table (Edge to Edge, 1:1 Mobile Portrait) */}
       <table style={{
         position: 'relative',
         zIndex: 1,
         width: '100%',
+        tableLayout: 'fixed',
         borderCollapse: 'collapse',
-        fontSize: '0.78rem',
+        fontSize: '0.70rem',
         textAlign: 'center',
         borderBottom: '1px solid #cbd5e1'
       }}>
         <thead>
-          <tr style={{ background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-            <th style={{ padding: '8px 10px', textAlign: 'left', borderRight: '1px solid #334155', whiteSpace: 'normal', minWidth: '110px' }}>Section</th>
-            <th style={{ padding: '8px 4px', borderRight: '1px solid #334155' }}>Total</th>
-            <th style={{ padding: '8px 4px', color: '#4ade80', borderRight: '1px solid #334155' }}>Right (+{rightVal})</th>
-            <th style={{ padding: '8px 4px', color: '#f87171', borderRight: '1px solid #334155' }}>Wrong (-{wrongVal})</th>
+          <tr style={{ background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+            <th style={{ width: '36%', padding: '6px 6px', textAlign: 'left', borderRight: '1px solid #334155', boxSizing: 'border-box' }}>Section</th>
+            <th style={{ padding: '6px 3px', borderRight: '1px solid #334155', fontWeight: 900, fontSize: '0.76rem', letterSpacing: '0.02em', boxSizing: 'border-box' }}>TQ</th>
+            <th style={{ padding: '6px 3px', color: '#4ade80', borderRight: '1px solid #334155', fontWeight: 900, fontSize: '0.76rem', letterSpacing: '0.02em', boxSizing: 'border-box' }}>R</th>
+            <th style={{ padding: '6px 3px', color: '#f87171', borderRight: '1px solid #334155', fontWeight: 900, fontSize: '0.76rem', letterSpacing: '0.02em', boxSizing: 'border-box' }}>W</th>
             {hasBonus && (
-              <th style={{ padding: '8px 4px', color: '#c084fc', borderRight: '1px solid #334155' }}>Bonus (+{rightVal})</th>
+              <th style={{ padding: '6px 3px', color: '#c084fc', borderRight: '1px solid #334155', fontWeight: 900, fontSize: '0.76rem', letterSpacing: '0.02em', boxSizing: 'border-box' }}>B</th>
             )}
-            <th style={{ padding: '8px 4px', color: '#fbbf24', borderRight: '1px solid #334155' }}>Skip</th>
-            <th style={{ padding: '8px 10px', textAlign: 'right' }}>Score</th>
+            <th style={{ padding: '6px 3px', color: '#fbbf24', borderRight: '1px solid #334155', fontWeight: 900, fontSize: '0.76rem', letterSpacing: '0.02em', boxSizing: 'border-box' }}>S</th>
+            <th style={{ width: '16%', padding: '6px 3px', textAlign: 'right', boxSizing: 'border-box' }}>Total</th>
           </tr>
         </thead>
         <tbody>
@@ -976,15 +1962,15 @@ export default function ResultPage() {
             const sm = calcSectionMarks(sec, rightVal, wrongVal, fallbackBonus);
             return (
               <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                <td style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 800, color: '#0f172a', borderRight: '1px solid #cbd5e1', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', lineHeight: 1.35 }}>{sec.name}</td>
-                <td style={{ padding: '8px 4px', fontWeight: 700, borderRight: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>{sec.total}</td>
-                <td style={{ padding: '8px 4px', fontWeight: 800, color: '#16a34a', borderRight: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>{sec.correct}</td>
-                <td style={{ padding: '8px 4px', fontWeight: 800, color: '#dc2626', borderRight: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>{sec.wrong}</td>
+                <td style={{ width: '36%', padding: '6px 6px', textAlign: 'left', fontWeight: 800, color: '#0f172a', borderRight: '1px solid #cbd5e1', whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere', fontSize: '0.69rem', lineHeight: 1.25, boxSizing: 'border-box' }}>{sec.name}</td>
+                <td style={{ padding: '6px 3px', fontWeight: 700, borderRight: '1px solid #cbd5e1', boxSizing: 'border-box' }}>{sec.total}</td>
+                <td style={{ padding: '6px 3px', fontWeight: 800, color: '#16a34a', borderRight: '1px solid #cbd5e1', boxSizing: 'border-box' }}>{sec.correct}</td>
+                <td style={{ padding: '6px 3px', fontWeight: 800, color: '#dc2626', borderRight: '1px solid #cbd5e1', boxSizing: 'border-box' }}>{sec.wrong}</td>
                 {hasBonus && (
-                  <td style={{ padding: '8px 4px', fontWeight: 800, color: '#9333ea', borderRight: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>{sec.bonus !== undefined ? sec.bonus : fallbackBonus}</td>
+                  <td style={{ padding: '6px 3px', fontWeight: 800, color: '#9333ea', borderRight: '1px solid #cbd5e1', boxSizing: 'border-box' }}>{sec.bonus !== undefined ? sec.bonus : fallbackBonus}</td>
                 )}
-                <td style={{ padding: '8px 4px', fontWeight: 700, color: '#d97706', borderRight: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>{sec.unattempted}</td>
-                <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 900, color: sm >= 0 ? '#0f172a' : '#dc2626', whiteSpace: 'nowrap' }}>
+                <td style={{ padding: '6px 3px', fontWeight: 700, color: '#d97706', borderRight: '1px solid #cbd5e1', boxSizing: 'border-box' }}>{sec.unattempted}</td>
+                <td style={{ width: '16%', padding: '6px 3px', textAlign: 'right', fontWeight: 900, color: sm >= 0 ? '#0f172a' : '#dc2626', boxSizing: 'border-box' }}>
                   {sm.toFixed(2)}
                 </td>
               </tr>
@@ -992,21 +1978,46 @@ export default function ResultPage() {
           })}
         </tbody>
         <tfoot>
-          <tr style={{ background: '#eff6ff', borderTop: '2px solid #3b82f6', fontWeight: 900, fontSize: '0.82rem' }}>
-            <td style={{ padding: '9px 10px', textAlign: 'left', color: '#1e3a8a', borderRight: '1px solid #cbd5e1', whiteSpace: 'normal' }}>GRAND TOTAL</td>
-            <td style={{ padding: '9px 4px', color: '#0f172a', borderRight: '1px solid #cbd5e1' }}>{totalQuestions}</td>
-            <td style={{ padding: '9px 4px', color: '#16a34a', borderRight: '1px solid #cbd5e1' }}>{totalRight}</td>
-            <td style={{ padding: '9px 4px', color: '#dc2626', borderRight: '1px solid #cbd5e1' }}>{totalWrong}</td>
+          <tr style={{ background: '#eff6ff', borderTop: '2.5px solid #3b82f6', fontWeight: 900 }}>
+            <td style={{ width: '36%', padding: '7px 6px', textAlign: 'left', color: '#1e3a8a', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>TOTAL</td>
+            <td style={{ padding: '7px 3px', color: '#0f172a', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>{totalQuestions}</td>
+            <td style={{ padding: '7px 3px', color: '#16a34a', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>{totalRight}</td>
+            <td style={{ padding: '7px 3px', color: '#dc2626', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>{totalWrong}</td>
             {hasBonus && (
-              <td style={{ padding: '9px 4px', color: '#9333ea', borderRight: '1px solid #cbd5e1' }}>{totalBonus}</td>
+              <td style={{ padding: '7px 3px', color: '#9333ea', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>{totalBonus}</td>
             )}
-            <td style={{ padding: '9px 4px', color: '#d97706', borderRight: '1px solid #cbd5e1' }}>{totalUnattempted}</td>
-            <td style={{ padding: '9px 10px', textAlign: 'right', color: raw >= 0 ? '#0044cc' : '#dc2626', fontSize: '0.95rem', fontFamily: 'monospace' }}>
+            <td style={{ padding: '7px 3px', color: '#d97706', borderRight: '1px solid #cbd5e1', fontSize: '0.71rem', boxSizing: 'border-box' }}>{totalUnattempted}</td>
+            <td style={{ width: '16%', padding: '7px 3px', textAlign: 'right', color: raw >= 0 ? '#0044cc' : '#dc2626', fontSize: '0.78rem', fontFamily: 'monospace', boxSizing: 'border-box' }}>
               {raw.toFixed(2)}
             </td>
           </tr>
         </tfoot>
       </table>
+
+      {/* 4. Note / Legend Bar (Explaining TQ, R, W, S, B) */}
+      <div style={{
+        position: 'relative',
+        zIndex: 1,
+        padding: '6px 8px',
+        background: '#f8fafc',
+        fontSize: '0.68rem',
+        color: '#475569',
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: '4px 8px',
+        lineHeight: 1.4,
+        boxSizing: 'border-box'
+      }}>
+        <span style={{ fontWeight: 900, color: '#1e293b', fontSize: '0.88rem', lineHeight: 1 }}>*</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><strong style={{ color: '#2563eb' }}>TQ</strong> = Total Questions</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><strong style={{ color: '#16a34a' }}>R</strong> = Right</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><strong style={{ color: '#dc2626' }}>W</strong> = Wrong</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><strong style={{ color: '#d97706' }}>S</strong> = Skip</span>
+        {hasBonus && (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><strong style={{ color: '#9333ea' }}>B</strong> = Bonus</span>
+        )}
+      </div>
     </div>
     </>
   );
