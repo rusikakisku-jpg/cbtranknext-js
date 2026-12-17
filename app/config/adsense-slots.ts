@@ -34,6 +34,7 @@ export const ADSENSE_SLOTS_CONFIG = {
     calculator_after_form: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_1 || '2800558075', // horizontal
     calculator_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_2 || '4303457411', // square
     calculator_middle: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_3 || '4303457411', // square (between info cards)
+    calculator_sidebar: process.env.NEXT_PUBLIC_ADSENSE_SLOT_CALC_SIDEBAR || '4303457411', // square (calculator right sidebar)
     result_after_scorecard: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT || '4303457411', // square
     result_left_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT_LEFT || '8138760649', // vertical (desktop left rail)
     result_right_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT_RIGHT || '8138760649', // vertical (desktop right rail)

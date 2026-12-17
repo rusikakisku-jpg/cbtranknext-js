@@ -1304,6 +1304,7 @@ export default function AnswerkeyCalculator({
   {sidebar && (
     <aside className="calculator-sidebar">
       {sidebar}
+      <AdSlot placement="calculator_sidebar" className="cbt-adslot-spaced" />
     </aside>
   )}
 </div>
