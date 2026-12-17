@@ -619,7 +619,7 @@ export default function ResultPage() {
         />
       )}
 
-      <main style={{ width: '100%', maxWidth: '100%', overflowX: 'hidden', boxSizing: 'border-box' }}>
+      <main style={{ width: '100%', maxWidth: '100%', overflowX: 'clip', boxSizing: 'border-box' }}>
         <style>{`
           /* ============================================================
              DEDICATED FULL-BLEED SCORECARD DESIGN SYSTEM FOR /result
@@ -1384,7 +1384,72 @@ export default function ResultPage() {
               font-size: 0.82rem;
             }
           }
+
+          /* Desktop 3-Column Layout with Sticky Left & Right Vertical Ad Rails */
+          .result-desktop-layout {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 24px;
+            box-sizing: border-box;
+          }
+
+          .result-desktop-layout > .result-main {
+            margin: 0;
+            min-width: 0;
+          }
+
+          .result-ad-rail {
+            width: 160px;
+            min-width: 160px;
+            max-width: 160px;
+            flex-shrink: 0;
+            padding-top: 18px;
+          }
+
+          .result-ad-rail-sticky {
+            position: sticky;
+            top: 84px;
+            width: 160px;
+          }
+
+          .cbt-adslot.cbt-adslot-rail {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 160px;
+            max-width: 160px;
+          }
+
+          .cbt-adslot.cbt-adslot-rail .cbt-adslot-box {
+            width: 160px;
+            min-height: 600px;
+          }
+
+          @media (max-width: 1140px) {
+            .result-desktop-layout {
+              display: block;
+              padding: 0;
+            }
+            .result-desktop-layout > .result-main {
+              margin: 0 auto;
+            }
+            .result-ad-rail {
+              display: none !important;
+            }
+          }
         `}</style>
+
+      <div className="result-desktop-layout">
+        {/* Desktop Left Rail Vertical Ad */}
+        <aside className="result-ad-rail result-ad-rail-left no-print" aria-label="Left Advertisement">
+          <div className="result-ad-rail-sticky">
+            <AdSlot placement="result_left_rail" format="vertical" className="cbt-adslot-rail" />
+          </div>
+        </aside>
 
       <div className="result-main">
 
@@ -1715,6 +1780,14 @@ export default function ResultPage() {
 
         {/* Google AdSense manual ad (below scorecard & action buttons) */}
         <AdSlot placement="result_after_scorecard" />
+      </div>
+
+        {/* Desktop Right Rail Vertical Ad */}
+        <aside className="result-ad-rail result-ad-rail-right no-print" aria-label="Right Advertisement">
+          <div className="result-ad-rail-sticky">
+            <AdSlot placement="result_right_rail" format="vertical" className="cbt-adslot-rail" />
+          </div>
+        </aside>
       </div>
     </main>
 
