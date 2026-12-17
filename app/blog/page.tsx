@@ -126,10 +126,20 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
     <main style={{ minHeight: '80vh', padding: '12px 0 36px' }}>
       <style>{`
         .cbt-adslot.cbt-adslot-blog-infeed,
-        .cbt-adslot.cbt-adslot-blog-sidebar {
+        .cbt-adslot.cbt-adslot-blog-sidebar,
+        .cbt-adslot.cbt-adslot-blog-sidebar-sticky {
           margin: 0 !important;
           padding: 0 !important;
           width: 100%;
+        }
+        @media only screen and (min-width: 960px) {
+          .blog-sidebar-sticky {
+            position: sticky;
+            top: 84px;
+          }
+          .cbt-adslot.cbt-adslot-blog-sidebar-sticky .cbt-adslot-box {
+            min-height: 600px;
+          }
         }
       `}</style>
       <div className="blog-main-container">
@@ -387,6 +397,11 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
                 </ul>
               </div>
             )}
+
+            {/* Sticky Vertical AdSense Unit below Popular Posts */}
+            <div className="blog-sidebar-sticky">
+              <AdSlot placement="blog_list_sidebar_sticky" format="vertical" className="cbt-adslot-blog-sidebar-sticky" />
+            </div>
 
           </aside>
 

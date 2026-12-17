@@ -50,6 +50,7 @@ export const ADSENSE_SLOTS_CONFIG = {
     blog_list: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST || '2800558075', // horizontal
     blog_list_infeed: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_INFEED || '2800558075', // horizontal (between posts)
     blog_list_sidebar: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_SIDEBAR || '4303457411', // square (blog index sidebar)
+    blog_list_sidebar_sticky: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_SIDEBAR_STICKY || '8138760649', // vertical (blog index sidebar sticky)
   },
 };
 
