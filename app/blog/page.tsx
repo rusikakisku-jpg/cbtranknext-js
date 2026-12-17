@@ -2,6 +2,7 @@ export const runtime = 'edge';
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 import AdSlot from '../components/AdSlot';
 import { fetchBlogsFromCloudflareD1, sortBlogsByLatest, BlogPost, FALLBACK_BLOG_POSTS } from '../data/blogs';
 
@@ -123,6 +124,14 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
 
   return (
     <main style={{ minHeight: '80vh', padding: '12px 0 36px' }}>
+      <style>{`
+        .cbt-adslot.cbt-adslot-blog-infeed,
+        .cbt-adslot.cbt-adslot-blog-sidebar {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100%;
+        }
+      `}</style>
       <div className="blog-main-container">
         <div className="blog-layout">
           
@@ -144,8 +153,9 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
                   No published posts found.
                 </p>
               ) : (
-                currentPosts.map((post) => (
-                  <article key={post.slug} className="hm-entry">
+                currentPosts.map((post, idx) => (
+                  <Fragment key={post.slug}>
+                  <article className="hm-entry">
                     {/* Thumbnail */}
                     {post.coverImage && (
                       <div className="post-thumbnail">
@@ -206,6 +216,10 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
                       </div>
                     </div>
                   </article>
+                  {idx === 3 && currentPosts.length > 4 && (
+                    <AdSlot placement="blog_list_infeed" format="horizontal" className="cbt-adslot-blog-infeed" />
+                  )}
+                  </Fragment>
                 ))
               )}
             </div>
@@ -314,6 +328,9 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
                 </button>
               </form>
             </div>
+
+            {/* Google AdSense manual ad (blog index sidebar) */}
+            <AdSlot placement="blog_list_sidebar" className="cbt-adslot-blog-sidebar" />
 
             {/* Recent Posts Widget */}
             {recentPosts.length > 0 && (

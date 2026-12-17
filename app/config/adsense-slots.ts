@@ -43,8 +43,12 @@ export const ADSENSE_SLOTS_CONFIG = {
     review_infeed_2: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW_INFEED_2 || '2800558075', // horizontal (list mode after Q18)
     review_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW || '4303457411', // square
     blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '2800558075', // horizontal
+    blog_mid_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_MID || '4303457411', // square/auto (mid-article)
     blog_after_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_2 || '4303457411', // square
+    blog_sidebar_sticky: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_SIDEBAR || '8138760649', // vertical (article sidebar sticky)
     blog_list: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST || '2800558075', // horizontal
+    blog_list_infeed: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_INFEED || '2800558075', // horizontal (between posts)
+    blog_list_sidebar: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_SIDEBAR || '4303457411', // square (blog index sidebar)
   },
 };
 

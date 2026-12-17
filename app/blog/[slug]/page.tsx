@@ -2,6 +2,7 @@ export const runtime = 'edge';
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import { fetchBlogsFromCloudflareD1, fetchBlogBySlug } from '../../data/blogs';
 import BlogViewTracker from '../../components/BlogViewTracker';
@@ -15,6 +16,57 @@ function toIsoDate(dateStr?: string): string {
   if (!dateStr) return new Date('2025-01-01').toISOString();
   const parsed = Date.parse(dateStr);
   return !isNaN(parsed) ? new Date(parsed).toISOString() : new Date('2025-01-01').toISOString();
+}
+
+/** Splits long article HTML cleanly at a top-level heading/paragraph boundary near the midpoint. */
+function splitHtmlAtMiddle(html: string): [string, string] | null {
+  if (!html || html.length < 800) return null;
+  const minPos = Math.floor(html.length * 0.3);
+  const maxPos = Math.floor(html.length * 0.75);
+  const target = Math.floor(html.length * 0.5);
+
+  const candidates: number[] = [];
+  const tagRegex = /<\/?(table|ul|ol|blockquote|pre|h2|h3|p)\b[^>]*>/gi;
+  let nestDepth = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = tagRegex.exec(html)) !== null) {
+    const full = m[0];
+    const tag = m[1].toLowerCase();
+    const isClose = full.startsWith('</');
+    const isSelfClose = full.endsWith('/>');
+
+    if (tag === 'table' || tag === 'ul' || tag === 'ol' || tag === 'blockquote' || tag === 'pre') {
+      if (!isClose && !isSelfClose) nestDepth++;
+      else if (isClose && nestDepth > 0) nestDepth--;
+      continue;
+    }
+
+    if (nestDepth === 0) {
+      if ((tag === 'h2' || tag === 'h3') && !isClose) {
+        if (m.index >= minPos && m.index <= maxPos) candidates.push(m.index);
+      } else if (tag === 'p' && isClose) {
+        const after = m.index + full.length;
+        if (after >= minPos && after <= maxPos) candidates.push(after);
+      }
+    }
+  }
+
+  if (candidates.length === 0) return null;
+  let best = candidates[0];
+  let bestDist = Math.abs(best - target);
+  for (const pos of candidates) {
+    const d = Math.abs(pos - target);
+    if (d < bestDist) {
+      best = pos;
+      bestDist = d;
+    }
+  }
+
+  const head = html.slice(0, best).trim();
+  const tail = html.slice(best).trim();
+  if (!head || !tail) return null;
+  return [head, tail];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -155,8 +207,35 @@ export default async function BlogPostPage({ params }: PageProps) {
     ],
   };
 
+  const htmlParts = isHtmlString ? splitHtmlAtMiddle(post.content as string) : null;
+  const jsonSections = !isHtmlString && Array.isArray(post.content)
+    ? (post.content as Array<{ heading?: string; paragraph: string }>)
+    : [];
+  const midSectionIndex = jsonSections.length >= 3 ? Math.floor(jsonSections.length / 2) - 1 : -1;
+
   return (
     <main style={{ minHeight: '80vh', padding: '12px 0 36px' }}>
+      <style>{`
+        .cbt-adslot.cbt-adslot-blog-mid {
+          margin: 24px 0 !important;
+          padding: 0 !important;
+          width: 100%;
+        }
+        .cbt-adslot.cbt-adslot-blog-sticky {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100%;
+        }
+        @media only screen and (min-width: 960px) {
+          .blog-sidebar-sticky {
+            position: sticky;
+            top: 84px;
+          }
+          .cbt-adslot.cbt-adslot-blog-sticky .cbt-adslot-box {
+            min-height: 600px;
+          }
+        }
+      `}</style>
       <BlogViewTracker slug={post.slug} />
       <script
         type="application/ld+json"
@@ -219,19 +298,32 @@ export default async function BlogPostPage({ params }: PageProps) {
               {/* Article Body */}
               <div className="article-body article-content">
                 {isHtmlString ? (
-                  <div dangerouslySetInnerHTML={{ __html: post.content as string }} />
+                  htmlParts ? (
+                    <>
+                      <div dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
+                      <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
+                      <div dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
+                    </>
+                  ) : (
+                    <div dangerouslySetInnerHTML={{ __html: post.content as string }} />
+                  )
                 ) : (
-                  (post.content as Array<{ heading?: string; paragraph: string }>).map((sec, i) => (
-                    <section key={i} style={{ marginBottom: '20px' }}>
-                      {sec.heading && (
-                        <h2>
-                          {sec.heading}
-                        </h2>
+                  jsonSections.map((sec, i) => (
+                    <Fragment key={i}>
+                      <section style={{ marginBottom: '20px' }}>
+                        {sec.heading && (
+                          <h2>
+                            {sec.heading}
+                          </h2>
+                        )}
+                        <p>
+                          {sec.paragraph}
+                        </p>
+                      </section>
+                      {i === midSectionIndex && (
+                        <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
                       )}
-                      <p>
-                        {sec.paragraph}
-                      </p>
-                    </section>
+                    </Fragment>
                   ))
                 )}
               </div>
@@ -391,6 +483,11 @@ export default async function BlogPostPage({ params }: PageProps) {
                 </ul>
               </div>
             )}
+
+            {/* Sticky Vertical AdSense Unit in Article Sidebar */}
+            <div className="blog-sidebar-sticky">
+              <AdSlot placement="blog_sidebar_sticky" format="vertical" className="cbt-adslot-blog-sticky" />
+            </div>
 
           </aside>
 
