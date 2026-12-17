@@ -303,11 +303,14 @@ export default function AnswerkeyCalculator({
   const [langLoading, setLangLoading] = useState(false);
   const [showHtmlPaste, setShowHtmlPaste] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [toastType, setToastType] = useState<'error' | 'success' | 'info'>('error');
   const [toastVisible, setToastVisible] = useState(false);
+  const [pastedStatus, setPastedStatus] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [btnText, setBtnText] = useState('Calculate Marks & Rank');
   const [progressStep, setProgressStep] = useState(0); // 0=idle 1=fetching 2=parsing 3=ranking 4=saving
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [formData, setFormData] = useState({
     ans_key_url: '',
@@ -320,11 +323,37 @@ export default function AnswerkeyCalculator({
     consent: false,
   });
 
-  function showToast(msg: string) {
+  function showToast(msg: string, type: 'error' | 'success' | 'info' = 'error') {
     setToastMsg(msg);
+    setToastType(type);
     setToastVisible(true);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastVisible(false), 4000);
+  }
+
+  /** Reads an answer-key URL from the system clipboard into the URL input. */
+  async function handlePasteUrl() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.readText) {
+        const text = await navigator.clipboard.readText();
+        if (text && text.trim()) {
+          setFormData(prev => ({ ...prev, ans_key_url: text.trim() }));
+          setPastedStatus(true);
+          if (pasteTimerRef.current) clearTimeout(pasteTimerRef.current);
+          pasteTimerRef.current = setTimeout(() => setPastedStatus(false), 2000);
+          return;
+        }
+        showToast('Clipboard is empty or does not contain text.', 'info');
+      } else {
+        const inputEl = document.getElementById('ans_key_url') as HTMLInputElement | null;
+        if (inputEl) inputEl.focus();
+        showToast('Clipboard reading not supported. Please paste directly into the box.', 'info');
+      }
+    } catch {
+      const inputEl = document.getElementById('ans_key_url') as HTMLInputElement | null;
+      if (inputEl) inputEl.focus();
+      showToast('Clipboard permission denied. Please paste directly into the box.', 'info');
+    }
   }
 
   // Apply exam object data to form state
@@ -700,12 +729,24 @@ export default function AnswerkeyCalculator({
         <div className={`toast-container${toastVisible ? ' show' : ''}`} id="toast-container">
           <div className="toast-box">
             <div className="toast-icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
+              {toastType === 'success' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              ) : toastType === 'info' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+              )}
             </div>
             <div style={{ flex: 1 }}>
-              <p className="toast-title">Error</p>
+              <p className="toast-title" style={{ color: toastType === 'success' ? '#16a34a' : toastType === 'info' ? '#2563eb' : '#ef4444' }}>
+                {toastType === 'success' ? 'Success' : toastType === 'info' ? 'Notice' : 'Error'}
+              </p>
               <p className="toast-msg">{toastMsg}</p>
             </div>
             <button className="toast-close" onClick={() => setToastVisible(false)}>&times;</button>
@@ -735,12 +776,55 @@ export default function AnswerkeyCalculator({
               {/* Answer Key URL */}
               <div className="ak-form-group">
                 <label htmlFor="ans_key_url">Answer Key URL <span className="star">*</span></label>
-                <input
-                  type="url" id="ans_key_url" className="ak-form-input font-mono"
-                  placeholder="Paste your official Answerkey Link" required
-                  value={formData.ans_key_url}
-                  onChange={e => setFormData(prev => ({ ...prev, ans_key_url: e.target.value }))}
-                />
+                <div style={{ position: 'relative', width: '100%' }}>
+                  <input
+                    type="url" id="ans_key_url" className="ak-form-input font-mono"
+                    placeholder="Paste your official Answerkey Link" required
+                    value={formData.ans_key_url}
+                    onChange={e => setFormData(prev => ({ ...prev, ans_key_url: e.target.value }))}
+                    style={{ paddingRight: '48px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePasteUrl}
+                    title="Paste from clipboard"
+                    aria-label="Paste from clipboard"
+                    className="ak-paste-icon-btn"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: '38px',
+                      height: '100%',
+                      border: 'none',
+                      borderLeft: '1.5px solid #cbd5e1',
+                      borderTopRightRadius: '8px',
+                      borderBottomRightRadius: '8px',
+                      background: 'transparent',
+                      boxShadow: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: pastedStatus ? '#16a34a' : '#64748b',
+                      outline: 'none',
+                      lineHeight: 1
+                    }}
+                  >
+                    {pastedStatus ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
                 <p className="help-text">Use the official answer key link (the page where questions are visible).</p>
               </div>
 
