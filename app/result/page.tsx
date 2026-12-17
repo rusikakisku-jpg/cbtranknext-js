@@ -1385,8 +1385,9 @@ export default function ResultPage() {
             }
           }
 
-          /* Desktop 3-Column Layout with Sticky Left & Right Vertical Ad Rails */
+          /* Desktop 3-Column Layout with Sticky Left & Right Responsive Vertical Ad Rails */
           .result-desktop-layout {
+            --rail-width: 160px;
             width: 100%;
             max-width: 100%;
             margin: 0 auto;
@@ -1398,15 +1399,27 @@ export default function ResultPage() {
             box-sizing: border-box;
           }
 
+          @media (min-width: 1240px) {
+            .result-desktop-layout {
+              --rail-width: 220px;
+            }
+          }
+
+          @media (min-width: 1400px) {
+            .result-desktop-layout {
+              --rail-width: 300px;
+            }
+          }
+
           .result-desktop-layout > .result-main {
             margin: 0;
             min-width: 0;
           }
 
           .result-ad-rail {
-            width: 160px;
-            min-width: 160px;
-            max-width: 160px;
+            width: var(--rail-width);
+            min-width: var(--rail-width);
+            max-width: var(--rail-width);
             flex-shrink: 0;
             padding-top: 18px;
           }
@@ -1414,18 +1427,18 @@ export default function ResultPage() {
           .result-ad-rail-sticky {
             position: sticky;
             top: 84px;
-            width: 160px;
+            width: 100%;
           }
 
           .cbt-adslot.cbt-adslot-rail {
             margin: 0 !important;
             padding: 0 !important;
-            width: 160px;
-            max-width: 160px;
+            width: 100%;
+            max-width: 100%;
           }
 
           .cbt-adslot.cbt-adslot-rail .cbt-adslot-box {
-            width: 160px;
+            width: 100%;
             min-height: 600px;
           }
 
