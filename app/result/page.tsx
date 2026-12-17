@@ -1388,11 +1388,11 @@ export default function ResultPage() {
           /* Desktop 3-Column Layout with Sticky Left & Right Vertical Ad Rails */
           .result-desktop-layout {
             width: 100%;
-            max-width: 1120px;
+            max-width: 100%;
             margin: 0 auto;
-            padding: 0 16px;
+            padding: 0 24px;
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: flex-start;
             gap: 24px;
             box-sizing: border-box;
