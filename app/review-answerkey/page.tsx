@@ -723,6 +723,23 @@ export default function ReviewAnswerkeyPage() {
         .cbt-question-scroll::-webkit-scrollbar-thumb:hover {
           background: #94a3b8;
         }
+        .cbt-adslot.cbt-adslot-review-top {
+          margin: 0 auto 16px !important;
+          padding: 0 !important;
+          max-width: 100%;
+        }
+        .cbt-adslot.cbt-adslot-review-top .cbt-adslot-box {
+          min-height: 90px;
+        }
+        .cbt-adslot.cbt-adslot-review-sidebar {
+          margin: 0 !important;
+          padding: 0 !important;
+          width: 100%;
+        }
+        .cbt-adslot.cbt-adslot-review-infeed {
+          margin: 4px 0 !important;
+          padding: 0 !important;
+        }
       `}</style>
       <div
         ref={fullscreenContainerRef}
@@ -740,6 +757,11 @@ export default function ReviewAnswerkeyPage() {
           width: isFullscreen ? '100vw' : 'auto'
         }}
       >
+
+        {/* Top Horizontal AdSense Banner (Desktop normal mode only) */}
+        {!isFullscreen && (
+          <AdSlot placement="review_top" format="horizontal" className="cbt-adslot-review-top" />
+        )}
 
         {/* 2-Column Responsive Layout with Right Sidebar (Unified single container in fullscreen) */}
         <div style={{
@@ -1592,8 +1614,8 @@ export default function ReviewAnswerkeyPage() {
                       const isBonus = q.status === 'Discarded' || q.status === 'Bonus' || q.right_option === 'Benefit to All';
 
                       return (
+                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                         <div
-                          key={idx}
                           id={`q-card-${q.q_no}`}
                           style={{
                             borderRadius: '14px',
@@ -1719,6 +1741,13 @@ export default function ReviewAnswerkeyPage() {
                               })}
                             </div>
                           )}
+                        </div>
+                        {viewMode === 'LIST' && !isFullscreen && idx === 7 && (
+                          <AdSlot placement="review_infeed_1" format="horizontal" className="cbt-adslot-review-infeed" />
+                        )}
+                        {viewMode === 'LIST' && !isFullscreen && idx === 17 && (
+                          <AdSlot placement="review_infeed_2" format="horizontal" className="cbt-adslot-review-infeed" />
+                        )}
                         </div>
                       );
                     })}
@@ -2166,6 +2195,11 @@ export default function ReviewAnswerkeyPage() {
                   </Link>
                 )}
               </div>
+            )}
+
+            {/* Sidebar Square Ad (Desktop normal mode only; sidebar is 310px wide) */}
+            {!isFullscreen && !isMobile && (
+              <AdSlot placement="review_sidebar" className="cbt-adslot-review-sidebar" />
             )}
 
           </div>

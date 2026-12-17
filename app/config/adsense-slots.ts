@@ -37,6 +37,10 @@ export const ADSENSE_SLOTS_CONFIG = {
     result_after_scorecard: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT || '4303457411', // square
     result_left_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT_LEFT || '8138760649', // vertical (desktop left rail)
     result_right_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULT_RIGHT || '8138760649', // vertical (desktop right rail)
+    review_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW_TOP || '2800558075', // horizontal (review page top banner)
+    review_sidebar: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW_SIDEBAR || '4303457411', // square (review right sidebar)
+    review_infeed_1: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW_INFEED_1 || '2800558075', // horizontal (list mode after Q8)
+    review_infeed_2: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW_INFEED_2 || '2800558075', // horizontal (list mode after Q18)
     review_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_REVIEW || '4303457411', // square
     blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '2800558075', // horizontal
     blog_after_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_2 || '4303457411', // square
