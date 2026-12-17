@@ -221,6 +221,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           padding: 0 !important;
           width: 100%;
         }
+        .cbt-adslot.cbt-adslot-blog-sidebar-top,
         .cbt-adslot.cbt-adslot-blog-sticky {
           margin: 0 !important;
           padding: 0 !important;
@@ -427,6 +428,9 @@ export default async function BlogPostPage({ params }: PageProps) {
                 </button>
               </form>
             </div>
+
+            {/* Google AdSense manual ad (article sidebar top, below Search) */}
+            <AdSlot placement="blog_sidebar_top" className="cbt-adslot-blog-sidebar-top" />
 
             {/* Recent Posts Widget */}
             {recentPosts.length > 0 && (

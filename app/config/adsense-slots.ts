@@ -45,6 +45,7 @@ export const ADSENSE_SLOTS_CONFIG = {
     blog_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_1 || '2800558075', // horizontal
     blog_mid_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_MID || '4303457411', // square/auto (mid-article)
     blog_after_content: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_2 || '4303457411', // square
+    blog_sidebar_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_SIDEBAR_TOP || '4303457411', // square (article sidebar above-the-fold)
     blog_sidebar_sticky: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_SIDEBAR || '8138760649', // vertical (article sidebar sticky)
     blog_list: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST || '2800558075', // horizontal
     blog_list_infeed: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_INFEED || '2800558075', // horizontal (between posts)
