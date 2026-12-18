@@ -14,6 +14,7 @@ export interface TypingUser {
   email: string;
   targetExam?: string;
   dailyGoalWpm?: number;
+  emailVerified?: boolean;
   plan: TypingPlanTier;
   createdAt: string;
 }
@@ -88,19 +89,25 @@ export async function registerTypingUser(params: {
   name: string;
   email: string;
   password: string;
-}): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
+}): Promise<{ ok: true; user: TypingUser; emailSent?: boolean; emailReason?: string } | { ok: false; error: string }> {
   try {
     const res = await fetch('/api/typing/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     });
-    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    const json = (await res.json()) as {
+      ok?: boolean;
+      user?: TypingUser;
+      emailSent?: boolean;
+      emailReason?: string;
+      error?: string;
+    };
     if (!res.ok || !json.ok || !json.user) {
       return { ok: false, error: json.error || 'Unable to create account.' };
     }
     setLocalTypingSession(json.user);
-    return { ok: true, user: json.user };
+    return { ok: true, user: json.user, emailSent: Boolean(json.emailSent), emailReason: json.emailReason };
   } catch {
     return { ok: false, error: 'Network error while creating account.' };
   }
@@ -242,5 +249,32 @@ export async function clearTypingAttemptsInDb(): Promise<boolean> {
     return res.ok;
   } catch {
     return false;
+  }
+}
+
+export async function verifyTypingEmailToken(token: string): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/typing/auth/verify-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    if (!res.ok || !json.ok || !json.user) {
+      return { ok: false, error: json.error || 'Verification failed.' };
+    }
+    setLocalTypingSession(json.user);
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network error while verifying email.' };
+  }
+}
+
+export async function resendTypingVerificationEmail(): Promise<{ ok: boolean; emailSent?: boolean; alreadyVerified?: boolean; emailReason?: string; error?: string }> {
+  try {
+    const res = await fetch('/api/typing/auth/resend-verification', { method: 'POST' });
+    return (await res.json()) as { ok: boolean; emailSent?: boolean; alreadyVerified?: boolean; emailReason?: string; error?: string };
+  } catch {
+    return { ok: false, error: 'Network error while sending verification email.' };
   }
 }

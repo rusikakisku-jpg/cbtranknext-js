@@ -26,6 +26,7 @@ export interface TypingUserRow {
   plan: TypingPlanTier;
   targetExam: string;
   dailyGoalWpm: number;
+  emailVerified: boolean;
   createdAt: string;
 }
 
@@ -33,7 +34,7 @@ export const TYPING_SESSION_COOKIE = 'cbt_typing_session';
 const SESSION_TTL_SEC = 30 * 24 * 60 * 60; // 30 days
 const enc = new TextEncoder();
 
-function getEnv(): Record<string, unknown> {
+export function getTypingEnv(): Record<string, unknown> {
   try {
     return (getRequestContext().env as unknown as Record<string, unknown>) || {};
   } catch {
@@ -41,11 +42,16 @@ function getEnv(): Record<string, unknown> {
   }
 }
 
+export function pickTypingEnv(key: string): string {
+  const env = getTypingEnv();
+  const val = env[key] ?? process.env[key];
+  return typeof val === 'string' ? val.trim() : '';
+}
+
 function getSecretKey(): string {
-  const env = getEnv();
   for (const k of ['TYPING_AUTH_SECRET', 'ADMIN_API_KEY', 'ADMIN_PASSWORD']) {
-    const val = env[k] ?? process.env[k];
-    if (typeof val === 'string' && val.length >= 8) {
+    const val = pickTypingEnv(k);
+    if (val.length >= 8) {
       return `cbt-typing-v1:${val}`;
     }
   }
@@ -53,7 +59,7 @@ function getSecretKey(): string {
 }
 
 export function getTypingD1(): D1DatabaseLike | null {
-  const env = getEnv();
+  const env = getTypingEnv();
   const db = env.DB as D1DatabaseLike | undefined;
   return db && typeof db.prepare === 'function' ? db : null;
 }
@@ -71,6 +77,9 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
       plan TEXT NOT NULL DEFAULT 'free',
       target_exam TEXT NOT NULL DEFAULT '',
       daily_goal_wpm INTEGER NOT NULL DEFAULT 35,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      verification_token TEXT NOT NULL DEFAULT '',
+      verification_sent_at TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`,
@@ -103,6 +112,26 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
       await db.prepare(sql).run();
     }
   }
+
+  // Safely add verification columns if table existed from earlier deployment
+  try {
+    const info = await db.prepare('PRAGMA table_info(typing_users)').all();
+    const cols = new Set((info.results || []).map(r => String(r.name || '')));
+    const alters: string[] = [];
+    if (!cols.has('email_verified')) {
+      alters.push(`ALTER TABLE typing_users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0`);
+    }
+    if (!cols.has('verification_token')) {
+      alters.push(`ALTER TABLE typing_users ADD COLUMN verification_token TEXT NOT NULL DEFAULT ''`);
+    }
+    if (!cols.has('verification_sent_at')) {
+      alters.push(`ALTER TABLE typing_users ADD COLUMN verification_sent_at TEXT NOT NULL DEFAULT ''`);
+    }
+    for (const sql of alters) {
+      await db.prepare(sql).run();
+    }
+  } catch { /* ignore if PRAGMA unsupported */ }
+
   schemaBootstrapped = true;
 }
 
@@ -124,6 +153,10 @@ function safeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+export function generateVerificationToken(): string {
+  return toHex(crypto.getRandomValues(new Uint8Array(24)));
 }
 
 export async function hashPasswordPbkdf2(password: string): Promise<string> {
@@ -192,7 +225,7 @@ export async function getSessionUserFromRequest(db: D1DatabaseLike): Promise<Typ
 
     await ensureTypingSchema(db);
     const res = await db
-      .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, created_at FROM typing_users WHERE id = ? LIMIT 1')
+      .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, email_verified, created_at FROM typing_users WHERE id = ? LIMIT 1')
       .bind(userId)
       .all();
     const row = res.results?.[0];
@@ -211,6 +244,7 @@ export function mapUserRow(row: Record<string, unknown>): TypingUserRow {
     plan: row.plan === 'pro' ? 'pro' : 'free',
     targetExam: String(row.target_exam || ''),
     dailyGoalWpm: Math.max(15, Math.min(100, Number(row.daily_goal_wpm ?? 35) || 35)),
+    emailVerified: Number(row.email_verified || 0) === 1,
     createdAt: String(row.created_at || ''),
   };
 }

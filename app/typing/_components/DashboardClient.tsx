@@ -9,6 +9,7 @@ import {
   fetchTypingSession,
   getCurrentTypingUser,
   logoutTypingUser,
+  resendTypingVerificationEmail,
   setTypingUserPlan,
   TYPING_AUTH_EVENT,
   updateTypingUserProfile,
@@ -255,6 +256,11 @@ export default function DashboardClient() {
                 {user.plan === 'pro' ? '★ PRO PASS ACTIVE' : 'FREE PLAN'}
               </span>
               <span className="tp-status-pill ok">Goal: {goalWpm} WPM</span>
+              {user.emailVerified ? (
+                <span className="tp-status-pill ok">✓ Email Verified</span>
+              ) : (
+                <span className="tp-status-pill muted">Email Pending</span>
+              )}
             </div>
             <div style={{ fontSize: '0.88rem', color: 'var(--tp-muted)', overflowWrap: 'anywhere' }}>
               {user.email}
@@ -292,6 +298,39 @@ export default function DashboardClient() {
 
       {feedback && <div className="tp-alert-ok">{feedback}</div>}
       {errMsg && <div className="tp-alert-err">{errMsg}</div>}
+
+      {!user.emailVerified && (
+        <div className="tp-pro-lock-banner" style={{ marginBottom: '18px' }}>
+          <div style={{ fontSize: '0.88rem', color: 'var(--tp-text)' }}>
+            <strong>Confirm your email address:</strong> Verification helps secure your account recovery &amp; dashboard.
+          </div>
+          <button
+            type="button"
+            className="tp-btn tp-btn-outline"
+            disabled={busy}
+            onClick={async () => {
+              if (busy) return;
+              setBusy(true);
+              setFeedback('');
+              setErrMsg('');
+              const res = await resendTypingVerificationEmail();
+              setBusy(false);
+              if (res.ok && res.emailSent) {
+                setFeedback(`Confirmation email sent to ${user.email}. Please check your inbox.`);
+              } else if (res.ok && res.alreadyVerified) {
+                const refreshed = await fetchTypingSession();
+                if (refreshed) setUser(refreshed);
+              } else if (res.emailReason === 'no_email_provider_configured') {
+                setErrMsg('Email sender secret (RESEND_API_KEY or BREVO_API_KEY) is not configured yet in Cloudflare Pages.');
+              } else {
+                setErrMsg(res.error || 'Could not send confirmation email right now.');
+              }
+            }}
+          >
+            Send Confirmation Email
+          </button>
+        </div>
+      )}
 
       {/* KPI Metrics Row */}
       <section className="tp-grid-4" style={{ marginBottom: '20px' }}>

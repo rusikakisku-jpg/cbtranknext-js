@@ -51,7 +51,7 @@ export async function PATCH(req: Request) {
       .run();
 
     const updatedRes = await db
-      .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, created_at FROM typing_users WHERE id = ? LIMIT 1')
+      .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, email_verified, created_at FROM typing_users WHERE id = ? LIMIT 1')
       .bind(user.id)
       .all();
     const row = updatedRes.results?.[0];

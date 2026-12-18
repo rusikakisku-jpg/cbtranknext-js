@@ -131,7 +131,11 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         setError(res.error);
         return;
       }
-      setSuccess('Account created! Redirecting to your dashboard...');
+      setSuccess(
+        res.emailSent
+          ? `Account created! Confirmation email sent to ${email.trim().toLowerCase()}. Redirecting...`
+          : 'Account created! Redirecting to your dashboard...'
+      );
       router.push(nextPath);
       return;
     }

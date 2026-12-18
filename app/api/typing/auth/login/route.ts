@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   try {
     await ensureTypingSchema(db);
     const res = await db
-      .prepare('SELECT id, name, email, password_hash, plan, target_exam, daily_goal_wpm, created_at FROM typing_users WHERE email = ? LIMIT 1')
+      .prepare('SELECT id, name, email, password_hash, plan, target_exam, daily_goal_wpm, email_verified, created_at FROM typing_users WHERE email = ? LIMIT 1')
       .bind(email)
       .all();
     const row = res.results?.[0];

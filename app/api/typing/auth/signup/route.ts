@@ -4,11 +4,13 @@ import { NextResponse } from 'next/server';
 import {
   createTypingSessionToken,
   ensureTypingSchema,
+  generateVerificationToken,
   getTypingD1,
   hashPasswordPbkdf2,
   sessionCookieOptions,
   type TypingUserRow,
 } from '../../../../typing/_lib/db';
+import { getPublicOrigin, sendTypingConfirmationEmail } from '../../../../typing/_lib/email';
 
 export async function POST(req: Request) {
   const db = getTypingD1();
@@ -50,14 +52,21 @@ export async function POST(req: Request) {
     const id = `usr_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
     const now = new Date().toISOString();
     const passwordHash = await hashPasswordPbkdf2(password);
+    const verifyToken = generateVerificationToken();
 
     await db
       .prepare(
-        `INSERT INTO typing_users (id, name, email, password_hash, plan, target_exam, daily_goal_wpm, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'free', '', 35, ?, ?)`
+        `INSERT INTO typing_users (
+           id, name, email, password_hash, plan, target_exam, daily_goal_wpm,
+           email_verified, verification_token, verification_sent_at, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, 'free', '', 35, 0, ?, ?, ?, ?)`
       )
-      .bind(id, name, email, passwordHash, now, now)
+      .bind(id, name, email, passwordHash, verifyToken, now, now, now)
       .run();
+
+    const origin = getPublicOrigin(req);
+    const verifyUrl = `${origin}/typing/verify-email?token=${encodeURIComponent(verifyToken)}`;
+    const emailResult = await sendTypingConfirmationEmail({ to: email, name, verifyUrl });
 
     const user: TypingUserRow = {
       id,
@@ -66,11 +75,17 @@ export async function POST(req: Request) {
       plan: 'free',
       targetExam: '',
       dailyGoalWpm: 35,
+      emailVerified: false,
       createdAt: now,
     };
 
     const { token, maxAge } = await createTypingSessionToken(id);
-    const res = NextResponse.json({ ok: true, user });
+    const res = NextResponse.json({
+      ok: true,
+      user,
+      emailSent: emailResult.sent,
+      emailReason: emailResult.reason,
+    });
     res.cookies.set({ ...sessionCookieOptions(req, maxAge), value: token });
     return res;
   } catch (err) {
