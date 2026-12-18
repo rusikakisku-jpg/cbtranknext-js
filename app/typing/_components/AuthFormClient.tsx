@@ -108,20 +108,18 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           </div>
 
           <div style={{ marginBottom: '18px' }}>
-            <h1 style={{ margin: '0 0 6px', fontSize: '1.5rem', fontWeight: 800, color: 'var(--tp-text)' }}>
+            <h1 style={{ margin: forgotMode ? '0 0 6px' : 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--tp-text)' }}>
               {forgotMode
                 ? 'Reset Your Password'
                 : mode === 'signup'
                   ? 'Create Free Student Account'
                   : 'Sign In to Your Account'}
             </h1>
-            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-              {forgotMode
-                ? 'Enter your registered email ID and choose a new password.'
-                : mode === 'signup'
-                  ? 'Sign up with your name, email, and password to track typing progress.'
-                  : 'Enter your email address and password to access your typing dashboard.'}
-            </p>
+            {forgotMode && (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
+                Enter your registered email ID and choose a new password.
+              </p>
+            )}
           </div>
 
           {error && <div className="tp-alert-err">{error}</div>}
@@ -263,33 +261,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                   : 'Login to Dashboard'}
             </button>
           </form>
-
-          <div
-            style={{
-              marginTop: '18px',
-              paddingTop: '15px',
-              borderTop: '1px solid var(--tp-border)',
-              fontSize: '0.86rem',
-              color: 'var(--tp-muted)',
-              textAlign: 'center',
-            }}
-          >
-            {mode === 'signup' ? (
-              <span>
-                Already have an account?{' '}
-                <Link href="/typing/login" style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none' }}>
-                  Login
-                </Link>
-              </span>
-            ) : (
-              <span>
-                New to CBTRank Typing?{' '}
-                <Link href="/typing/signup" style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none' }}>
-                  Create Account
-                </Link>
-              </span>
-            )}
-          </div>
         </section>
       </div>
     </div>
