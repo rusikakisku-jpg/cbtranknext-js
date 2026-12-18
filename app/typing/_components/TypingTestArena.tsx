@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TypingExamConfig } from '../_data/exams';
 import { evaluateTypingTest, type EvaluationResult } from '../_lib/evaluator';
 import { mapKeystrokeForLayout, type KeyboardLayoutMode } from '../_lib/hindiKeyboard';
-import { getCurrentTypingUser, TYPING_AUTH_EVENT, type TypingPlanTier } from '../_lib/auth';
+import { getCurrentTypingUser, saveTypingAttemptToDb, TYPING_AUTH_EVENT, type TypingPlanTier } from '../_lib/auth';
 
 interface SavedAttempt {
   at: string;
@@ -84,6 +84,8 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   const [result, setResult] = useState<EvaluationResult | null>(null);
   const [history, setHistory] = useState<SavedAttempt[]>([]);
   const [planTier, setPlanTier] = useState<TypingPlanTier>('free');
+  const [splitView, setSplitView] = useState(false);
+  const [savedToAccount, setSavedToAccount] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const currentWordRef = useRef<HTMLSpanElement>(null);
@@ -138,6 +140,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
       backspaces: backspacesRef.current,
       targetWpm: exam.targetWpm,
       maxErrorPercent: exam.maxErrorPercent,
+      scoringRule: exam.scoringRule || 'state',
     });
     setResult(evalRes);
     setFinished(true);
@@ -145,8 +148,9 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
     setMistakesOnly(false);
 
     if (evalRes.typedWords > 0) {
+      const nowIso = new Date().toISOString();
       saveAttempt({
-        at: new Date().toISOString(),
+        at: nowIso,
         slug: exam.slug,
         netWpm: evalRes.netWpm,
         grossWpm: evalRes.grossWpm,
@@ -155,6 +159,25 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
         durationSec: elapsed,
       });
       setHistory(readHistory(exam.slug));
+      void saveTypingAttemptToDb({
+        at: nowIso,
+        slug: exam.slug,
+        examTitle: exam.shortTitle,
+        language: exam.language,
+        passageTitle: passageObj.title,
+        netWpm: evalRes.netWpm,
+        grossWpm: evalRes.grossWpm,
+        kdph: evalRes.kdph,
+        accuracy: evalRes.accuracy,
+        errorPercent: evalRes.errorPercent,
+        fullMistakes: evalRes.fullMistakes,
+        halfMistakes: evalRes.halfMistakes,
+        backspaces: evalRes.backspaces,
+        durationSec: elapsed,
+        passed: evalRes.passed,
+      }).then(ok => {
+        if (ok) setSavedToAccount(true);
+      });
     }
   };
 
@@ -192,6 +215,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
     setStarted(false);
     setFinished(false);
     setResult(null);
+    setSavedToAccount(false);
     setSecondsLeft(mins * 60);
     secondsLeftRef.current = mins * 60;
     setTimeout(() => textareaRef.current?.focus(), 30);
@@ -277,6 +301,30 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           </div>
         </div>
 
+        {/* Authentic Exam Format Strip */}
+        <div className="tp-format-strip">
+          <span className="tp-format-badge">
+            Format:{' '}
+            {exam.scoringRule === 'ssc'
+              ? 'SSC 5-Keystroke Formula'
+              : exam.scoringRule === 'rrb'
+                ? 'RRB Strict (5% Ignorable Rule)'
+                : exam.scoringRule === 'court'
+                  ? 'Court High-Accuracy Standard'
+                  : 'Official Skill Test Pattern'}
+          </span>
+          <span className="tp-format-badge">
+            Backspace: {allowBackspace ? 'Enabled' : 'Disabled'}
+          </span>
+          <span className="tp-format-badge">
+            {exam.targetKeystrokes
+              ? `Keystrokes: ${typedText.length} / ${exam.targetKeystrokes}`
+              : exam.targetWords
+                ? `Words: ${typedWords.length} / ${exam.targetWords}`
+                : `Words: ${typedWords.length} / ${passageWords.length}`}
+          </span>
+        </div>
+
         {/* Settings Toolbar */}
         <div className="tp-toolbar">
           <div className="tp-controls-group">
@@ -356,6 +404,15 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 onChange={e => setAllowBackspace(e.target.checked)}
               />
               Backspace
+            </label>
+
+            <label className="tp-toggle">
+              <input
+                type="checkbox"
+                checked={splitView}
+                onChange={e => setSplitView(e.target.checked)}
+              />
+              Split View
             </label>
 
             {isHindi && keyboardMode !== 'native' && (
@@ -445,10 +502,26 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                   Exam Target: <strong>{exam.targetWpm} Net WPM</strong> with max <strong>{exam.maxErrorPercent}%</strong> error
                 </p>
               </div>
-              <span className={`tp-verdict ${result.passed ? 'pass' : 'fail'}`}>
-                {result.passed ? '✓ QUALIFIED TARGET' : '⚠ NEEDS MORE PRACTICE'}
-              </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                {savedToAccount && (
+                  <span className="tp-status-pill ok">✓ Saved to Account</span>
+                )}
+                <span className={`tp-verdict ${result.passed ? 'pass' : 'fail'}`}>
+                  {result.passed ? '✓ QUALIFIED TARGET' : '⚠ NEEDS MORE PRACTICE'}
+                </span>
+              </div>
             </div>
+
+            {result.scoringRule === 'rrb' && typeof result.rrbExemptMistakes === 'number' && (
+              <div className="tp-pro-lock-banner" style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: '0.86rem', color: 'var(--tp-text)' }}>
+                  <strong>RRB Official 5% Formula:</strong> Total Mistakes: <strong>{result.totalErrorWords}</strong> •
+                  5% Exempted: <strong>{result.rrbExemptMistakes}</strong> •
+                  Penalizable: <strong>{result.rrbPenalizableMistakes}</strong> (×10 words deducted) →{' '}
+                  <strong>RRB Net Speed: {result.rrbNetWpm} WPM</strong>
+                </div>
+              </div>
+            )}
 
             {/* Target Comparison Gauges */}
             <div className="tp-gauge-grid">
@@ -592,56 +665,58 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           </div>
         ) : (
           <>
-            {/* Reference Passage */}
-            <div
-              className={`tp-passage-box size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
-              aria-label="Reference typing passage"
-              onCopy={e => e.preventDefault()}
-            >
-              {passageWords.map((word, idx) => {
-                let cls = 'tp-word';
-                const currentIndex = typedText.endsWith(' ')
-                  ? typedWords.length
-                  : Math.max(0, typedWords.length - 1);
+            <div className={splitView ? 'tp-arena-split' : ''}>
+              {/* Reference Passage */}
+              <div
+                className={`tp-passage-box size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
+                aria-label="Reference typing passage"
+                onCopy={e => e.preventDefault()}
+              >
+                {passageWords.map((word, idx) => {
+                  let cls = 'tp-word';
+                  const currentIndex = typedText.endsWith(' ')
+                    ? typedWords.length
+                    : Math.max(0, typedWords.length - 1);
 
-                if (highlightWords) {
-                  if (idx < currentIndex) {
-                    cls += typedWords[idx] === word ? ' ok' : ' err';
-                  } else if (idx === currentIndex && !finished) {
-                    cls += ' current';
+                  if (highlightWords) {
+                    if (idx < currentIndex) {
+                      cls += typedWords[idx] === word ? ' ok' : ' err';
+                    } else if (idx === currentIndex && !finished) {
+                      cls += ' current';
+                    }
                   }
-                }
-                return (
-                  <span
-                    key={idx}
-                    ref={idx === currentIndex ? currentWordRef : undefined}
-                    className={cls}
-                  >
-                    {word}
-                  </span>
-                );
-              })}
-            </div>
+                  return (
+                    <span
+                      key={idx}
+                      ref={idx === currentIndex ? currentWordRef : undefined}
+                      className={cls}
+                    >
+                      {word}
+                    </span>
+                  );
+                })}
+              </div>
 
-            {/* Input Box */}
-            <textarea
-              ref={textareaRef}
-              className={`tp-textarea size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
-              value={typedText}
-              onKeyDown={handleKeyDown}
-              onChange={handleTextChange}
-              onPaste={e => e.preventDefault()}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoCorrect="off"
-              autoComplete="off"
-              placeholder={
-                isHindi
-                  ? 'यहाँ टाइप करना शुरू करें — पहला अक्षर टाइप करते ही टाइमर अपने आप चालू हो जाएगा...'
-                  : 'Start typing here — timer starts automatically on your first keystroke...'
-              }
-              aria-label="Type passage here"
-            />
+              {/* Input Box */}
+              <textarea
+                ref={textareaRef}
+                className={`tp-textarea size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
+                value={typedText}
+                onKeyDown={handleKeyDown}
+                onChange={handleTextChange}
+                onPaste={e => e.preventDefault()}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoCorrect="off"
+                autoComplete="off"
+                placeholder={
+                  isHindi
+                    ? 'यहाँ टाइप करना शुरू करें — पहला अक्षर टाइप करते ही टाइमर अपने आप चालू हो जाएगा...'
+                    : 'Start typing here — timer starts automatically on your first keystroke...'
+                }
+                aria-label="Type passage here"
+              />
+            </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 12 }}>
               <span style={{ fontSize: '0.82rem', color: 'var(--tp-subtle)' }}>

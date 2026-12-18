@@ -4,98 +4,220 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { TYPING_EXAMS } from '../_data/exams';
 import {
+  clearTypingAttemptsInDb,
+  fetchTypingAttempts,
+  fetchTypingSession,
   getCurrentTypingUser,
   logoutTypingUser,
   setTypingUserPlan,
   TYPING_AUTH_EVENT,
+  updateTypingUserProfile,
+  type TypingAttemptRecord,
   type TypingUser,
 } from '../_lib/auth';
 
-interface TypingHistoryItem {
-  at: string;
-  slug: string;
-  netWpm: number;
-  grossWpm: number;
-  accuracy: number;
-  passed: boolean;
-  durationSec: number;
-}
-
-const HISTORY_STORAGE_KEY = 'cbt_typing_history_v1';
+type DashboardTab = 'overview' | 'history' | 'exams' | 'settings';
 
 export default function DashboardClient() {
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<TypingUser | null>(null);
-  const [history, setHistory] = useState<TypingHistoryItem[]>([]);
+  const [attempts, setAttempts] = useState<TypingAttemptRecord[]>([]);
+  const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const [langFilter, setLangFilter] = useState<'All' | 'English' | 'Hindi'>('All');
+
+  // Settings form state
+  const [editName, setEditName] = useState('');
+  const [editGoalWpm, setEditGoalWpm] = useState(35);
+  const [editTargetExam, setEditTargetExam] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [errMsg, setErrMsg] = useState('');
 
   useEffect(() => {
-    const sync = () => {
-      setUser(getCurrentTypingUser());
-      try {
-        const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
-        const parsed = raw ? (JSON.parse(raw) as TypingHistoryItem[]) : [];
-        setHistory(Array.isArray(parsed) ? parsed : []);
-      } catch {
-        setHistory([]);
+    let active = true;
+
+    const loadAll = async () => {
+      const localUser = getCurrentTypingUser();
+      if (localUser && active) {
+        setUser(localUser);
+        setEditName(localUser.name);
+        setEditGoalWpm(localUser.dailyGoalWpm || 35);
+        setEditTargetExam(localUser.targetExam || '');
+      }
+
+      const freshUser = await fetchTypingSession();
+      if (!active) return;
+      setUser(freshUser);
+      if (freshUser) {
+        setEditName(freshUser.name);
+        setEditGoalWpm(freshUser.dailyGoalWpm || 35);
+        setEditTargetExam(freshUser.targetExam || '');
+        const list = await fetchTypingAttempts();
+        if (active) setAttempts(list);
+      } else {
+        setAttempts([]);
       }
       setMounted(true);
     };
 
-    sync();
-    window.addEventListener(TYPING_AUTH_EVENT, sync);
-    window.addEventListener('storage', sync);
+    void loadAll();
+
+    const onSync = () => {
+      const u = getCurrentTypingUser();
+      setUser(u);
+      if (!u) setAttempts([]);
+    };
+
+    window.addEventListener(TYPING_AUTH_EVENT, onSync);
+    window.addEventListener('storage', onSync);
     return () => {
-      window.removeEventListener(TYPING_AUTH_EVENT, sync);
-      window.removeEventListener('storage', sync);
+      active = false;
+      window.removeEventListener(TYPING_AUTH_EVENT, onSync);
+      window.removeEventListener('storage', onSync);
     };
   }, []);
 
-  const examTitleMap = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const exam of TYPING_EXAMS) {
-      map[exam.slug] = exam.shortTitle;
+  const examMap = useMemo(() => {
+    const map: Record<string, { shortTitle: string; language: string; targetWpm: number }> = {};
+    for (const ex of TYPING_EXAMS) {
+      map[ex.slug] = { shortTitle: ex.shortTitle, language: ex.language, targetWpm: ex.targetWpm };
     }
     return map;
   }, []);
 
   const stats = useMemo(() => {
-    if (history.length === 0) {
-      return { total: 0, passed: 0, bestWpm: 0, avgAccuracy: 0 };
+    if (attempts.length === 0) {
+      return {
+        total: 0,
+        passed: 0,
+        passRate: 0,
+        bestWpm: 0,
+        avgWpm: 0,
+        avgAccuracy: 0,
+        totalMinutes: 0,
+        totalFullMistakes: 0,
+        totalHalfMistakes: 0,
+      };
     }
     let passed = 0;
     let bestWpm = 0;
-    let accuracySum = 0;
-    for (const item of history) {
-      if (item.passed) passed += 1;
-      if (item.netWpm > bestWpm) bestWpm = item.netWpm;
-      accuracySum += item.accuracy;
+    let wpmSum = 0;
+    let accSum = 0;
+    let secSum = 0;
+    let fullSum = 0;
+    let halfSum = 0;
+    for (const a of attempts) {
+      if (a.passed) passed += 1;
+      if (a.netWpm > bestWpm) bestWpm = a.netWpm;
+      wpmSum += a.netWpm;
+      accSum += a.accuracy;
+      secSum += a.durationSec || 0;
+      fullSum += a.fullMistakes || 0;
+      halfSum += a.halfMistakes || 0;
     }
     return {
-      total: history.length,
+      total: attempts.length,
       passed,
+      passRate: Math.round((passed / attempts.length) * 100),
       bestWpm,
-      avgAccuracy: Math.round((accuracySum / history.length) * 10) / 10,
+      avgWpm: Math.round((wpmSum / attempts.length) * 10) / 10,
+      avgAccuracy: Math.round((accSum / attempts.length) * 10) / 10,
+      totalMinutes: Math.max(1, Math.round(secSum / 60)),
+      totalFullMistakes: fullSum,
+      totalHalfMistakes: halfSum,
     };
-  }, [history]);
+  }, [attempts]);
+
+  const examBreakdown = useMemo(() => {
+    const groups: Record<string, { slug: string; title: string; count: number; bestWpm: number; accSum: number }> = {};
+    for (const a of attempts) {
+      const title = a.examTitle || examMap[a.slug]?.shortTitle || a.slug;
+      if (!groups[a.slug]) {
+        groups[a.slug] = { slug: a.slug, title, count: 0, bestWpm: 0, accSum: 0 };
+      }
+      groups[a.slug].count += 1;
+      if (a.netWpm > groups[a.slug].bestWpm) groups[a.slug].bestWpm = a.netWpm;
+      groups[a.slug].accSum += a.accuracy;
+    }
+    return Object.values(groups).sort((a, b) => b.count - a.count).slice(0, 6);
+  }, [attempts, examMap]);
+
+  const filteredAttempts = useMemo(() => {
+    return attempts.filter(a => {
+      if (langFilter === 'All') return true;
+      const lang = a.language || examMap[a.slug]?.language || 'English';
+      return lang === langFilter;
+    });
+  }, [attempts, langFilter, examMap]);
+
+  const chartAttempts = useMemo(() => {
+    return attempts.slice(0, 10).reverse();
+  }, [attempts]);
+
+  const handlePlanSwitch = async (nextPlan: 'free' | 'pro') => {
+    if (busy) return;
+    setBusy(true);
+    setFeedback('');
+    setErrMsg('');
+    const updated = await setTypingUserPlan(nextPlan);
+    setBusy(false);
+    if (updated) {
+      setUser(updated);
+      setFeedback(nextPlan === 'pro' ? 'Pro Pass activated across your account!' : 'Switched back to Free Forever plan.');
+    } else {
+      setErrMsg('Unable to update plan right now. Please try again.');
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setFeedback('');
+    setErrMsg('');
+    const res = await updateTypingUserProfile({
+      name: editName,
+      dailyGoalWpm: editGoalWpm,
+      targetExam: editTargetExam,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setErrMsg(res.error);
+      return;
+    }
+    setUser(res.user);
+    setFeedback('Account settings and daily WPM goal saved to database.');
+  };
+
+  const handleClearHistory = async () => {
+    if (busy) return;
+    setBusy(true);
+    await clearTypingAttemptsInDb();
+    try {
+      localStorage.removeItem('cbt_typing_history_v1');
+    } catch { /* ignore */ }
+    setAttempts([]);
+    setBusy(false);
+    setFeedback('Saved typing history cleared.');
+  };
 
   if (!mounted) {
     return (
-      <div className="tp-container" style={{ paddingTop: '36px', paddingBottom: '44px' }}>
-        <div className="tp-card">Loading typing dashboard...</div>
+      <div className="tp-container" style={{ paddingTop: '36px', paddingBottom: '48px' }}>
+        <div className="tp-card">Loading your typing dashboard...</div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="tp-container" style={{ paddingTop: '36px', paddingBottom: '44px' }}>
-        <div className="tp-card" style={{ maxWidth: '640px', margin: '0 auto', textAlign: 'center' }}>
-          <span className="tp-eyebrow">Student Dashboard</span>
-          <h1 style={{ margin: '12px 0 8px', fontSize: '1.65rem', fontWeight: 800 }}>
-            Login to View Your Typing Dashboard
+      <div className="tp-container" style={{ paddingTop: '40px', paddingBottom: '52px' }}>
+        <div className="tp-card" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center', padding: '34px 26px' }}>
+          <h1 style={{ margin: '0 0 10px', fontSize: '1.7rem', fontWeight: 800 }}>
+            Sign In to Access Your Dashboard
           </h1>
-          <p style={{ margin: '0 0 20px', color: 'var(--tp-muted)', fontSize: '0.95rem' }}>
-            Create a free account or login to manage your Free / Pro Pass preview plan and monitor your speed across all 13 exams.
+          <p style={{ margin: '0 0 22px', color: 'var(--tp-muted)', fontSize: '0.96rem' }}>
+            Track every SSC, RRB, Court &amp; State typing attempt in your account, monitor speed analytics, and manage your Pro Pass.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
             <Link href="/typing/login" className="tp-btn tp-btn-primary">
@@ -104,8 +226,8 @@ export default function DashboardClient() {
             <Link href="/typing/signup" className="tp-btn tp-btn-outline">
               Create Free Account
             </Link>
-            <Link href="/typing/exams" className="tp-btn tp-btn-outline">
-              Browse Free Exams
+            <Link href="/typing/exams" className="tp-btn tp-btn-soft">
+              Browse Exams
             </Link>
           </div>
         </div>
@@ -113,71 +235,54 @@ export default function DashboardClient() {
     );
   }
 
+  const goalWpm = user.dailyGoalWpm || 35;
+  const goalProgress = Math.min(100, Math.round((stats.bestWpm / Math.max(15, goalWpm)) * 100));
+  const initialLetter = (user.name || user.email || 'U').trim().charAt(0).toUpperCase();
+  const quickExams = TYPING_EXAMS.slice(0, 6);
+
   return (
-    <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '44px' }}>
-      {/* Profile & Plan Banner */}
-      <section
-        className="tp-card"
-        style={{
-          marginBottom: '20px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '16px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-            <h1 style={{ margin: 0, fontSize: 'clamp(1.35rem, 2.5vw, 1.85rem)', fontWeight: 800 }}>
-              {user.name}
-            </h1>
-            <span
-              className="tp-tag"
-              style={
-                user.plan === 'pro'
-                  ? { background: '#dbeafe', color: '#1d4ed8' }
-                  : { background: '#f1f5f9', color: '#334155' }
-              }
-            >
-              {user.plan === 'pro' ? 'PRO PASS PREVIEW' : 'FREE FOREVER PLAN'}
-            </span>
-          </div>
-          <div style={{ fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
-            {user.email}
-            {user.targetExam ? (
-              <>
-                {' '}
-                • Target: <strong>{user.targetExam}</strong>
-              </>
-            ) : null}
+    <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '52px' }}>
+      {/* Profile & Plan Hero */}
+      <section className="tp-dash-hero">
+        <div className="tp-dash-user">
+          <div className="tp-dash-avatar" aria-hidden="true">{initialLetter}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <h1 style={{ margin: 0, fontSize: 'clamp(1.25rem, 2.4vw, 1.65rem)', fontWeight: 800 }}>
+                {user.name}
+              </h1>
+              <span className={`tp-status-pill ${user.plan === 'pro' ? 'pro' : 'muted'}`}>
+                {user.plan === 'pro' ? '★ PRO PASS ACTIVE' : 'FREE PLAN'}
+              </span>
+              <span className="tp-status-pill ok">Goal: {goalWpm} WPM</span>
+            </div>
+            <div style={{ fontSize: '0.88rem', color: 'var(--tp-muted)', overflowWrap: 'anywhere' }}>
+              {user.email}
+              {user.targetExam ? ` • Focus: ${examMap[user.targetExam]?.shortTitle || user.targetExam}` : ''}
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {user.plan === 'pro' ? (
-            <button
-              type="button"
-              className="tp-btn tp-btn-outline"
-              onClick={() => setUser(setTypingUserPlan('free'))}
-            >
-              Switch to Free Plan
+            <button type="button" className="tp-btn tp-btn-outline" disabled={busy} onClick={() => handlePlanSwitch('free')}>
+              Switch to Free
             </button>
           ) : (
-            <button
-              type="button"
-              className="tp-btn tp-btn-primary"
-              onClick={() => setUser(setTypingUserPlan('pro'))}
-            >
-              Activate Pro Preview (Free)
+            <button type="button" className="tp-btn tp-btn-primary" disabled={busy} onClick={() => handlePlanSwitch('pro')}>
+              Activate Pro Pass
             </button>
           )}
+          <Link href="/typing/exams" className="tp-btn tp-btn-soft">
+            Start New Test →
+          </Link>
           <button
             type="button"
             className="tp-btn tp-btn-outline"
-            onClick={() => {
-              logoutTypingUser();
+            onClick={async () => {
+              await logoutTypingUser();
               setUser(null);
+              setAttempts([]);
             }}
           >
             Logout
@@ -185,112 +290,369 @@ export default function DashboardClient() {
         </div>
       </section>
 
-      {/* Summary Metrics */}
-      <section className="tp-grid-4" style={{ marginBottom: '22px' }}>
+      {feedback && <div className="tp-alert-ok">{feedback}</div>}
+      {errMsg && <div className="tp-alert-err">{errMsg}</div>}
+
+      {/* KPI Metrics Row */}
+      <section className="tp-grid-4" style={{ marginBottom: '20px' }}>
         <div className="tp-metric-card">
           <div className="tp-metric-label">Tests Completed</div>
           <div className="tp-metric-value">{stats.total}</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '3px' }}>
+            {stats.total > 0 ? `${stats.totalMinutes} min practiced` : 'Submit a test to record'}
+          </div>
         </div>
+
         <div className="tp-metric-card">
-          <div className="tp-metric-label">Tests Passed</div>
-          <div className="tp-metric-value" style={{ color: 'var(--tp-success)' }}>{stats.passed}</div>
+          <div className="tp-metric-label">Pass Rate</div>
+          <div className="tp-metric-value" style={{ color: 'var(--tp-success)' }}>
+            {stats.total > 0 ? `${stats.passRate}%` : '—'}
+          </div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '3px' }}>
+            {stats.passed} qualified of {stats.total}
+          </div>
         </div>
+
         <div className="tp-metric-card">
           <div className="tp-metric-label">Best Net Speed</div>
           <div className="tp-metric-value" style={{ color: 'var(--tp-primary)' }}>{stats.bestWpm} WPM</div>
+          <div className="tp-progress-track" style={{ marginTop: '7px', height: '7px' }}>
+            <div className="tp-progress-fill" style={{ width: `${goalProgress}%`, background: '#2563eb' }} />
+          </div>
         </div>
+
         <div className="tp-metric-card">
           <div className="tp-metric-label">Average Accuracy</div>
-          <div className="tp-metric-value">{stats.avgAccuracy}%</div>
-        </div>
-      </section>
-
-      {/* Quick Actions */}
-      <section className="tp-pro-lock-banner" style={{ marginBottom: '22px' }}>
-        <div style={{ fontSize: '0.92rem' }}>
-          <strong>
-            {user.plan === 'pro'
-              ? 'Pro Pass Unlocked:'
-              : 'Free Forever Active:'}
-          </strong>{' '}
-          {user.plan === 'pro'
-            ? 'All ads removed + Passage 1, 2 & High-Difficulty Passage 3 are ready across all 29 exams.'
-            : 'Passage 1 & 2 are free forever. Activate Pro Preview anytime for 100% ad-free practice & Passage 3.'}
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <Link href="/typing/exams" className="tp-btn tp-btn-primary">
-            Open All Exams
-          </Link>
-          <Link href="/typing/pricing" className="tp-btn tp-btn-outline">
-            Compare Plans
-          </Link>
-        </div>
-      </section>
-
-      {/* Attempt History */}
-      <section className="tp-card">
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>Recent Typing Attempts</h2>
-          <Link href="/typing/test/ssc-cgl-dest-english" style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--tp-primary)', textDecoration: 'none' }}>
-            Start SSC CGL DEST Test →
-          </Link>
-        </div>
-
-        {history.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
-            No completed typing tests recorded in this browser yet. Pick any exam from{' '}
-            <Link href="/typing/exams" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>
-              All Exams
-            </Link>{' '}
-            and submit a test to see your WPM &amp; accuracy progress here.
-          </p>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="tp-table">
-              <thead>
-                <tr>
-                  <th>Exam</th>
-                  <th>Net WPM</th>
-                  <th>Gross WPM</th>
-                  <th>Accuracy</th>
-                  <th>Result</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.slice(0, 15).map((item, idx) => (
-                  <tr key={`${item.at}-${idx}`}>
-                    <td style={{ fontWeight: 700 }}>{examTitleMap[item.slug] || item.slug}</td>
-                    <td>{item.netWpm} WPM</td>
-                    <td>{item.grossWpm} WPM</td>
-                    <td>{item.accuracy}%</td>
-                    <td>
-                      <span
-                        className="tp-tag"
-                        style={
-                          item.passed
-                            ? { background: 'var(--tp-success-bg)', color: 'var(--tp-success)' }
-                            : { background: 'var(--tp-danger-bg)', color: 'var(--tp-danger)' }
-                        }
-                      >
-                        {item.passed ? 'QUALIFIED' : 'PRACTICE MORE'}
-                      </span>
-                    </td>
-                    <td>
-                      <Link
-                        href={`/typing/test/${item.slug}`}
-                        style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none' }}
-                      >
-                        Retake →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="tp-metric-value">{stats.total > 0 ? `${stats.avgAccuracy}%` : '—'}</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '3px' }}>
+            Avg Speed: {stats.avgWpm} WPM
           </div>
-        )}
+        </div>
       </section>
+
+      {/* Dashboard Navigation Tabs */}
+      <div className="tp-dash-tabs" role="tablist" aria-label="Dashboard sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'overview'}
+          className={`tp-dash-tab${activeTab === 'overview' ? ' active' : ''}`}
+          onClick={() => setActiveTab('overview')}
+        >
+          Overview &amp; Analytics
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'history'}
+          className={`tp-dash-tab${activeTab === 'history' ? ' active' : ''}`}
+          onClick={() => setActiveTab('history')}
+        >
+          Attempt History ({attempts.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'exams'}
+          className={`tp-dash-tab${activeTab === 'exams' ? ' active' : ''}`}
+          onClick={() => setActiveTab('exams')}
+        >
+          Exam Quick Start
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'settings'}
+          className={`tp-dash-tab${activeTab === 'settings' ? ' active' : ''}`}
+          onClick={() => setActiveTab('settings')}
+        >
+          Account &amp; Goals
+        </button>
+      </div>
+
+      {/* TAB 1: Overview & Analytics */}
+      {activeTab === 'overview' && (
+        <div className="tp-dash-split">
+          <section className="tp-card" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+              <div>
+                <h2 style={{ margin: '0 0 2px', fontSize: '1.15rem', fontWeight: 800 }}>Recent Net Speed Trend</h2>
+                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--tp-muted)' }}>
+                  Last {chartAttempts.length || 0} completed tests (Green = Passed Target)
+                </p>
+              </div>
+              <span className="tp-status-pill pro">Goal: {goalWpm} WPM</span>
+            </div>
+
+            {chartAttempts.length === 0 ? (
+              <div style={{ padding: '32px 16px', textAlign: 'center', background: '#f8fafc', borderRadius: '14px', border: '1px dashed var(--tp-border)' }}>
+                <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
+                  No saved test scores yet. Complete any typing test to unlock live speed charts here.
+                </p>
+                <Link href="/typing/test/free-practice-english" className="tp-btn tp-btn-primary">
+                  Start Practice Test →
+                </Link>
+              </div>
+            ) : (
+              <div className="tp-chart-bars" role="img" aria-label="Recent Net WPM bar chart">
+                {chartAttempts.map((item, idx) => {
+                  const maxScale = Math.max(goalWpm + 10, ...chartAttempts.map(c => c.netWpm), 40);
+                  const heightPct = Math.max(10, Math.min(100, Math.round((item.netWpm / maxScale) * 100)));
+                  return (
+                    <div key={`${item.at}-${idx}`} className="tp-chart-col" title={`${examMap[item.slug]?.shortTitle || item.slug}: ${item.netWpm} WPM (${item.accuracy}%)`}>
+                      <span className="tp-chart-val tp-mono">{Math.round(item.netWpm)}</span>
+                      <div
+                        className={`tp-chart-bar${item.passed ? ' pass' : ''}`}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                      <span className="tp-chart-lbl">#{idx + 1}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="tp-grid-3" style={{ marginTop: '14px' }}>
+              <div className="tp-formula-tile">
+                <strong>Full Mistakes</strong>
+                <span>{stats.totalFullMistakes} total logged</span>
+              </div>
+              <div className="tp-formula-tile">
+                <strong>Half Mistakes</strong>
+                <span>{stats.totalHalfMistakes} case/punct slips</span>
+              </div>
+              <div className="tp-formula-tile">
+                <strong>Plan Status</strong>
+                <span>{user.plan === 'pro' ? 'Passage 3 Unlocked + Ad-Free' : 'Passage 1 & 2 Active'}</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="tp-card" style={{ marginBottom: 0 }}>
+            <h2 style={{ margin: '0 0 12px', fontSize: '1.15rem', fontWeight: 800 }}>Best Speed by Exam</h2>
+            {examBreakdown.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '0.9rem' }}>
+                Your top speed per exam preset (SSC, RRB, UPSSSC, Courts) will appear here once you complete tests.
+              </p>
+            ) : (
+              <div style={{ display: 'grid', gap: '10px' }}>
+                {examBreakdown.map(ex => (
+                  <div
+                    key={ex.slug}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      background: '#f8fafc',
+                      border: '1px solid var(--tp-border)',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{ex.title}</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)' }}>
+                        {ex.count} attempts • Avg Acc {Math.round((ex.accSum / ex.count) * 10) / 10}%
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontWeight: 800, color: 'var(--tp-primary)', fontSize: '0.96rem' }}>
+                        {ex.bestWpm} WPM
+                      </div>
+                      <Link href={`/typing/test/${ex.slug}`} style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--tp-accent)', textDecoration: 'none' }}>
+                        Practice →
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* TAB 2: Attempt History */}
+      {activeTab === 'history' && (
+        <section className="tp-card">
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+            <div className="tp-filter-chips">
+              {(['All', 'English', 'Hindi'] as const).map(lang => (
+                <button
+                  key={lang}
+                  type="button"
+                  className={`tp-chip${langFilter === lang ? ' active' : ''}`}
+                  onClick={() => setLangFilter(lang)}
+                >
+                  {lang === 'All' ? 'All Languages' : lang}
+                </button>
+              ))}
+            </div>
+            {attempts.length > 0 && (
+              <button type="button" className="tp-btn tp-btn-outline" style={{ padding: '7px 12px', fontSize: '0.82rem' }} onClick={handleClearHistory} disabled={busy}>
+                Clear History
+              </button>
+            )}
+          </div>
+
+          {filteredAttempts.length === 0 ? (
+            <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
+              No attempts found for this filter. Start any test from{' '}
+              <Link href="/typing/exams" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>
+                All Exams
+              </Link>.
+            </p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="tp-table">
+                <thead>
+                  <tr>
+                    <th>Exam</th>
+                    <th>Net WPM</th>
+                    <th>Gross WPM</th>
+                    <th>Accuracy</th>
+                    <th>Mistakes (F/H)</th>
+                    <th>Time</th>
+                    <th>Result</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredAttempts.map((item, idx) => (
+                    <tr key={`${item.at}-${idx}`}>
+                      <td>
+                        <div>{item.examTitle || examMap[item.slug]?.shortTitle || item.slug}</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
+                          {item.at ? new Date(item.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : ''}
+                        </div>
+                      </td>
+                      <td><strong>{item.netWpm} WPM</strong></td>
+                      <td>{item.grossWpm} WPM</td>
+                      <td>{item.accuracy}%</td>
+                      <td>{item.fullMistakes ?? 0} / {item.halfMistakes ?? 0}</td>
+                      <td>{Math.round((item.durationSec || 60) / 60)}m</td>
+                      <td>
+                        <span className={`tp-status-pill ${item.passed ? 'ok' : 'muted'}`}>
+                          {item.passed ? 'QUALIFIED' : 'PRACTICE'}
+                        </span>
+                      </td>
+                      <td>
+                        <Link href={`/typing/test/${item.slug}`} style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none' }}>
+                          Retake →
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: Quick Start Exams */}
+      {activeTab === 'exams' && (
+        <section className="tp-card">
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+            <div>
+              <h2 style={{ margin: '0 0 4px', fontSize: '1.2rem', fontWeight: 800 }}>Quick Launch Popular Exams</h2>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
+                Jump directly into exam-format practice sessions
+              </p>
+            </div>
+            <Link href="/typing/exams" className="tp-btn tp-btn-primary">
+              View All {TYPING_EXAMS.length} Exams →
+            </Link>
+          </div>
+          <div className="tp-exam-grid">
+            {quickExams.map(ex => (
+              <article key={ex.slug} className="tp-exam-card">
+                <div>
+                  <div className="tp-exam-meta">
+                    <span className="tp-tag">{ex.category}</span>
+                    <span className="tp-tag tp-tag-lang">{ex.language}</span>
+                    <span className="tp-tag tp-tag-time">{ex.badge}</span>
+                  </div>
+                  <h3>{ex.shortTitle}</h3>
+                  <p>{ex.summary}</p>
+                </div>
+                <div className="tp-exam-footer">
+                  <span style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
+                    Max Err {ex.maxErrorPercent}%
+                  </span>
+                  <Link href={`/typing/test/${ex.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 14px', fontSize: '0.85rem' }}>
+                    Start Test →
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: Account & Goals */}
+      {activeTab === 'settings' && (
+        <section className="tp-card" style={{ maxWidth: '640px' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '1.22rem', fontWeight: 800 }}>Account &amp; Practice Goal Settings</h2>
+          <p style={{ margin: '0 0 18px', fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
+            Saved directly to your account database so your targets persist across devices.
+          </p>
+
+          <form onSubmit={handleSaveProfile}>
+            <div className="tp-field">
+              <label htmlFor="dash-name">Full Name</label>
+              <input
+                id="dash-name"
+                type="text"
+                className="tp-input"
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="tp-field">
+              <label htmlFor="dash-goal">Daily Target Net Speed (WPM)</label>
+              <input
+                id="dash-goal"
+                type="number"
+                className="tp-input"
+                min={15}
+                max={100}
+                value={editGoalWpm}
+                onChange={e => setEditGoalWpm(Number(e.target.value))}
+                required
+              />
+            </div>
+
+            <div className="tp-field">
+              <label htmlFor="dash-exam">Preferred Focus Exam (Optional)</label>
+              <select
+                id="dash-exam"
+                className="tp-input"
+                value={editTargetExam}
+                onChange={e => setEditTargetExam(e.target.value)}
+              >
+                <option value="">No specific focus exam</option>
+                {TYPING_EXAMS.map(ex => (
+                  <option key={ex.slug} value={ex.slug}>
+                    {ex.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '18px' }}>
+              <button type="submit" className="tp-btn tp-btn-primary" disabled={busy}>
+                {busy ? 'Saving...' : 'Save Account Settings'}
+              </button>
+              <Link href="/typing/pricing" className="tp-btn tp-btn-outline">
+                Compare Plans
+              </Link>
+            </div>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

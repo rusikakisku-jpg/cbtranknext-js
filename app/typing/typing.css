@@ -2382,6 +2382,192 @@
   color: #047857;
 }
 
+/* ── Premium User Dashboard UI ── */
+.cbt-typing-root .tp-dash-hero {
+  background: #ffffff;
+  border: 1px solid var(--tp-border);
+  border-radius: 18px;
+  padding: 22px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  box-shadow: var(--tp-shadow);
+}
+
+.cbt-typing-root .tp-dash-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cbt-typing-root .tp-dash-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #ffffff;
+  font-size: 1.3rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+.cbt-typing-root .tp-dash-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid var(--tp-border);
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.cbt-typing-root .tp-dash-tab {
+  border: none;
+  background: transparent;
+  color: var(--tp-muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cbt-typing-root .tp-dash-tab:hover {
+  background: var(--tp-surface-soft);
+  color: var(--tp-text);
+}
+
+.cbt-typing-root .tp-dash-tab.active {
+  background: var(--tp-primary);
+  color: #ffffff;
+}
+
+.cbt-typing-root .tp-dash-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 18px;
+}
+
+.cbt-typing-root .tp-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 170px;
+  padding: 16px 12px 10px;
+  background: #f8fafc;
+  border: 1px solid var(--tp-border);
+  border-radius: 14px;
+}
+
+.cbt-typing-root .tp-chart-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 5px;
+}
+
+.cbt-typing-root .tp-chart-val {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--tp-text);
+}
+
+.cbt-typing-root .tp-chart-bar {
+  width: 100%;
+  max-width: 28px;
+  min-height: 8px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  transition: height 0.25s ease;
+}
+
+.cbt-typing-root .tp-chart-bar.pass {
+  background: linear-gradient(180deg, #10b981, #059669);
+}
+
+.cbt-typing-root .tp-chart-lbl {
+  font-size: 0.68rem;
+  color: var(--tp-subtle);
+  font-weight: 600;
+}
+
+.cbt-typing-root .tp-format-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.cbt-typing-root .tp-format-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.cbt-typing-root .tp-arena-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.cbt-typing-root .tp-arena-split .tp-passage-box {
+  height: 330px;
+  margin-bottom: 0;
+}
+
+.cbt-typing-root .tp-arena-split .tp-textarea {
+  height: 330px;
+}
+
+@media (max-width: 920px) {
+  .cbt-typing-root .tp-dash-split,
+  .cbt-typing-root .tp-arena-split {
+    grid-template-columns: 1fr;
+  }
+  .cbt-typing-root .tp-arena-split .tp-passage-box,
+  .cbt-typing-root .tp-arena-split .tp-textarea {
+    height: 230px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cbt-typing-root .tp-dash-hero {
+    padding: 16px;
+  }
+  .cbt-typing-root .tp-chart-bars {
+    gap: 5px;
+    padding: 12px 8px 8px;
+  }
+  .cbt-typing-root .tp-dash-tab {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 0.82rem;
+    padding: 8px 10px;
+  }
+}
+
 @media (max-width: 960px) {
   .cbt-typing-root .tp-home-hero-grid,
   .cbt-typing-root .tp-formula-shell {

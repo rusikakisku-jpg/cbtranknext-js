@@ -55,6 +55,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'reset'>('none');
   const [nextPath, setNextPath] = useState('/typing/dashboard');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -74,13 +75,16 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     setSuccess('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     setError('');
     setSuccess('');
 
     if (forgotStep === 'verify') {
-      const check = verifyTypingUserEmail(email);
+      setBusy(true);
+      const check = await verifyTypingUserEmail(email);
+      setBusy(false);
       if (!check.ok) {
         setError(check.error);
         return;
@@ -99,7 +103,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         setError('New Password and Confirm Password do not match.');
         return;
       }
-      const res = resetTypingUserPassword({ email, newPassword });
+      setBusy(true);
+      const res = await resetTypingUserPassword({ email, newPassword });
+      setBusy(false);
       if (!res.ok) {
         setError(res.error);
         return;
@@ -117,18 +123,21 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       return;
     }
 
+    setBusy(true);
     if (mode === 'signup') {
-      const res = registerTypingUser({ name, email, password });
+      const res = await registerTypingUser({ name, email, password });
+      setBusy(false);
       if (!res.ok) {
         setError(res.error);
         return;
       }
-      setSuccess('Account created! Redirecting to your typing dashboard...');
+      setSuccess('Account created! Redirecting to your dashboard...');
       router.push(nextPath);
       return;
     }
 
-    const res = loginTypingUser({ email, password });
+    const res = await loginTypingUser({ email, password });
+    setBusy(false);
     if (!res.ok) {
       setError(res.error);
       return;
@@ -349,14 +358,16 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               </label>
             )}
 
-            <button type="submit" className="tp-auth-submit">
-              {forgotStep === 'verify'
-                ? 'Verify Email'
-                : forgotStep === 'reset'
-                  ? 'Update Password'
-                  : mode === 'signup'
-                    ? 'Create Free Account'
-                    : 'Login to Dashboard'}
+            <button type="submit" className="tp-auth-submit" disabled={busy}>
+              {busy
+                ? 'Please wait...'
+                : forgotStep === 'verify'
+                  ? 'Verify Email'
+                  : forgotStep === 'reset'
+                    ? 'Update Password'
+                    : mode === 'signup'
+                      ? 'Create Free Account'
+                      : 'Login to Dashboard'}
             </button>
           </form>
         </section>

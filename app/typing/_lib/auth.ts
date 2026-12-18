@@ -1,10 +1,9 @@
 'use client';
 
 /**
- * Lightweight client-side auth & freemium plan state for /typing.
- * Stores accounts and active session cleanly in localStorage so /typing stays
- * completely isolated from CBTRank's main D1/admin system until a dedicated
- * payment gateway & user DB are connected.
+ * Client-side interface to CBTRank Typing D1 Database Auth & Attempts APIs.
+ * Keeps `cbt_typing_session_v1` synced in localStorage as a fast client mirror so
+ * navbar, Passage-3 gating, and Freemium Ads react instantly without hydration flicker.
  */
 
 export type TypingPlanTier = 'free' | 'pro';
@@ -14,47 +13,49 @@ export interface TypingUser {
   name: string;
   email: string;
   targetExam?: string;
+  dailyGoalWpm?: number;
   plan: TypingPlanTier;
   createdAt: string;
 }
 
-interface StoredAccount extends TypingUser {
-  passwordHash: string;
+export interface TypingAttemptRecord {
+  id?: number;
+  at: string;
+  slug: string;
+  examTitle?: string;
+  language?: string;
+  passageTitle?: string;
+  netWpm: number;
+  grossWpm: number;
+  kdph?: number;
+  accuracy: number;
+  errorPercent?: number;
+  fullMistakes?: number;
+  halfMistakes?: number;
+  backspaces?: number;
+  durationSec: number;
+  passed: boolean;
 }
 
-const ACCOUNTS_KEY = 'cbt_typing_accounts_v1';
 const SESSION_KEY = 'cbt_typing_session_v1';
+const LOCAL_HISTORY_KEY = 'cbt_typing_history_v1';
 export const TYPING_AUTH_EVENT = 'cbt-typing-auth-change';
-
-function hashPassword(raw: string): string {
-  // Deterministic lightweight obfuscation for local browser account storage
-  let h = 2166136261;
-  for (let i = 0; i < raw.length; i++) {
-    h ^= raw.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return `h1_${(h >>> 0).toString(16)}_${raw.length}`;
-}
-
-function readAccounts(): StoredAccount[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeAccounts(list: StoredAccount[]) {
-  try {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
-  } catch { /* ignore */ }
-}
 
 function emitAuthChange() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(TYPING_AUTH_EVENT));
   }
+}
+
+export function setLocalTypingSession(user: TypingUser | null) {
+  try {
+    if (user) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+  } catch { /* ignore */ }
+  emitAuthChange();
 }
 
 export function getCurrentTypingUser(): TypingUser | null {
@@ -67,124 +68,179 @@ export function getCurrentTypingUser(): TypingUser | null {
   }
 }
 
-export function registerTypingUser(params: {
+export async function fetchTypingSession(): Promise<TypingUser | null> {
+  try {
+    const res = await fetch('/api/typing/auth/session', { cache: 'no-store' });
+    if (!res.ok) return getCurrentTypingUser();
+    const json = (await res.json()) as { ok?: boolean; user?: TypingUser | null; dbAvailable?: boolean };
+    if (json.dbAvailable === false) {
+      return getCurrentTypingUser();
+    }
+    const user = json.user ?? null;
+    setLocalTypingSession(user);
+    return user;
+  } catch {
+    return getCurrentTypingUser();
+  }
+}
+
+export async function registerTypingUser(params: {
   name: string;
   email: string;
   password: string;
-  targetExam?: string;
-}): { ok: true; user: TypingUser } | { ok: false; error: string } {
-  const name = params.name.trim();
-  const email = params.email.trim().toLowerCase();
-  const password = params.password;
-
-  if (name.length < 2) return { ok: false, error: 'Please enter your full name (at least 2 characters).' };
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Please enter a valid email address.' };
-  if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
-
-  const accounts = readAccounts();
-  if (accounts.some(a => a.email === email)) {
-    return { ok: false, error: 'An account with this email already exists. Please login instead.' };
-  }
-
-  const user: TypingUser = {
-    id: `usr_${Date.now().toString(36)}`,
-    name,
-    email,
-    targetExam: params.targetExam?.trim() || undefined,
-    plan: 'free',
-    createdAt: new Date().toISOString(),
-  };
-
-  accounts.push({ ...user, passwordHash: hashPassword(password) });
-  writeAccounts(accounts);
+}): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  } catch { /* ignore */ }
-  emitAuthChange();
-  return { ok: true, user };
+    const res = await fetch('/api/typing/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    if (!res.ok || !json.ok || !json.user) {
+      return { ok: false, error: json.error || 'Unable to create account.' };
+    }
+    setLocalTypingSession(json.user);
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network error while creating account.' };
+  }
 }
 
-export function loginTypingUser(params: {
+export async function loginTypingUser(params: {
   email: string;
   password: string;
-}): { ok: true; user: TypingUser } | { ok: false; error: string } {
-  const email = params.email.trim().toLowerCase();
-  const password = params.password;
-  if (!email || !password) return { ok: false, error: 'Email and password are required.' };
-
-  const accounts = readAccounts();
-  const found = accounts.find(a => a.email === email);
-  if (!found || found.passwordHash !== hashPassword(password)) {
-    return { ok: false, error: 'Invalid email or password.' };
-  }
-
-  const sessionUser: TypingUser = {
-    id: found.id,
-    name: found.name,
-    email: found.email,
-    targetExam: found.targetExam,
-    plan: found.plan || 'free',
-    createdAt: found.createdAt,
-  };
+}): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
-  } catch { /* ignore */ }
-  emitAuthChange();
-  return { ok: true, user: sessionUser };
-}
-
-export function logoutTypingUser() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch { /* ignore */ }
-  emitAuthChange();
-}
-
-export function setTypingUserPlan(plan: TypingPlanTier): TypingUser | null {
-  const cur = getCurrentTypingUser();
-  if (!cur) return null;
-  const updated: TypingUser = { ...cur, plan };
-  const accounts = readAccounts().map(a => (a.email === cur.email ? { ...a, plan } : a));
-  writeAccounts(accounts);
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
-  } catch { /* ignore */ }
-  emitAuthChange();
-  return updated;
-}
-
-export function verifyTypingUserEmail(emailRaw: string): { ok: true } | { ok: false; error: string } {
-  const email = emailRaw.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'Please enter a valid registered email address.' };
+    const res = await fetch('/api/typing/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    if (!res.ok || !json.ok || !json.user) {
+      return { ok: false, error: json.error || 'Invalid email or password.' };
+    }
+    setLocalTypingSession(json.user);
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network error while signing in.' };
   }
-  const accounts = readAccounts();
-  if (!accounts.some(a => a.email === email)) {
-    return { ok: false, error: 'No account found with this email in this browser.' };
-  }
-  return { ok: true };
 }
 
-export function resetTypingUserPassword(params: {
+export async function logoutTypingUser(): Promise<void> {
+  try {
+    await fetch('/api/typing/auth/logout', { method: 'POST' });
+  } catch { /* ignore */ }
+  setLocalTypingSession(null);
+}
+
+export async function verifyTypingUserEmail(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/typing/auth/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: 'verify', email }),
+    });
+    const json = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.error || 'No registered account found with this email.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Network error while verifying email.' };
+  }
+}
+
+export async function resetTypingUserPassword(params: {
   email: string;
   newPassword: string;
-}): { ok: true } | { ok: false; error: string } {
-  const email = params.email.trim().toLowerCase();
-  const newPassword = params.newPassword;
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'Please enter your registered email address.' };
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/typing/auth/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: 'reset', ...params }),
+    });
+    const json = (await res.json()) as { ok?: boolean; error?: string };
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.error || 'Unable to reset password.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Network error while updating password.' };
   }
-  if (newPassword.length < 6) {
-    return { ok: false, error: 'New password must be at least 6 characters.' };
-  }
+}
 
-  const accounts = readAccounts();
-  const idx = accounts.findIndex(a => a.email === email);
-  if (idx === -1) {
-    return { ok: false, error: 'No account found with this email in this browser.' };
+export async function updateTypingUserProfile(params: {
+  name?: string;
+  plan?: TypingPlanTier;
+  targetExam?: string;
+  dailyGoalWpm?: number;
+}): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/typing/auth/session', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    if (!res.ok || !json.ok || !json.user) {
+      return { ok: false, error: json.error || 'Unable to update profile.' };
+    }
+    setLocalTypingSession(json.user);
+    return { ok: true, user: json.user };
+  } catch {
+    return { ok: false, error: 'Network error while saving settings.' };
   }
+}
 
-  accounts[idx] = { ...accounts[idx], passwordHash: hashPassword(newPassword) };
-  writeAccounts(accounts);
-  return { ok: true };
+export async function setTypingUserPlan(plan: TypingPlanTier): Promise<TypingUser | null> {
+  const res = await updateTypingUserProfile({ plan });
+  return res.ok ? res.user : null;
+}
+
+export function readLocalAttempts(): TypingAttemptRecord[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY) || '[]');
+    return Array.isArray(raw) ? (raw as TypingAttemptRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchTypingAttempts(): Promise<TypingAttemptRecord[]> {
+  try {
+    const res = await fetch('/api/typing/attempts', { cache: 'no-store' });
+    if (!res.ok) return readLocalAttempts();
+    const json = (await res.json()) as { ok?: boolean; attempts?: TypingAttemptRecord[] };
+    if (json.ok && Array.isArray(json.attempts)) {
+      return json.attempts;
+    }
+    return readLocalAttempts();
+  } catch {
+    return readLocalAttempts();
+  }
+}
+
+export async function saveTypingAttemptToDb(attempt: TypingAttemptRecord): Promise<boolean> {
+  if (!getCurrentTypingUser()) return false;
+  try {
+    const res = await fetch('/api/typing/attempts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(attempt),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function clearTypingAttemptsInDb(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/typing/attempts', { method: 'DELETE' });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

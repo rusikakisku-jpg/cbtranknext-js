@@ -24,16 +24,16 @@ export default function PricingClient() {
     };
   }, []);
 
-  const handleActivatePro = () => {
-    const updated = setTypingUserPlan('pro');
+  const handleActivatePro = async () => {
+    const updated = await setTypingUserPlan('pro');
     if (updated) {
       setUser(updated);
       setNotice('Pro Pass activated! Passage 3 (High Difficulty) and ad-free practice are now active.');
     }
   };
 
-  const handleSwitchFree = () => {
-    const updated = setTypingUserPlan('free');
+  const handleSwitchFree = async () => {
+    const updated = await setTypingUserPlan('free');
     if (updated) {
       setUser(updated);
       setNotice('Switched to Free Forever plan. Passage 1 & Passage 2 remain unlimited.');

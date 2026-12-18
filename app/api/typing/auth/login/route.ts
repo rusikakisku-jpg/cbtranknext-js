@@ -1,0 +1,60 @@
+export const runtime = 'edge';
+
+import { NextResponse } from 'next/server';
+import {
+  createTypingSessionToken,
+  ensureTypingSchema,
+  getTypingD1,
+  mapUserRow,
+  sessionCookieOptions,
+  verifyPasswordPbkdf2,
+} from '../../../../typing/_lib/db';
+
+export async function POST(req: Request) {
+  const db = getTypingD1();
+  if (!db) {
+    return NextResponse.json({ ok: false, error: 'Database connection unavailable.' }, { status: 503 });
+  }
+
+  let body: { email?: string; password?: string } = {};
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid request payload.' }, { status: 400 });
+  }
+
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+
+  if (!email || !password) {
+    return NextResponse.json({ ok: false, error: 'Email and password are required.' }, { status: 400 });
+  }
+
+  try {
+    await ensureTypingSchema(db);
+    const res = await db
+      .prepare('SELECT id, name, email, password_hash, plan, target_exam, daily_goal_wpm, created_at FROM typing_users WHERE email = ? LIMIT 1')
+      .bind(email)
+      .all();
+    const row = res.results?.[0];
+    if (!row) {
+      return NextResponse.json({ ok: false, error: 'Invalid email or password.' }, { status: 401 });
+    }
+
+    const valid = await verifyPasswordPbkdf2(password, String(row.password_hash || ''));
+    if (!valid) {
+      return NextResponse.json({ ok: false, error: 'Invalid email or password.' }, { status: 401 });
+    }
+
+    const user = mapUserRow(row);
+    const { token, maxAge } = await createTypingSessionToken(user.id);
+    const response = NextResponse.json({ ok: true, user });
+    response.cookies.set({ ...sessionCookieOptions(req, maxAge), value: token });
+    return response;
+  } catch (err) {
+    return NextResponse.json(
+      { ok: false, error: err instanceof Error ? err.message : 'Unable to sign in.' },
+      { status: 500 }
+    );
+  }
+}

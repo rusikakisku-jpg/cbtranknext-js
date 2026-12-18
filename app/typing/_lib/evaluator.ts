@@ -28,6 +28,10 @@ export interface EvaluationResult {
   totalErrorWords: number;
   backspaces: number;
   elapsedSeconds: number;
+  scoringRule: 'ssc' | 'rrb' | 'court' | 'state';
+  rrbExemptMistakes?: number;
+  rrbPenalizableMistakes?: number;
+  rrbNetWpm?: number;
   passed: boolean;
   diff: WordDiffItem[];
 }
@@ -99,8 +103,9 @@ export function evaluateTypingTest(params: {
   backspaces: number;
   targetWpm: number;
   maxErrorPercent: number;
+  scoringRule?: 'ssc' | 'rrb' | 'court' | 'state';
 }): EvaluationResult {
-  const { passage, typedText, backspaces, targetWpm, maxErrorPercent } = params;
+  const { passage, typedText, backspaces, targetWpm, maxErrorPercent, scoringRule = 'state' } = params;
   const elapsedSeconds = Math.max(1, params.elapsedSeconds);
   const minutes = elapsedSeconds / 60;
 
@@ -155,11 +160,21 @@ export function evaluateTypingTest(params: {
   const errorPercent = Math.min(100, Math.round((totalErrorWords / denominator) * 1000) / 10);
   const accuracy = Math.max(0, Math.round((100 - errorPercent) * 10) / 10);
 
-  const passed = typedAll.length >= 10 && netWpm >= targetWpm && errorPercent <= maxErrorPercent;
+  let rrbExemptMistakes: number | undefined;
+  let rrbPenalizableMistakes: number | undefined;
+  let rrbNetWpm: number | undefined;
+  let effectivePass = typedAll.length >= 10 && netWpm >= targetWpm && errorPercent <= maxErrorPercent;
+
+  if (scoringRule === 'rrb') {
+    rrbExemptMistakes = Math.floor(typedAll.length * 0.05 * 10) / 10;
+    rrbPenalizableMistakes = Math.max(0, Math.round((totalErrorWords - rrbExemptMistakes) * 10) / 10);
+    rrbNetWpm = Math.max(0, Math.round(((typedAll.length - rrbPenalizableMistakes * 10) / minutes) * 10) / 10);
+    effectivePass = typedAll.length >= 10 && rrbNetWpm >= targetWpm;
+  }
 
   return {
     grossWpm,
-    netWpm,
+    netWpm: scoringRule === 'rrb' && typeof rrbNetWpm === 'number' ? rrbNetWpm : netWpm,
     kdph,
     accuracy,
     errorPercent,
@@ -174,7 +189,11 @@ export function evaluateTypingTest(params: {
     totalErrorWords,
     backspaces,
     elapsedSeconds,
-    passed,
+    scoringRule,
+    rrbExemptMistakes,
+    rrbPenalizableMistakes,
+    rrbNetWpm,
+    passed: effectivePass,
     diff,
   };
 }

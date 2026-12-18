@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
+  fetchTypingSession,
   getCurrentTypingUser,
   logoutTypingUser,
   TYPING_AUTH_EVENT,
@@ -22,6 +23,7 @@ export default function TypingShell({ children }: { children: React.ReactNode })
   useEffect(() => {
     const sync = () => setUser(getCurrentTypingUser());
     sync();
+    void fetchTypingSession().then(u => setUser(u));
     window.addEventListener(TYPING_AUTH_EVENT, sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -35,8 +37,8 @@ export default function TypingShell({ children }: { children: React.ReactNode })
     return pathname?.startsWith(href) ?? false;
   };
 
-  const handleLogout = () => {
-    logoutTypingUser();
+  const handleLogout = async () => {
+    await logoutTypingUser();
     setUser(null);
     setMenuOpen(false);
   };

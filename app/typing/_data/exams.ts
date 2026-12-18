@@ -6,8 +6,20 @@
  * Odisha OSSC/OSSSC, and State Clerical Boards.
  */
 
+import {
+  CENTRAL_HINDI_PASSAGES,
+  COURT_ENGLISH_PASSAGES,
+  COURT_RAIL_HINDI_PASSAGES,
+  RAILWAY_ENGLISH_PASSAGES,
+  SSC_GOV_ENGLISH_PASSAGES,
+  STATE_ENGLISH_PASSAGES,
+  type TypingPassage,
+} from './passages';
+
+export type { TypingPassage };
 export type ExamLanguage = 'English' | 'Hindi';
 export type ExamScope = 'Central' | 'State' | 'Practice';
+export type ScoringRule = 'ssc' | 'rrb' | 'court' | 'state';
 export type ExamCategory =
   | 'SSC'
   | 'RRB'
@@ -24,13 +36,6 @@ export type ExamCategory =
   | 'State Clerks'
   | 'Free Practice';
 
-export interface TypingPassage {
-  id: string;
-  title: string;
-  difficulty: 'Moderate' | 'Exam Standard' | 'High Difficulty';
-  text: string;
-}
-
 export interface TypingExamConfig {
   slug: string;
   title: string;
@@ -38,6 +43,9 @@ export interface TypingExamConfig {
   scope: ExamScope;
   category: ExamCategory;
   language: ExamLanguage;
+  scoringRule?: ScoringRule;
+  targetKeystrokes?: number;
+  targetWords?: number;
   fontNote: string;
   durationMinutes: number;
   targetWpm: number;
@@ -69,47 +77,8 @@ export const TYPING_CATEGORIES: { name: ExamCategory; scope: ExamScope; desc: st
   { name: 'Free Practice', scope: 'Practice', desc: 'Flexible 1–15 Min warmup drills (EN & HI)', icon: '⚡' },
 ];
 
-const ENGLISH_PASSAGES: TypingPassage[] = [
-  {
-    id: 'eng-governance',
-    title: 'Passage 1: Digital Public Infrastructure & Governance',
-    difficulty: 'Exam Standard',
-    text: 'Digital public infrastructure has transformed the delivery of citizen services across rural and urban districts in recent years. Through interoperable payment networks, paperless identity verification, and transparent online portals, applicants can submit forms, track grievances, and download official records without visiting multiple offices. Administrative departments increasingly rely on real-time dashboards to monitor service timelines, eliminate duplicate entries, and verify beneficiary eligibility accurately. For clerical and data entry personnel, maintaining high keyboard accuracy while handling structured records, numeric codes, and formal correspondence remains an essential operational skill. Consistent daily practice with realistic government notices ensures candidates build steady rhythm, low error rates, and calm concentration during timed computer-based skill evaluations.',
-  },
-  {
-    id: 'eng-economy',
-    title: 'Passage 2: Infrastructure Logistics & Renewable Transition',
-    difficulty: 'Exam Standard',
-    text: 'Modern freight corridors and regional rail networks play a decisive role in lowering transportation costs for agricultural producers and small manufacturing clusters. When multimodal terminals connect highway routes directly with electrified rail lines, transit delays decline and supply chains become far more predictable throughout the year. Parallel investments in solar parks, grid-scale battery storage, and decentralized rooftop systems help industrial zones stabilize peak power demand while reducing fuel imports. Skilled office assistants supporting these public projects must draft clear minutes, tabulate procurement figures, and check correspondence carefully under tight deadlines. Practicing long paragraphs containing mixed punctuation, capitalized abbreviations, and balanced sentence lengths prepares candidates effectively for official skill assessments.',
-  },
-  {
-    id: 'eng-court',
-    title: 'Passage 3: Judicial Administration & Record Management',
-    difficulty: 'High Difficulty',
-    text: 'Efficient case management inside district and appellate courts depends heavily on accurate transcription, timely indexing of pleadings, and error-free preparation of daily cause lists. Registry staff are expected to verify party names, statutory section references, hearing dates, and order sheets before uploading certified copies to public portals. Even a minor typographical mistake in a numeric docket code or proper noun can delay routine compliance and create avoidable confusion for litigants. Candidates aspiring for Junior Court Assistant, Clerk, or Secretariat positions should focus equally on speed and precision, resisting the habit of rushing through unfamiliar technical terms. Controlled posture, steady eye tracking one word ahead, and minimal reliance on the backspace key produce reliable results.',
-  },
-];
-
-const HINDI_PASSAGES: TypingPassage[] = [
-  {
-    id: 'hin-prashasan',
-    title: 'गद्यांश 1: डिजिटल प्रशासन एवं नागरिक सेवाएँ',
-    difficulty: 'Exam Standard',
-    text: 'आधुनिक प्रशासनिक व्यवस्था में डिजिटल तकनीक के उपयोग से सरकारी सेवाओं की गति और पारदर्शिता में उल्लेखनीय सुधार हुआ है। ऑनलाइन पोर्टल के माध्यम से नागरिक घर बैठे प्रमाण पत्र, आवेदन स्थिति और आवश्यक सूचनाएँ सरलता से प्राप्त कर सकते हैं। कार्यालयों में कार्यरत लिपिकों और कनिष्ठ सहायकों के लिए यह आवश्यक हो गया है कि वे हिंदी तथा अंग्रेजी दोनों भाषाओं में शुद्ध और तीव्र टंकण कौशल विकसित करें। नियमित अभ्यास से न केवल शब्द प्रति मिनट की गति बढ़ती है बल्कि वर्तनी संबंधी अशुद्धियाँ भी कम होती हैं। परीक्षा के दौरान शांत मन से प्रत्येक शब्द को ध्यानपूर्वक पढ़कर टाइप करने से सफलता की संभावना कई गुना बढ़ जाती है।',
-  },
-  {
-    id: 'hin-parivahan',
-    title: 'गद्यांश 2: सार्वजनिक परिवहन एवं शहरी विकास',
-    difficulty: 'Exam Standard',
-    text: 'तेजी से बढ़ते शहरीकरण के कारण सुरक्षित, समयबद्ध और पर्यावरण अनुकूल सार्वजनिक परिवहन व्यवस्था आज की प्रमुख आवश्यकता बन गई है। मेट्रो रेल, इलेक्ट्रिक बसों और सुव्यवस्थित सड़क नेटवर्क के विस्तार से दैनिक यात्रियों का समय बचता है तथा प्रदूषण स्तर में भी कमी आती है। किसी भी विकास परियोजना के सफल संचालन में कार्यालय अभिलेखों का सटीक संधारण, पत्राचार और समय पर प्रतिवेदन तैयार करना अत्यंत महत्वपूर्ण भूमिका निभाता है। जो अभ्यर्थी सरकारी सेवाओं में टंकण परीक्षा की तैयारी कर रहे हैं, उन्हें विराम चिह्नों, मात्राओं और संयुक्त अक्षरों का विशेष अभ्यास करना चाहिए ताकि निर्धारित समय में न्यूनतम त्रुटियों के साथ लक्ष्य प्राप्त हो सके।',
-  },
-  {
-    id: 'hin-shiksha',
-    title: 'गद्यांश 3: कौशल विकास एवं तकनीकी शिक्षा',
-    difficulty: 'High Difficulty',
-    text: 'युवाओं को आत्मनिर्भर बनाने के लिए व्यावसायिक प्रशिक्षण और कंप्यूटर साक्षरता कार्यक्रमों का विस्तार देश के प्रत्येक जिले में किया जा रहा है। जब विद्यार्थियों को प्रारंभिक स्तर से ही व्यावहारिक कौशल, डेटा प्रबंधन और कार्यालयीन सॉफ्टवेयर का ज्ञान मिलता है, तो रोजगार के अवसर स्वतः बढ़ जाते हैं। प्रतियोगी परीक्षाओं में आयोजित होने वाले कौशल परीक्षण का मुख्य उद्देश्य यह जांचना होता है कि अभ्यर्थी दबाव की स्थिति में कितनी सटीकता के साथ कार्य कर सकता है। प्रतिदिन पंद्रह से बीस मिनट का एकाग्र अभ्यास अंगुलियों की लय को मजबूत करता है और अनावश्यक बैकस्पेस के उपयोग को कम करके शुद्ध गति को स्थिर रखता है।',
-  },
-];
+const ENGLISH_PASSAGES = SSC_GOV_ENGLISH_PASSAGES;
+const HINDI_PASSAGES = CENTRAL_HINDI_PASSAGES;
 
 export const TYPING_EXAMS: TypingExamConfig[] = [
   // ── CENTRAL EXAMS ──
@@ -120,6 +89,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'SSC',
     language: 'English',
+    scoringRule: 'ssc',
+    targetKeystrokes: 1750,
     fontNote: 'Standard QWERTY English',
     durationMinutes: 15,
     targetWpm: 35,
@@ -148,6 +119,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'SSC',
     language: 'Hindi',
+    scoringRule: 'ssc',
+    targetKeystrokes: 1500,
     fontNote: 'Mangal InScript / Remington (Kruti Dev)',
     durationMinutes: 15,
     targetWpm: 30,
@@ -175,6 +148,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'SSC',
     language: 'English',
+    scoringRule: 'ssc',
+    targetKeystrokes: 2000,
     fontNote: 'Standard QWERTY English',
     durationMinutes: 15,
     targetWpm: 27,
@@ -202,6 +177,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'RRB',
     language: 'English',
+    scoringRule: 'rrb',
+    targetWords: 300,
     fontNote: 'Standard QWERTY English',
     durationMinutes: 10,
     targetWpm: 30,
@@ -218,7 +195,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'RRB NTPC Typing Skill Test applies to Junior Clerk cum Typist, Accounts Clerk cum Typist, and Senior Clerk posts. Editing tools are disabled during evaluation, so accuracy on your first keystroke matters.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: RAILWAY_ENGLISH_PASSAGES,
   },
   {
     slug: 'rrb-ntpc-hindi',
@@ -227,6 +204,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'RRB',
     language: 'Hindi',
+    scoringRule: 'rrb',
+    targetWords: 250,
     fontNote: 'Kruti Dev 010 / Mangal InScript',
     durationMinutes: 10,
     targetWpm: 25,
@@ -243,7 +222,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'RRB NTPC Hindi candidates need 25 WPM over 10 minutes. Practice clean matra placement and anusvara without depending on editing keys.',
     ],
-    passages: HINDI_PASSAGES,
+    passages: COURT_RAIL_HINDI_PASSAGES,
   },
   {
     slug: 'dsssb-jsa-ldc-english',
@@ -432,6 +411,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'Central',
     category: 'High Court & SCI',
     language: 'English',
+    scoringRule: 'court',
+    targetWords: 350,
     fontNote: 'Standard QWERTY English',
     durationMinutes: 10,
     targetWpm: 35,
@@ -448,7 +429,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'Supreme Court (SCI JCA) and High Courts enforce the tightest mistake cap in India (~3%). Slow down slightly on proper nouns and hyphens to stay under 3% errors.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: COURT_ENGLISH_PASSAGES,
   },
   {
     slug: 'allahabad-hc-ro-aro-english',
@@ -457,6 +438,8 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     scope: 'State',
     category: 'High Court & SCI',
     language: 'English',
+    scoringRule: 'court',
+    targetWords: 500,
     fontNote: 'Standard QWERTY English',
     durationMinutes: 20,
     targetWpm: 25,
@@ -473,7 +456,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'Allahabad High Court RO/ARO Part-II skill test evaluates typing ~500 words in 20 minutes cleanly. Practicing legal and administrative passages builds consistency over 20 minutes.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: COURT_ENGLISH_PASSAGES,
   },
 
   // ── STATE EXAMS ──
@@ -500,7 +483,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'UPSSSC Junior Assistant candidates must qualify in BOTH English (30 WPM) and Hindi (25 WPM) in 5-minute slots. Warm up before starting to keep early seconds error-free.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: STATE_ENGLISH_PASSAGES,
   },
   {
     slug: 'upsssc-junior-assistant-hindi',
@@ -768,7 +751,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'Odisha state recruitment exams involving typing or computer skill proficiency reward candidates combining 35+ WPM with clean spelling.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: STATE_ENGLISH_PASSAGES,
   },
   {
     slug: 'state-clerk-english',
@@ -792,7 +775,7 @@ export const TYPING_EXAMS: TypingExamConfig[] = [
     guideParagraphs: [
       'Designed for state PSC clerical skill tests across Haryana, Uttarakhand, West Bengal, Chhattisgarh, Himachal Pradesh, and Assam.',
     ],
-    passages: ENGLISH_PASSAGES,
+    passages: STATE_ENGLISH_PASSAGES,
   },
 
   // ── FREE CUSTOM PRACTICE ──
