@@ -12,6 +12,7 @@ export async function POST(req: Request) {
   for (const k of SITE_SETTING_KEYS) raw[k] = field(fd, k);
   // checkboxes are only sent when ticked
   raw.cbt_ads_enabled = fd.get('cbt_ads_enabled') ? '1' : '0';
+  raw.cbt_typing_ads_enabled = fd.get('cbt_typing_ads_enabled') ? '1' : '0';
   try {
     await saveSiteSettings(cleanSiteSettings(raw));
     refreshPublic(['/']);

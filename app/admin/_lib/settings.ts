@@ -11,6 +11,7 @@ import { d1All, d1Batch, getTableColumns, hasColumn, nextId, resolveColumnName, 
 
 export const SITE_SETTING_DEFAULTS = {
   cbt_ads_enabled: '1',
+  cbt_typing_ads_enabled: '0',
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
@@ -35,7 +36,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 
 /** Validate + normalise submitted values (never trusts the browser). */
 export function cleanSiteSettings(input: Partial<Record<SiteSettingKey, string>>): SiteSettings {
-  return { cbt_ads_enabled: input.cbt_ads_enabled === '0' ? '0' : '1' };
+  return {
+    cbt_ads_enabled: input.cbt_ads_enabled === '0' ? '0' : '1',
+    cbt_typing_ads_enabled: input.cbt_typing_ads_enabled === '1' ? '1' : '0',
+  };
 }
 
 /** Upsert only our own `cbt_` keys — every other row of the settings table is left untouched. */

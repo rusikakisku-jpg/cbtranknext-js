@@ -82,7 +82,7 @@ export default function RootLayout({
               id="cbt-ads-early-check"
               dangerouslySetInnerHTML={{
                 __html:
-                  "try{var p=location.pathname;var c=JSON.parse(sessionStorage.getItem('cbt_live_settings_v2')||'null');var adminOff=Boolean(c&&c.data&&c.data.adsOn===false);if(p==='/typing'||p.indexOf('/typing/')===0){var typingPro=false;try{var u=JSON.parse(localStorage.getItem('cbt_typing_session_v1')||'null');typingPro=Boolean(u&&u.plan==='pro');}catch(err){}if(adminOff||typingPro){window.__cbtAdsChecked=true;window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}else if(adminOff){window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}catch(e){}",
+                  "try{var p=location.pathname;var c=JSON.parse(sessionStorage.getItem('cbt_live_settings_v3')||'null');if(p==='/typing'||p.indexOf('/typing/')===0){var typingAdsOn=Boolean(c&&c.data&&c.data.typingAdsOn===true);var typingPro=false;try{var u=JSON.parse(localStorage.getItem('cbt_typing_session_v1')||'null');typingPro=Boolean(u&&u.plan==='pro');}catch(err){}if(!typingAdsOn||typingPro){window.__cbtAdsChecked=true;window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}else if(c&&c.data&&c.data.adsOn===false){window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}catch(e){}",
               }}
             />
             <script

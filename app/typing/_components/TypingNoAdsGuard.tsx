@@ -2,8 +2,8 @@
 
 /**
  * Freemium Ads Guard for /typing:
- * - Free tier (logged out or plan === 'free'): allows clean display ads (respecting admin master switch).
- * - Paid / Pro Pass tier (plan === 'pro'): blocks and removes all Google Auto Ads / iframes cleanly.
+ * - Follows admin toggle `cbt_typing_ads_enabled` (defaults to OFF right now).
+ * - Even when enabled in Admin Settings, Paid / Pro Pass users (plan === 'pro') always have ZERO ads.
  */
 import { useEffect, useState } from 'react';
 import { getCurrentTypingUser, TYPING_AUTH_EVENT } from '../_lib/auth';
@@ -20,24 +20,33 @@ const AUTO_AD_SELECTORS = [
 ].join(',');
 
 export default function TypingNoAdsGuard() {
-  const [isPro, setIsPro] = useState(false);
+  const [blockAds, setBlockAds] = useState(true);
 
   useEffect(() => {
-    const sync = () => {
+    const sync = (e?: Event) => {
       const user = getCurrentTypingUser();
-      setIsPro(user?.plan === 'pro');
+      const isPro = user?.plan === 'pro';
+      const detail = (e as CustomEvent<{ adsOn?: boolean }> | undefined)?.detail;
+      const w = window as unknown as { __cbtAdsOff?: boolean };
+      const settingsOff = detail && typeof detail.adsOn === 'boolean'
+        ? !detail.adsOn
+        : w.__cbtAdsOff !== false;
+      setBlockAds(isPro || settingsOff);
     };
+
     sync();
     window.addEventListener(TYPING_AUTH_EVENT, sync);
     window.addEventListener('storage', sync);
+    window.addEventListener('cbt-live-settings', sync);
     return () => {
       window.removeEventListener(TYPING_AUTH_EVENT, sync);
       window.removeEventListener('storage', sync);
+      window.removeEventListener('cbt-live-settings', sync);
     };
   }, []);
 
   useEffect(() => {
-    if (!isPro) return;
+    if (!blockAds) return;
 
     const w = window as unknown as {
       __cbtAdsChecked?: boolean;
@@ -61,7 +70,7 @@ export default function TypingNoAdsGuard() {
     return () => {
       mo.disconnect();
     };
-  }, [isPro]);
+  }, [blockAds]);
 
   return null;
 }

@@ -12,10 +12,10 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 const API = 'https://api.cbtrank.com/settings';
-const CACHE_KEY = 'cbt_live_settings_v2';
+const CACHE_KEY = 'cbt_live_settings_v3';
 const CACHE_TTL_MS = 30 * 1000;
 
-interface LiveSettings { adsOn: boolean }
+interface LiveSettings { adsOn: boolean; typingAdsOn: boolean }
 
 interface LiveWin {
   __cbtAdsChecked?: boolean;
@@ -24,7 +24,10 @@ interface LiveWin {
 }
 
 function parse(raw: Record<string, unknown>): LiveSettings {
-  return { adsOn: raw.cbt_ads_enabled !== '0' };
+  return {
+    adsOn: raw.cbt_ads_enabled !== '0',
+    typingAdsOn: raw.cbt_typing_ads_enabled === '1',
+  };
 }
 
 function readCache(): { at: number; data: LiveSettings } | null {
@@ -98,7 +101,7 @@ export default function SiteLiveSettings() {
         .then(json => {
           if (cancelled) return;
           if (!json || typeof json !== 'object') {
-            setS(prev => prev ?? { adsOn: true });
+            setS(prev => prev ?? { adsOn: true, typingAdsOn: false });
             return;
           }
           const data = parse(json as Record<string, unknown>);
@@ -106,7 +109,7 @@ export default function SiteLiveSettings() {
           setS(data);
         })
         .catch(() => {
-          if (!cancelled) setS(prev => prev ?? { adsOn: true });
+          if (!cancelled) setS(prev => prev ?? { adsOn: true, typingAdsOn: false });
         });
     }
     return () => { cancelled = true; };
@@ -114,7 +117,7 @@ export default function SiteLiveSettings() {
 
   useEffect(() => {
     if (!s) return;
-    const effectiveAdsOn = isTypingRoute ? (s.adsOn && !typingPro) : s.adsOn;
+    const effectiveAdsOn = isTypingRoute ? (Boolean(s.typingAdsOn) && !typingPro) : s.adsOn;
     return applyAdsSwitch(effectiveAdsOn);
   }, [s, isTypingRoute, typingPro]);
 
