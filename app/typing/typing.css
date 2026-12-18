@@ -1585,25 +1585,29 @@
 }
 
 .cbt-typing-root .tp-pass-wrap .tp-input {
-  padding-right: 64px;
+  padding-right: 46px;
 }
 
 .cbt-typing-root .tp-pass-toggle {
   position: absolute;
-  right: 10px;
-  background: var(--tp-surface-soft);
-  border: 1px solid var(--tp-border);
-  border-radius: 7px;
-  color: var(--tp-muted);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 4px 9px;
+  right: 7px;
+  width: 34px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--tp-subtle);
+  padding: 0;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .cbt-typing-root .tp-pass-toggle:hover {
   color: var(--tp-text);
-  border-color: #cbd5e1;
+  background: var(--tp-surface-soft);
 }
 
 .cbt-typing-root .tp-check-row {

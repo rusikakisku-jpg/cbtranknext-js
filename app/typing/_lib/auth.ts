@@ -153,6 +153,18 @@ export function setTypingUserPlan(plan: TypingPlanTier): TypingUser | null {
   return updated;
 }
 
+export function verifyTypingUserEmail(emailRaw: string): { ok: true } | { ok: false; error: string } {
+  const email = emailRaw.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Please enter a valid registered email address.' };
+  }
+  const accounts = readAccounts();
+  if (!accounts.some(a => a.email === email)) {
+    return { ok: false, error: 'No account found with this email in this browser.' };
+  }
+  return { ok: true };
+}
+
 export function resetTypingUserPassword(params: {
   email: string;
   newPassword: string;

@@ -7,7 +7,40 @@ import {
   loginTypingUser,
   registerTypingUser,
   resetTypingUserPassword,
+  verifyTypingUserEmail,
 } from '../_lib/auth';
+
+function EyeToggleButton({
+  visible,
+  onToggle,
+}: {
+  visible: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="tp-pass-toggle"
+      onClick={onToggle}
+      aria-label={visible ? 'Hide password' : 'Show password'}
+      title={visible ? 'Hide password' : 'Show password'}
+    >
+      {visible ? (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+          <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+          <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+          <path d="m2 2 20 20" />
+        </svg>
+      )}
+    </button>
+  );
+}
 
 export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter();
@@ -15,10 +48,12 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'reset'>('none');
   const [nextPath, setNextPath] = useState('/typing/dashboard');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -31,21 +66,49 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     }
   }, []);
 
+  const exitForgotFlow = () => {
+    setForgotStep('none');
+    setNewPassword('');
+    setConfirmPassword('');
+    setError('');
+    setSuccess('');
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccess('');
 
-    if (forgotMode) {
+    if (forgotStep === 'verify') {
+      const check = verifyTypingUserEmail(email);
+      if (!check.ok) {
+        setError(check.error);
+        return;
+      }
+      setForgotStep('reset');
+      setSuccess('Email verified! Set your new password below.');
+      return;
+    }
+
+    if (forgotStep === 'reset') {
+      if (newPassword.length < 6) {
+        setError('New password must be at least 6 characters.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setError('New Password and Confirm Password do not match.');
+        return;
+      }
       const res = resetTypingUserPassword({ email, newPassword });
       if (!res.ok) {
         setError(res.error);
         return;
       }
-      setSuccess('Password updated! You can now login with your new password.');
       setPassword('');
       setNewPassword('');
-      setForgotMode(false);
+      setConfirmPassword('');
+      setForgotStep('none');
+      setSuccess('Password updated! You can now login with your new password.');
       return;
     }
 
@@ -74,6 +137,8 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     router.push(nextPath);
   };
 
+  const isForgot = forgotStep !== 'none';
+
   return (
     <div className="tp-container tp-auth-wrap">
       <div className="tp-auth-shell">
@@ -84,11 +149,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               role="tab"
               aria-selected={mode === 'login'}
               className={`tp-auth-tab${mode === 'login' ? ' active' : ''}`}
-              onClick={() => {
-                setForgotMode(false);
-                setError('');
-                setSuccess('');
-              }}
+              onClick={exitForgotFlow}
             >
               Login
             </Link>
@@ -97,27 +158,30 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               role="tab"
               aria-selected={mode === 'signup'}
               className={`tp-auth-tab${mode === 'signup' ? ' active' : ''}`}
-              onClick={() => {
-                setForgotMode(false);
-                setError('');
-                setSuccess('');
-              }}
+              onClick={exitForgotFlow}
             >
               Create Account
             </Link>
           </div>
 
           <div style={{ marginBottom: '18px' }}>
-            <h1 style={{ margin: forgotMode ? '0 0 6px' : 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--tp-text)' }}>
-              {forgotMode
+            <h1 style={{ margin: isForgot ? '0 0 6px' : 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--tp-text)' }}>
+              {forgotStep === 'verify'
                 ? 'Reset Your Password'
-                : mode === 'signup'
-                  ? 'Create Free Student Account'
-                  : 'Sign In to Your Account'}
+                : forgotStep === 'reset'
+                  ? 'Set New Password'
+                  : mode === 'signup'
+                    ? 'Create Free Student Account'
+                    : 'Sign In to Your Account'}
             </h1>
-            {forgotMode && (
+            {forgotStep === 'verify' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-                Enter your registered email ID and choose a new password.
+                Enter your registered email ID to verify your account first.
+              </p>
+            )}
+            {forgotStep === 'reset' && (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
+                Verified account: <strong>{email.trim().toLowerCase()}</strong>
               </p>
             )}
           </div>
@@ -126,7 +190,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           {success && <div className="tp-alert-ok">{success}</div>}
 
           <form onSubmit={handleSubmit}>
-            {mode === 'signup' && !forgotMode && (
+            {mode === 'signup' && !isForgot && (
               <div className="tp-field">
                 <label htmlFor="tp-auth-name">Full Name</label>
                 <input
@@ -142,59 +206,95 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               </div>
             )}
 
-            <div className="tp-field">
-              <label htmlFor="tp-auth-email">Email ID</label>
-              <input
-                id="tp-auth-email"
-                type="email"
-                className="tp-input"
-                placeholder="name@example.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
-            </div>
-
-            {forgotMode ? (
+            {forgotStep !== 'reset' && (
               <div className="tp-field">
                 <div className="tp-field-label-row">
-                  <label htmlFor="tp-auth-new-password">New Password</label>
-                  <button
-                    type="button"
-                    className="tp-link-btn"
-                    onClick={() => {
-                      setForgotMode(false);
-                      setError('');
-                      setSuccess('');
-                    }}
-                  >
+                  <label htmlFor="tp-auth-email">Email ID</label>
+                  {forgotStep === 'verify' && (
+                    <button type="button" className="tp-link-btn" onClick={exitForgotFlow}>
+                      ← Back to Login
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="tp-auth-email"
+                  type="email"
+                  className="tp-input"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+            )}
+
+            {forgotStep === 'reset' && (
+              <>
+                <div className="tp-field">
+                  <div className="tp-field-label-row">
+                    <label htmlFor="tp-auth-new-password">New Password</label>
+                    <button
+                      type="button"
+                      className="tp-link-btn"
+                      onClick={() => {
+                        setForgotStep('verify');
+                        setError('');
+                        setSuccess('');
+                      }}
+                    >
+                      Change Email
+                    </button>
+                  </div>
+                  <div className="tp-pass-wrap">
+                    <input
+                      id="tp-auth-new-password"
+                      type={showNewPassword ? 'text' : 'password'}
+                      className="tp-input"
+                      placeholder="Enter new password"
+                      value={newPassword}
+                      onChange={e => setNewPassword(e.target.value)}
+                      minLength={6}
+                      autoComplete="new-password"
+                      required
+                    />
+                    <EyeToggleButton
+                      visible={showNewPassword}
+                      onToggle={() => setShowNewPassword(v => !v)}
+                    />
+                  </div>
+                </div>
+
+                <div className="tp-field">
+                  <label htmlFor="tp-auth-confirm-password">Confirm Password</label>
+                  <div className="tp-pass-wrap">
+                    <input
+                      id="tp-auth-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      className="tp-input"
+                      placeholder="Re-enter new password"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      minLength={6}
+                      autoComplete="new-password"
+                      required
+                    />
+                    <EyeToggleButton
+                      visible={showConfirmPassword}
+                      onToggle={() => setShowConfirmPassword(v => !v)}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ textAlign: 'right', marginBottom: '14px' }}>
+                  <button type="button" className="tp-link-btn" onClick={exitForgotFlow}>
                     ← Back to Login
                   </button>
                 </div>
-                <div className="tp-pass-wrap">
-                  <input
-                    id="tp-auth-new-password"
-                    type={showNewPassword ? 'text' : 'password'}
-                    className="tp-input"
-                    placeholder="Minimum 6 characters"
-                    value={newPassword}
-                    onChange={e => setNewPassword(e.target.value)}
-                    minLength={6}
-                    autoComplete="new-password"
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="tp-pass-toggle"
-                    onClick={() => setShowNewPassword(v => !v)}
-                    aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showNewPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-              </div>
-            ) : (
+              </>
+            )}
+
+            {!isForgot && (
               <div className="tp-field">
                 <div className="tp-field-label-row">
                   <label htmlFor="tp-auth-password">Password</label>
@@ -203,7 +303,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                       type="button"
                       className="tp-link-btn"
                       onClick={() => {
-                        setForgotMode(true);
+                        setForgotStep('verify');
                         setError('');
                         setSuccess('');
                       }}
@@ -217,26 +317,22 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                     id="tp-auth-password"
                     type={showPassword ? 'text' : 'password'}
                     className="tp-input"
-                    placeholder={mode === 'signup' ? 'Create password (min 6 chars)' : 'Enter your password'}
+                    placeholder={mode === 'signup' ? 'Create password' : 'Enter your password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     minLength={6}
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     required
                   />
-                  <button
-                    type="button"
-                    className="tp-pass-toggle"
-                    onClick={() => setShowPassword(v => !v)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
+                  <EyeToggleButton
+                    visible={showPassword}
+                    onToggle={() => setShowPassword(v => !v)}
+                  />
                 </div>
               </div>
             )}
 
-            {!forgotMode && (
+            {!isForgot && (
               <label className="tp-check-row" style={{ marginBottom: '18px' }}>
                 <input
                   type="checkbox"
@@ -254,11 +350,13 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
             )}
 
             <button type="submit" className="tp-auth-submit">
-              {forgotMode
-                ? 'Update Password'
-                : mode === 'signup'
-                  ? 'Create Free Account'
-                  : 'Login to Dashboard'}
+              {forgotStep === 'verify'
+                ? 'Verify Email'
+                : forgotStep === 'reset'
+                  ? 'Update Password'
+                  : mode === 'signup'
+                    ? 'Create Free Account'
+                    : 'Login to Dashboard'}
             </button>
           </form>
         </section>
