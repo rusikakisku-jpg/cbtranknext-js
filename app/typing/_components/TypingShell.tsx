@@ -120,21 +120,20 @@ export default function TypingShell({ children }: { children: React.ReactNode })
                 </button>
 
                 {profileOpen && (
-                  <div className="tp-profile-dropdown" role="menu" aria-label="Account menu">
-                    <div className="tp-profile-dd-head">
-                      <span className="tp-profile-avatar" style={{ width: '40px', height: '40px', fontSize: '1rem' }} aria-hidden="true">
-                        {(user.name || user.email || 'U').trim().charAt(0).toUpperCase()}
-                      </span>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div className="tp-profile-dd-name">{user.name}</div>
-                        <div className="tp-profile-dd-email">{user.email}</div>
-                        <span className={`tp-status-pill ${user.plan === 'pro' ? 'pro' : 'ok'}`} style={{ fontSize: '0.68rem', padding: '2px 8px' }}>
-                          {user.plan === 'pro' ? '★ PRO PASS' : 'FREE PLAN'}
-                        </span>
-                      </div>
-                    </div>
-
+                  <div className="tp-profile-dropdown" role="menu" aria-label="Account menu" style={{ width: '220px' }}>
                     <div className="tp-profile-dd-list">
+                      <Link
+                        href="/typing/profile"
+                        role="menuitem"
+                        className="tp-profile-dd-item"
+                        onClick={() => setProfileOpen(false)}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                          <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        <span>Profile</span>
+                      </Link>
                       <Link
                         href="/typing/dashboard"
                         role="menuitem"

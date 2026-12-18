@@ -23,7 +23,7 @@ export async function GET() {
     const res = await db
       .prepare(
         `SELECT id, exam_slug, exam_title, language, passage_title, net_wpm, gross_wpm, kdph, accuracy, error_percent, full_mistakes, half_mistakes, backspaces, duration_sec, passed, created_at
-         FROM typing_attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 60`
+         FROM typing_attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 200`
       )
       .bind(user.id)
       .all();

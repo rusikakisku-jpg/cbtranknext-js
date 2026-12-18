@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   getCurrentTypingUser,
-  setTypingUserPlan,
+  purchaseTypingPlan,
   TYPING_AUTH_EVENT,
   type TypingUser,
 } from '../_lib/auth';
@@ -12,6 +12,7 @@ import {
 export default function PricingClient() {
   const [user, setUser] = useState<TypingUser | null>(null);
   const [notice, setNotice] = useState<string>('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const sync = () => setUser(getCurrentTypingUser());
@@ -24,19 +25,18 @@ export default function PricingClient() {
     };
   }, []);
 
-  const handleActivatePro = async () => {
-    const updated = await setTypingUserPlan('pro');
-    if (updated) {
-      setUser(updated);
-      setNotice('Pro Pass activated! Passage 3 (High Difficulty) and ad-free practice are now active.');
-    }
-  };
-
-  const handleSwitchFree = async () => {
-    const updated = await setTypingUserPlan('free');
-    if (updated) {
-      setUser(updated);
-      setNotice('Switched to Free Forever plan. Passage 1 & Passage 2 remain unlimited.');
+  const handlePlanOrder = async (planCode: 'free' | 'pro_quarterly' | 'pro_annual') => {
+    if (busy) return;
+    setBusy(true);
+    const res = await purchaseTypingPlan(planCode);
+    setBusy(false);
+    if (res.ok) {
+      setUser(res.user);
+      setNotice(
+        planCode === 'free'
+          ? `Switched to Free Forever (Ref: ${res.transaction.referenceId}).`
+          : `${res.transaction.planName} activated! Receipt #${res.transaction.referenceId} saved in Transaction History.`
+      );
     }
   };
 
@@ -96,7 +96,7 @@ export default function PricingClient() {
 
           <div>
             {user && user.plan === 'pro' ? (
-              <button type="button" className="tp-btn tp-btn-outline" style={{ width: '100%' }} onClick={handleSwitchFree}>
+              <button type="button" className="tp-btn tp-btn-outline" style={{ width: '100%' }} disabled={busy} onClick={() => handlePlanOrder('free')}>
                 Switch to Free Plan
               </button>
             ) : (
@@ -153,7 +153,7 @@ export default function PricingClient() {
                   Pro Active ✓ (Open Dashboard)
                 </Link>
               ) : (
-                <button type="button" className="tp-btn tp-btn-primary" style={{ width: '100%' }} onClick={handleActivatePro}>
+                <button type="button" className="tp-btn tp-btn-primary" style={{ width: '100%' }} disabled={busy} onClick={() => handlePlanOrder('pro_quarterly')}>
                   Activate Pro Pass
                 </button>
               )
@@ -207,7 +207,7 @@ export default function PricingClient() {
                   Practice Pro Passage 3 →
                 </Link>
               ) : (
-                <button type="button" className="tp-btn tp-btn-outline" style={{ width: '100%' }} onClick={handleActivatePro}>
+                <button type="button" className="tp-btn tp-btn-outline" style={{ width: '100%' }} disabled={busy} onClick={() => handlePlanOrder('pro_annual')}>
                   Activate Annual Pro
                 </button>
               )

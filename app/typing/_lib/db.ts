@@ -103,6 +103,20 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
       created_at TEXT NOT NULL
     )`,
     `CREATE INDEX IF NOT EXISTS idx_typing_attempts_user_date ON typing_attempts(user_id, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS typing_transactions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      plan_code TEXT NOT NULL,
+      plan_name TEXT NOT NULL,
+      amount_inr INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'INR',
+      payment_method TEXT NOT NULL DEFAULT 'Preview Checkout',
+      status TEXT NOT NULL DEFAULT 'completed',
+      reference_id TEXT NOT NULL DEFAULT '',
+      valid_until TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_typing_tx_user_date ON typing_transactions(user_id, created_at DESC)`,
   ];
 
   if (typeof db.batch === 'function') {
@@ -245,6 +259,34 @@ export function mapUserRow(row: Record<string, unknown>): TypingUserRow {
     targetExam: String(row.target_exam || ''),
     dailyGoalWpm: Math.max(15, Math.min(100, Number(row.daily_goal_wpm ?? 35) || 35)),
     emailVerified: Number(row.email_verified || 0) === 1,
+    createdAt: String(row.created_at || ''),
+  };
+}
+
+export interface TypingTransactionRow {
+  id: string;
+  planCode: string;
+  planName: string;
+  amountInr: number;
+  currency: string;
+  paymentMethod: string;
+  status: string;
+  referenceId: string;
+  validUntil: string;
+  createdAt: string;
+}
+
+export function mapTransactionRow(row: Record<string, unknown>): TypingTransactionRow {
+  return {
+    id: String(row.id || ''),
+    planCode: String(row.plan_code || ''),
+    planName: String(row.plan_name || ''),
+    amountInr: Number(row.amount_inr || 0),
+    currency: String(row.currency || 'INR'),
+    paymentMethod: String(row.payment_method || 'Preview Checkout'),
+    status: String(row.status || 'completed'),
+    referenceId: String(row.reference_id || ''),
+    validUntil: String(row.valid_until || ''),
     createdAt: String(row.created_at || ''),
   };
 }

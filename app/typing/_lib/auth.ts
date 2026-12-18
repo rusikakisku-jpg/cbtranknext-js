@@ -270,6 +270,58 @@ export async function verifyTypingEmailToken(token: string): Promise<{ ok: true;
   }
 }
 
+export interface TypingTransactionRecord {
+  id: string;
+  planCode: string;
+  planName: string;
+  amountInr: number;
+  currency: string;
+  paymentMethod: string;
+  status: string;
+  referenceId: string;
+  validUntil: string;
+  createdAt: string;
+}
+
+export async function fetchTypingTransactions(): Promise<TypingTransactionRecord[]> {
+  try {
+    const res = await fetch('/api/typing/transactions', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { ok?: boolean; transactions?: TypingTransactionRecord[] };
+    return json.ok && Array.isArray(json.transactions) ? json.transactions : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function purchaseTypingPlan(
+  planCode: 'free' | 'pro_quarterly' | 'pro_annual'
+): Promise<
+  | { ok: true; user: TypingUser; transaction: TypingTransactionRecord }
+  | { ok: false; error: string }
+> {
+  try {
+    const res = await fetch('/api/typing/transactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ planCode }),
+    });
+    const json = (await res.json()) as {
+      ok?: boolean;
+      user?: TypingUser;
+      transaction?: TypingTransactionRecord;
+      error?: string;
+    };
+    if (!res.ok || !json.ok || !json.user || !json.transaction) {
+      return { ok: false, error: json.error || 'Unable to process plan activation.' };
+    }
+    setLocalTypingSession(json.user);
+    return { ok: true, user: json.user, transaction: json.transaction };
+  } catch {
+    return { ok: false, error: 'Network error while updating plan.' };
+  }
+}
+
 export async function resendTypingVerificationEmail(): Promise<{ ok: boolean; emailSent?: boolean; alreadyVerified?: boolean; emailReason?: string; error?: string }> {
   try {
     const res = await fetch('/api/typing/auth/resend-verification', { method: 'POST' });
