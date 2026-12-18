@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import TypingAdSlot from './_components/TypingAdSlot';
+import TypingFaqAccordion from './_components/TypingFaqAccordion';
 import TypingHomeClient from './_components/TypingHomeClient';
 import { TYPING_EXAMS } from './_data/exams';
 
@@ -62,17 +63,16 @@ export default function TypingHomePage() {
       <section className="tp-home-hero">
         <div className="tp-container tp-home-hero-grid">
           <div>
-            <div className="tp-pill">⌨️ All-India Govt Typing Suite • Central &amp; State</div>
             <h1>Master Govt Exam Typing with Real Skill-Test Precision</h1>
             <p className="tp-home-hero-sub">
               Practice SSC, RRB NTPC, DSSSB, KVS, CAPF, Supreme Court, High Courts, UPSSSC, Bihar BSSC, Rajasthan, MP CPCT &amp; Odisha OSSC in English and Hindi.
             </p>
             <div className="tp-btn-row">
-              <Link href="/typing/test/ssc-chsl-english" className="tp-btn tp-btn-primary">
-                Start SSC CHSL English →
+              <Link href="/typing/test/free-practice-english" className="tp-btn tp-btn-primary">
+                Start Typing Practice →
               </Link>
               <Link href="/typing/exams" className="tp-btn tp-btn-outline">
-                Browse All {TYPING_EXAMS.length} Exams
+                Browse All Exams
               </Link>
             </div>
 
@@ -255,14 +255,7 @@ export default function TypingHomePage() {
               <p>Quick answers for SSC, RRB &amp; State typing aspirants</p>
             </div>
           </div>
-          <div className="tp-faq-grid">
-            {FAQS.map((item, idx) => (
-              <div key={idx} className="tp-faq-item">
-                <h3>{item.q}</h3>
-                <p>{item.a}</p>
-              </div>
-            ))}
-          </div>
+          <TypingFaqAccordion items={FAQS} />
         </div>
       </section>
     </>

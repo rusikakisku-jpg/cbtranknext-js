@@ -148,16 +148,14 @@ export default function TypingShell({ children }: { children: React.ReactNode })
               <>
                 <Link
                   href="/typing/dashboard"
-                  className="tp-btn tp-btn-primary"
-                  style={{ padding: '10px 12px', fontSize: '0.88rem' }}
+                  className="tp-drawer-signup"
                   onClick={() => setMenuOpen(false)}
                 >
                   {user.plan === 'pro' ? '★ Dashboard' : 'Dashboard'}
                 </Link>
                 <button
                   type="button"
-                  className="tp-btn tp-btn-outline"
-                  style={{ padding: '10px 12px', fontSize: '0.88rem' }}
+                  className="tp-drawer-login"
                   onClick={handleLogout}
                 >
                   Logout
@@ -167,16 +165,14 @@ export default function TypingShell({ children }: { children: React.ReactNode })
               <>
                 <Link
                   href="/typing/login"
-                  className="tp-btn tp-btn-outline"
-                  style={{ padding: '10px 12px', fontSize: '0.88rem' }}
+                  className="tp-drawer-login"
                   onClick={() => setMenuOpen(false)}
                 >
                   Login
                 </Link>
                 <Link
                   href="/typing/signup"
-                  className="tp-btn tp-btn-primary"
-                  style={{ padding: '10px 12px', fontSize: '0.88rem' }}
+                  className="tp-drawer-signup"
                   onClick={() => setMenuOpen(false)}
                 >
                   Sign Up

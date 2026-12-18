@@ -28,7 +28,7 @@ export default function PricingClient() {
     const updated = setTypingUserPlan('pro');
     if (updated) {
       setUser(updated);
-      setNotice('Pro Pass Preview activated! Passage 3 (High Difficulty) is now unlocked across all 13 exams.');
+      setNotice('Pro Pass activated! Passage 3 (High Difficulty) and ad-free practice are now active.');
     }
   };
 
@@ -36,23 +36,22 @@ export default function PricingClient() {
     const updated = setTypingUserPlan('free');
     if (updated) {
       setUser(updated);
-      setNotice('Switched back to Free Forever plan. Passage 1 & Passage 2 remain unlimited.');
+      setNotice('Switched to Free Forever plan. Passage 1 & Passage 2 remain unlimited.');
     }
   };
 
   return (
-    <div className="tp-container" style={{ paddingTop: '34px', paddingBottom: '52px' }}>
+    <div className="tp-container" style={{ paddingTop: '36px', paddingBottom: '56px' }}>
       <div className="tp-pricing-head">
-        <span className="tp-eyebrow">Freemium Model • Free (Ads) vs Pro (Ad-Free)</span>
-        <h1>Simple, Transparent Student Plans</h1>
+        <h1 style={{ marginTop: 0 }}>Simple, Transparent Student Plans</h1>
         <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '1rem', lineHeight: 1.6 }}>
-          Practice across all <strong>29 Central &amp; State exams</strong> free with light display ads, or upgrade to{' '}
-          <strong>Pro Pass</strong> for a <strong>100% ad-free</strong> interface and High-Difficulty Passage 3 drills.
+          Practice across all <strong>29 Central &amp; State exams</strong> free forever, or upgrade to{' '}
+          <strong>Pro Pass</strong> for High-Difficulty Passage 3 drills and an ad-free workspace.
         </p>
       </div>
 
       {notice && (
-        <div className="tp-alert-ok" style={{ maxWidth: '820px', margin: '0 auto 22px', textAlign: 'center' }}>
+        <div className="tp-alert-ok" style={{ maxWidth: '780px', margin: '0 auto 24px', textAlign: 'center' }}>
           {notice}{' '}
           <Link href="/typing/dashboard" style={{ color: 'inherit', textDecoration: 'underline', marginLeft: '6px' }}>
             Open Dashboard →
@@ -64,21 +63,21 @@ export default function PricingClient() {
         {/* Free Forever Plan */}
         <article className="tp-price-card">
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-teal)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Starter Access
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-teal)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Starter
             </div>
-            <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', fontWeight: 800 }}>Free Forever</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: '1.38rem', fontWeight: 800 }}>Free Forever</h2>
             <div className="tp-price-amount">
               ₹0 <span>/ forever</span>
             </div>
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-              Complete daily English &amp; Hindi typing practice with official SSC/RRB scoring rules.
+              Complete daily English &amp; Hindi typing practice with official exam rules.
             </p>
             <div className="tp-price-divider" />
             <ul className="tp-price-list">
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>All 29 Central &amp; State Govt Exam Presets</span>
+                <span>All 29 Central &amp; State Exam Presets</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
@@ -86,15 +85,11 @@ export default function PricingClient() {
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Kruti Dev 010 &amp; Mangal Inscript Hindi typing modes</span>
+                <span>Kruti Dev 010 &amp; Mangal InScript Hindi layouts</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Live Net WPM, Gross WPM, KDPH &amp; Word Diff review</span>
-              </li>
-              <li className="tp-price-item">
-                <span className="tp-price-check">✓</span>
-                <span>Supported by light non-intrusive display ads</span>
+                <span>Live Net WPM, Gross WPM, KDPH &amp; Word Diff</span>
               </li>
             </ul>
           </div>
@@ -116,15 +111,15 @@ export default function PricingClient() {
         <article className="tp-price-card featured">
           <span className="tp-price-badge">MOST POPULAR</span>
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-primary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Skill Test Ready
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-primary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Skill Test Pro
             </div>
-            <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', fontWeight: 800 }}>Pro Pass Quarterly</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: '1.38rem', fontWeight: 800 }}>Pro Pass Quarterly</h2>
             <div className="tp-price-amount">
               ₹249 <span>/ 3 months</span>
             </div>
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-              Built for Tier-II &amp; Skill Test candidates preparing with toughest high-difficulty sets.
+              Designed for SSC Tier-II, RRB, CAPF &amp; Court candidates needing tough passages.
             </p>
             <div className="tp-price-divider" />
             <ul className="tp-price-list">
@@ -134,23 +129,19 @@ export default function PricingClient() {
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Unlocks Passage 3 (High Difficulty) on all 29 exams</span>
+                <span>Unlocks Passage 3 (High Difficulty) across all 29 exams</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>100% Ad-Free Experience (zero display or auto ads)</span>
+                <span>100% Ad-Free workspace across every page</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Complex punctuation, numeric &amp; legal stamina drills</span>
+                <span>Complex punctuation, numeric &amp; legal drills</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Dashboard speed trend &amp; multi-exam attempt history</span>
-              </li>
-              <li className="tp-price-item">
-                <span className="tp-price-check">✓</span>
-                <span>Priority additions for State Court &amp; SSC Mains sets</span>
+                <span>Dashboard speed trend &amp; attempt history</span>
               </li>
             </ul>
           </div>
@@ -159,16 +150,16 @@ export default function PricingClient() {
             {user ? (
               user.plan === 'pro' ? (
                 <Link href="/typing/dashboard" className="tp-btn tp-btn-primary" style={{ width: '100%' }}>
-                  Pro Preview Active ✓ (Dashboard)
+                  Pro Active ✓ (Open Dashboard)
                 </Link>
               ) : (
                 <button type="button" className="tp-btn tp-btn-primary" style={{ width: '100%' }} onClick={handleActivatePro}>
-                  Activate Pro Preview (Free Trial)
+                  Activate Pro Pass
                 </button>
               )
             ) : (
               <Link href="/typing/signup" className="tp-btn tp-btn-primary" style={{ width: '100%' }}>
-                Create Free Account
+                Get Started with Pro
               </Link>
             )}
           </div>
@@ -177,15 +168,16 @@ export default function PricingClient() {
         {/* Pro Annual Plan */}
         <article className="tp-price-card">
           <div>
-            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-warning)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Best Yearly Value
+            <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--tp-warning)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Best Value
             </div>
-            <h2 style={{ margin: '4px 0 0', fontSize: '1.35rem', fontWeight: 800 }}>Pro Pass Annual</h2>
+            <h2 style={{ margin: '4px 0 0', fontSize: '1.38rem', fontWeight: 800 }}>Pro Pass Annual</h2>
             <div className="tp-price-amount">
               ₹499 <span>/ 12 months</span>
             </div>
-            <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-              Full-year access for aspirants targeting SSC, Railway, and State Court cycles together.
+            <span className="tp-price-subtag">Save ₹497 Yearly</span>
+            <p style={{ margin: '10px 0 0', fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
+              Year-round coverage for aspirants targeting SSC, Railway, and State Court exams.
             </p>
             <div className="tp-price-divider" />
             <ul className="tp-price-list">
@@ -199,15 +191,11 @@ export default function PricingClient() {
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Best monthly cost (under ₹42 / month)</span>
+                <span>100% Ad-Free typing practice &amp; analytics</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Complete exam-wise WPM &amp; accuracy tracking</span>
-              </li>
-              <li className="tp-price-item">
-                <span className="tp-price-check">✓</span>
-                <span>Early access to upcoming custom mock test packs</span>
+                <span>Lowest cost per month (under ₹42 / month)</span>
               </li>
             </ul>
           </div>
@@ -220,43 +208,26 @@ export default function PricingClient() {
                 </Link>
               ) : (
                 <button type="button" className="tp-btn tp-btn-outline" style={{ width: '100%' }} onClick={handleActivatePro}>
-                  Try Annual Pro Preview
+                  Activate Annual Pro
                 </button>
               )
             ) : (
               <Link href="/typing/signup" className="tp-btn tp-btn-outline" style={{ width: '100%' }}>
-                Sign Up &amp; Test Free
+                Choose Annual Plan
               </Link>
             )}
           </div>
         </article>
       </div>
 
-      {/* Transparent Preview Status Bar */}
-      <div className="tp-pricing-note">
-        <div style={{ fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
-          <strong style={{ color: 'var(--tp-text)' }}>Preview Mode Active:</strong> Live UPI / payment gateway checkout is not enabled yet.
-          Create a free account to test Pro Pass Passage 3 features directly inside your browser.
-        </div>
-        {user ? (
-          <Link href="/typing/dashboard" className="tp-btn tp-btn-outline">
-            Manage Plan in Dashboard
-          </Link>
-        ) : (
-          <Link href="/typing/login" className="tp-btn tp-btn-outline">
-            Login to Manage Plan
-          </Link>
-        )}
-      </div>
-
       {/* Feature Comparison Table */}
-      <section className="tp-card" style={{ marginBottom: '26px' }}>
+      <section className="tp-card" style={{ marginBottom: '28px' }}>
         <div style={{ marginBottom: '14px' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: '1.25rem', fontWeight: 800 }}>
-            Free vs Pro Pass Feature Breakdown
+            Compare Plan Features
           </h2>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-            Compare what is unlocked immediately for free and what unlocks with Pro Pass
+            Clear breakdown of Free Forever vs Pro Pass features
           </p>
         </div>
         <div style={{ overflowX: 'auto' }}>
@@ -285,7 +256,7 @@ export default function PricingClient() {
                 <td><span className="tp-status-pill pro">★ Unlocked</span></td>
               </tr>
               <tr>
-                <td>Hindi Typing (Kruti Dev 010 &amp; Mangal Inscript)</td>
+                <td>Hindi Typing (Kruti Dev 010 &amp; Mangal InScript)</td>
                 <td><span className="tp-status-pill ok">✓ Included</span></td>
                 <td><span className="tp-status-pill ok">✓ Included</span></td>
               </tr>
@@ -295,8 +266,8 @@ export default function PricingClient() {
                 <td><span className="tp-status-pill pro">★ Full View</span></td>
               </tr>
               <tr>
-                <td>Ad-Free Distraction-Free Experience</td>
-                <td><span className="tp-status-pill muted">Light Display Ads</span></td>
+                <td>Ad-Free Distraction-Free Practice</td>
+                <td><span className="tp-status-pill muted">Standard Tier</span></td>
                 <td><span className="tp-status-pill pro">★ 100% Ad-Free</span></td>
               </tr>
             </tbody>
@@ -309,19 +280,19 @@ export default function PricingClient() {
         <div className="tp-step-card">
           <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>Are Passage 1 &amp; 2 always free?</h3>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-            Yes. Every student can practice Passage 1 and Passage 2 across all 13 English &amp; Hindi exam presets without paying anything.
+            Yes. Every aspirant can practice Passage 1 and Passage 2 across all 29 English &amp; Hindi exam presets free forever.
           </p>
         </div>
         <div className="tp-step-card">
           <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>Are Hindi keyboards free too?</h3>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-            Yes. Built-in Mangal Inscript, Remington (Kruti Dev 010), and Windows IME modes work on both Free and Pro plans.
+            Yes. Built-in Mangal InScript, Remington (Kruti Dev 010), and Windows IME modes work on both Free and Pro plans.
           </p>
         </div>
         <div className="tp-step-card">
-          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>How to unlock Passage 3 now?</h3>
+          <h3 style={{ margin: '0 0 6px', fontSize: '1rem', fontWeight: 800 }}>What does Pro Pass unlock?</h3>
           <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-            Sign up for a free account and toggle <strong>Activate Pro Preview</strong> on this page or inside your Dashboard.
+            Pro Pass unlocks all High-Difficulty Passage 3 sets, full speed analytics in Dashboard, and a 100% ad-free workspace.
           </p>
         </div>
       </section>

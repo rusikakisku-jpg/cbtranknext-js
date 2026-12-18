@@ -220,8 +220,40 @@
 
 .cbt-typing-root .tp-mobile-drawer-auth a,
 .cbt-typing-root .tp-mobile-drawer-auth button {
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  text-align: center;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cbt-typing-root .tp-mobile-drawer a.tp-drawer-login,
+.cbt-typing-root .tp-mobile-drawer button.tp-drawer-login {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.cbt-typing-root .tp-mobile-drawer a.tp-drawer-login:hover,
+.cbt-typing-root .tp-mobile-drawer button.tp-drawer-login:hover {
+  background: #dbeafe;
+}
+
+.cbt-typing-root .tp-mobile-drawer a.tp-drawer-signup {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border: 1px solid #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+}
+
+.cbt-typing-root .tp-mobile-drawer a.tp-drawer-signup:hover {
+  background: #1d4ed8;
+  color: #ffffff;
 }
 
 @media (max-width: 1040px) {
@@ -2267,6 +2299,87 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+/* ── Proper Interactive FAQ Accordion UI ── */
+.cbt-typing-root .tp-faq-accordion {
+  display: grid;
+  gap: 12px;
+  max-width: 920px;
+}
+
+.cbt-typing-root .tp-faq-acc-item {
+  background: #ffffff;
+  border: 1px solid var(--tp-border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cbt-typing-root .tp-faq-acc-item.open {
+  border-color: #93c5fd;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.08);
+}
+
+.cbt-typing-root .tp-faq-acc-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 17px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tp-text);
+  cursor: pointer;
+}
+
+.cbt-typing-root .tp-faq-acc-btn:hover {
+  background: #f8fafc;
+}
+
+.cbt-typing-root .tp-faq-acc-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cbt-typing-root .tp-faq-acc-item.open .tp-faq-acc-icon {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.cbt-typing-root .tp-faq-acc-body {
+  padding: 0 20px 18px;
+  font-size: 0.93rem;
+  line-height: 1.65;
+  color: var(--tp-muted);
+  border-top: 1px solid #f1f5f9;
+  padding-top: 13px;
+}
+
+/* ── Polished Pricing Card Upgrade ── */
+.cbt-typing-root .tp-price-subtag {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
 }
 
 @media (max-width: 960px) {

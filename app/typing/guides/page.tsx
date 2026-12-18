@@ -31,10 +31,7 @@ export default function TypingGuidesPage() {
     <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '48px' }}>
       {/* Executive Header */}
       <section className="tp-guides-hero">
-        <span className="tp-pill" style={{ marginBottom: 0 }}>
-          📚 Official Exam Pattern Reference • Central &amp; State
-        </span>
-        <h1>All-India Government Typing Rules, Formulas &amp; Hindi Guides</h1>
+        <h1 style={{ marginTop: 0 }}>All-India Government Typing Rules, Formulas &amp; Hindi Guides</h1>
         <p>
           Verified speed benchmarks, 5-keystroke calculation rules, mistake tolerance limits, backspace restrictions, and Hindi keyboard layouts across Central and State recruitment boards.
         </p>

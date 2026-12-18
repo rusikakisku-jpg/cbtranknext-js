@@ -1,13 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { TYPING_CATEGORIES, TYPING_EXAMS, type ExamCategory, type ExamLanguage } from '../_data/exams';
 
 export default function TypingHomeClient({ showCategoryCards = true }: { showCategoryCards?: boolean }) {
   const [selectedCategory, setSelectedCategory] = useState<'All' | ExamCategory>('All');
   const [selectedLang, setSelectedLang] = useState<'All' | ExamLanguage>('All');
   const [query, setQuery] = useState('');
+  const testsSectionRef = useRef<HTMLElement>(null);
+
+  const scrollToTests = () => {
+    const el = testsSectionRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 82;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -53,7 +61,10 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
                   key={cat.name}
                   type="button"
                   className={`tp-cat-card${selectedCategory === cat.name ? ' active' : ''}`}
-                  onClick={() => setSelectedCategory(prev => (prev === cat.name ? 'All' : cat.name))}
+                  onClick={() => {
+                    setSelectedCategory(prev => (prev === cat.name ? 'All' : cat.name));
+                    setTimeout(scrollToTests, 40);
+                  }}
                 >
                   <div className="tp-cat-top">
                     <span className="tp-cat-icon" aria-hidden="true">{cat.icon}</span>
@@ -68,7 +79,7 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
         </section>
       )}
 
-      <section className="tp-section" id="typing-exams-list">
+      <section className="tp-section" id="typing-exams-list" ref={testsSectionRef}>
         <div className="tp-container">
           <div className="tp-section-head">
             <div>

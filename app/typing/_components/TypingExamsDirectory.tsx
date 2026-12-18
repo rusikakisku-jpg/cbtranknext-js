@@ -7,7 +7,6 @@ import {
   TYPING_EXAMS,
   type ExamCategory,
   type ExamLanguage,
-  type ExamScope,
 } from '../_data/exams';
 
 type SortOrder = 'relevance' | 'wpm-desc' | 'wpm-asc' | 'duration-asc' | 'alpha';
@@ -22,7 +21,6 @@ const SORT_LABELS: Record<SortOrder, string> = {
 
 export default function TypingExamsDirectory() {
   const [query, setQuery] = useState('');
-  const [selectedScope, setSelectedScope] = useState<'All' | ExamScope>('All');
   const [selectedCategory, setSelectedCategory] = useState<'All' | ExamCategory>('All');
   const [selectedLang, setSelectedLang] = useState<'All' | ExamLanguage>('All');
   const [sortOrder, setSortOrder] = useState<SortOrder>('relevance');
@@ -59,11 +57,10 @@ export default function TypingExamsDirectory() {
   const filteredExams = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = TYPING_EXAMS.filter(exam => {
-      if (selectedScope !== 'All' && exam.scope !== selectedScope) return false;
       if (selectedCategory !== 'All' && exam.category !== selectedCategory) return false;
       if (selectedLang !== 'All' && exam.language !== selectedLang) return false;
       if (q) {
-        const hay = `${exam.title} ${exam.shortTitle} ${exam.scope} ${exam.category} ${exam.language} ${exam.fontNote} ${exam.summary}`.toLowerCase();
+        const hay = `${exam.title} ${exam.shortTitle} ${exam.category} ${exam.language} ${exam.fontNote} ${exam.summary}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -74,10 +71,9 @@ export default function TypingExamsDirectory() {
     if (sortOrder === 'duration-asc') return [...list].sort((a, b) => a.durationMinutes - b.durationMinutes);
     if (sortOrder === 'alpha') return [...list].sort((a, b) => a.title.localeCompare(b.title));
     return list;
-  }, [query, selectedScope, selectedCategory, selectedLang, sortOrder]);
+  }, [query, selectedCategory, selectedLang, sortOrder]);
 
   const hasActiveFilter =
-    selectedScope !== 'All' ||
     selectedCategory !== 'All' ||
     selectedLang !== 'All' ||
     query.trim() !== '' ||
@@ -85,7 +81,6 @@ export default function TypingExamsDirectory() {
 
   const clearAll = () => {
     setQuery('');
-    setSelectedScope('All');
     setSelectedCategory('All');
     setSelectedLang('All');
     setSortOrder('relevance');
@@ -206,28 +201,17 @@ export default function TypingExamsDirectory() {
         </div>
       </div>
 
-      {/* Scope + Language Quick Chips & Active Filter Summary */}
+      {/* Language Quick Chips & Active Filter Summary */}
       <div className="tp-active-row">
-        <div className="tp-filter-chips" role="group" aria-label="Scope and language filter">
-          {(['All', 'Central', 'State', 'Practice'] as const).map(sc => (
-            <button
-              key={sc}
-              type="button"
-              className={`tp-chip${selectedScope === sc ? ' active' : ''}`}
-              onClick={() => setSelectedScope(sc)}
-            >
-              {sc === 'All' ? 'All India' : sc === 'Central' ? 'Central Govt' : sc === 'State' ? 'State Govt & Courts' : 'Warmup'}
-            </button>
-          ))}
-
-          {(['English', 'Hindi'] as const).map(lang => (
+        <div className="tp-filter-chips" role="group" aria-label="Language filter">
+          {(['All', 'English', 'Hindi'] as const).map(lang => (
             <button
               key={lang}
               type="button"
               className={`tp-chip${selectedLang === lang ? ' active' : ''}`}
-              onClick={() => setSelectedLang(prev => (prev === lang ? 'All' : lang))}
+              onClick={() => setSelectedLang(lang)}
             >
-              {lang}
+              {lang === 'All' ? 'All Languages' : lang}
             </button>
           ))}
 
