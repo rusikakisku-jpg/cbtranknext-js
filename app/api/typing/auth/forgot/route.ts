@@ -72,13 +72,13 @@ export async function POST(req: Request) {
       });
 
       if (!emailResult.sent) {
+        const reasonDetail = emailResult.reason ? ` [${emailResult.reason}]` : '';
         return NextResponse.json(
           {
             ok: false,
             emailSent: false,
             emailReason: emailResult.reason,
-            error:
-              'Could not send password reset email. Ensure Cloudflare Email Service is configured in Cloudflare Pages Secrets.',
+            error: `Could not send password reset email${reasonDetail}. Ensure Cloudflare Email Service secrets are saved in Production and retry deployment.`,
           },
           { status: 503 }
         );

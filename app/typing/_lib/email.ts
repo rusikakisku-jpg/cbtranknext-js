@@ -40,6 +40,48 @@ export function getPublicOrigin(req: Request): string {
   }
 }
 
+async function postCloudflareEmailRest(params: {
+  accountId: string;
+  apiToken: string;
+  from: string | { address: string; name: string };
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<{ ok: boolean; status: number; reason?: string }> {
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(params.accountId)}/email/sending/send`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.apiToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        to: [params.to],
+        from: params.from,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      }),
+    }
+  );
+  const json = (await res.json().catch(() => ({}))) as {
+    success?: boolean;
+    errors?: Array<{ code?: number; message?: string }>;
+  };
+  if (res.ok && json.success !== false) {
+    return { ok: true, status: res.status };
+  }
+  const firstErr = json.errors?.[0];
+  const detail = firstErr ? `${firstErr.code ?? ''} ${firstErr.message ?? ''}`.trim() : '';
+  return {
+    ok: false,
+    status: res.status,
+    reason: detail ? `cloudflare_http_${res.status}: ${detail}` : `cloudflare_http_${res.status}`,
+  };
+}
+
 async function dispatchCloudflareEmail(params: {
   to: string;
   subject: string;
@@ -68,12 +110,16 @@ async function dispatchCloudflareEmail(params: {
         text,
       });
       return { sent: true, provider: 'cloudflare-binding' };
-    } catch {
-      return { sent: false, provider: 'cloudflare-binding', reason: 'binding_send_failed' };
+    } catch (err) {
+      return {
+        sent: false,
+        provider: 'cloudflare-binding',
+        reason: err instanceof Error ? `binding_failed: ${err.message}` : 'binding_send_failed',
+      };
     }
   }
 
-  // 2. Native Cloudflare Email Service REST API (works directly inside Cloudflare Pages, zero 3rd party)
+  // 2. Native Cloudflare Email Service REST API (uses EmailAddressObject { address, name })
   const accountId =
     pickTypingEnv('CLOUDFLARE_ACCOUNT_ID') ||
     pickTypingEnv('CF_ACCOUNT_ID');
@@ -82,39 +128,55 @@ async function dispatchCloudflareEmail(params: {
     pickTypingEnv('CF_EMAIL_API_TOKEN') ||
     pickTypingEnv('CLOUDFLARE_API_TOKEN');
 
-  if (accountId && apiToken) {
-    try {
-      const res = await fetch(
-        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            to,
-            from: { email: sender.email, name: sender.name },
-            subject,
-            html,
-            text,
-          }),
-        }
-      );
-      if (res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { success?: boolean };
-        if (json.success !== false) {
-          return { sent: true, provider: 'cloudflare-rest' };
-        }
-        return { sent: false, provider: 'cloudflare-rest', reason: 'cloudflare_api_rejected' };
-      }
-      return { sent: false, provider: 'cloudflare-rest', reason: `cloudflare_http_${res.status}` };
-    } catch {
-      return { sent: false, provider: 'cloudflare-rest', reason: 'network_error' };
-    }
+  if (!accountId && !apiToken) {
+    return { sent: false, reason: 'missing_CLOUDFLARE_ACCOUNT_ID_and_CLOUDFLARE_EMAIL_API_TOKEN' };
+  }
+  if (!accountId) {
+    return { sent: false, reason: 'missing_CLOUDFLARE_ACCOUNT_ID' };
+  }
+  if (!apiToken) {
+    return { sent: false, reason: 'missing_CLOUDFLARE_EMAIL_API_TOKEN' };
   }
 
-  return { sent: false, reason: 'cloudflare_email_not_configured' };
+  try {
+    const firstTry = await postCloudflareEmailRest({
+      accountId,
+      apiToken,
+      from: { address: sender.email, name: sender.name },
+      to,
+      subject,
+      html,
+      text,
+    });
+    if (firstTry.ok) {
+      return { sent: true, provider: 'cloudflare-rest' };
+    }
+
+    // Fallback to plain email string if schema rejects object sender name
+    if (firstTry.status === 400) {
+      const fallbackTry = await postCloudflareEmailRest({
+        accountId,
+        apiToken,
+        from: sender.email,
+        to,
+        subject,
+        html,
+        text,
+      });
+      if (fallbackTry.ok) {
+        return { sent: true, provider: 'cloudflare-rest' };
+      }
+      return { sent: false, provider: 'cloudflare-rest', reason: fallbackTry.reason || firstTry.reason };
+    }
+
+    return { sent: false, provider: 'cloudflare-rest', reason: firstTry.reason };
+  } catch (err) {
+    return {
+      sent: false,
+      provider: 'cloudflare-rest',
+      reason: err instanceof Error ? `network_error: ${err.message}` : 'network_error',
+    };
+  }
 }
 
 function buildBrandedEmailHtml(params: {

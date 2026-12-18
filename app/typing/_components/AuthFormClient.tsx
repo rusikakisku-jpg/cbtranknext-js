@@ -150,8 +150,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     if (res.emailSent) {
       setSuccess(`Confirmation link resent to ${pendingEmail}. Please check your inbox and spam folder.`);
     } else {
+      const detail = res.emailReason ? ` [${res.emailReason}]` : '';
       setError(
-        'Cloudflare Email Service is not configured yet (add CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN in Cloudflare Pages Secrets).'
+        `Cloudflare Email Service could not send confirmation email${detail}.`
       );
     }
   };
@@ -235,8 +236,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           `Confirmation email sent to ${res.email}. Open your inbox and click the activation link to activate your account.`
         );
       } else {
+        const detail = res.emailReason ? ` [${res.emailReason}]` : '';
         setError(
-          'Account registered as inactive, but confirmation email could not be sent yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_API_TOKEN in Cloudflare Pages Secrets.'
+          `Account registered as inactive, but confirmation email could not be sent${detail}.`
         );
       }
       return;
