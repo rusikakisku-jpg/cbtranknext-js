@@ -64,7 +64,7 @@ export async function POST(req: Request) {
         .bind(resetToken, expiresAt, now.toISOString(), String(row.id || ''))
         .run();
 
-      const resetUrl = `${getPublicOrigin(req)}/typing/login?resetToken=${encodeURIComponent(resetToken)}`;
+      const resetUrl = `${getPublicOrigin(req)}/typing/reset-password?resetToken=${encodeURIComponent(resetToken)}`;
       const emailResult = await sendTypingPasswordResetEmail({
         to: String(row.email || email),
         name: String(row.name || 'Aspirant'),

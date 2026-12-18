@@ -44,7 +44,7 @@ function EyeToggleButton({
   );
 }
 
-export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
+export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -55,7 +55,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'sent' | 'reset'>('none');
+  const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'sent' | 'reset'>(
+    mode === 'reset' ? 'verify' : 'none'
+  );
   const [resetToken, setResetToken] = useState('');
   const [resetSentEmail, setResetSentEmail] = useState('');
   const [checkingResetLink, setCheckingResetLink] = useState(false);
@@ -72,6 +74,10 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     const nextParam = params.get('next');
     if (nextParam && nextParam.startsWith('/typing')) {
       setNextPath(nextParam);
+    }
+
+    if (params.get('reset') === '1') {
+      setSuccess('Password updated! You can now login with your new password.');
     }
 
     const rt = params.get('resetToken');
@@ -92,7 +98,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         setResetToken(rt);
         setEmail(res.email);
         setForgotStep('reset');
-        setSuccess('Email verified! Set your new password below.');
       });
       return () => {
         active = false;
@@ -101,6 +106,10 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   }, []);
 
   const exitForgotFlow = () => {
+    if (mode === 'reset') {
+      router.push('/typing/login');
+      return;
+    }
     setForgotStep('none');
     setResetToken('');
     setResetSentEmail('');
@@ -201,6 +210,10 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       setNewPassword('');
       setConfirmPassword('');
       setResetToken('');
+      if (mode === 'reset') {
+        router.push('/typing/login?reset=1');
+        return;
+      }
       setForgotStep('none');
       setSuccess('Password updated! You can now login with your new password.');
       router.replace('/typing/login');
@@ -292,7 +305,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                 : checkingResetLink
                   ? 'Verifying Reset Link'
                   : forgotStep === 'verify'
-                    ? 'Reset Your Password'
+                    ? 'Forgot Your Password'
                     : forgotStep === 'sent'
                       ? 'Check Your Inbox'
                       : forgotStep === 'reset'
@@ -503,17 +516,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                 <div className="tp-field-label-row">
                   <label htmlFor="tp-auth-password">Password</label>
                   {mode === 'login' && (
-                    <button
-                      type="button"
-                      className="tp-link-btn"
-                      onClick={() => {
-                        setForgotStep('verify');
-                        setError('');
-                        setSuccess('');
-                      }}
-                    >
+                    <Link href="/typing/reset-password" className="tp-link-btn">
                       Forgot Password?
-                    </button>
+                    </Link>
                   )}
                 </div>
                 <div className="tp-pass-wrap">
