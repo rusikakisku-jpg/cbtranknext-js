@@ -126,7 +126,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       return;
     }
     setResetSentEmail(res.email);
-    setSuccess(`Fresh password reset link sent to ${res.email}. Please check your inbox and spam folder.`);
+    setSuccess(`Reset email resent to ${res.email}.`);
   };
 
   const handleResendConfirmation = async () => {
@@ -173,9 +173,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       }
       setResetSentEmail(check.email);
       setForgotStep('sent');
-      setSuccess(
-        `Password reset link sent to ${check.email}. Click the link in your inbox to set a new password.`
-      );
       return;
     }
 
@@ -265,26 +262,28 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     <div className="tp-container tp-auth-wrap">
       <div className="tp-auth-shell">
         <section className="tp-auth-form-panel">
-          <div className="tp-auth-tabs" role="tablist" aria-label="Authentication mode">
-            <Link
-              href="/typing/login"
-              role="tab"
-              aria-selected={mode === 'login'}
-              className={`tp-auth-tab${mode === 'login' ? ' active' : ''}`}
-              onClick={exitForgotFlow}
-            >
-              Login
-            </Link>
-            <Link
-              href="/typing/signup"
-              role="tab"
-              aria-selected={mode === 'signup'}
-              className={`tp-auth-tab${mode === 'signup' ? ' active' : ''}`}
-              onClick={exitForgotFlow}
-            >
-              Create Account
-            </Link>
-          </div>
+          {!isForgot && !isPendingConfirm && (
+            <div className="tp-auth-tabs" role="tablist" aria-label="Authentication mode">
+              <Link
+                href="/typing/login"
+                role="tab"
+                aria-selected={mode === 'login'}
+                className={`tp-auth-tab${mode === 'login' ? ' active' : ''}`}
+                onClick={exitForgotFlow}
+              >
+                Login
+              </Link>
+              <Link
+                href="/typing/signup"
+                role="tab"
+                aria-selected={mode === 'signup'}
+                className={`tp-auth-tab${mode === 'signup' ? ' active' : ''}`}
+                onClick={exitForgotFlow}
+              >
+                Create Account
+              </Link>
+            </div>
+          )}
 
           <div style={{ marginBottom: '20px', textAlign: 'center' }}>
             <h1 style={{ margin: isForgot || isPendingConfirm ? '0 0 6px' : 0, fontSize: '1.52rem', fontWeight: 800, color: 'var(--tp-text)', letterSpacing: '-0.02em' }}>
@@ -319,7 +318,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'sent' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
-                Reset link sent to <strong>{resetSentEmail}</strong>. Open your email and click the verification link to set a new password.
+                We sent a reset link to <strong>{resetSentEmail}</strong>.
               </p>
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'reset' && (
@@ -375,19 +374,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
             </div>
           ) : forgotStep === 'sent' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center' }}>
-              <div
-                style={{
-                  padding: '14px',
-                  borderRadius: '12px',
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  fontSize: '0.85rem',
-                  color: '#475569',
-                  lineHeight: 1.55,
-                }}
-              >
-                For account security, you can set a new password only after clicking the reset link sent to your email (valid for 30 minutes).
-              </div>
               <button
                 type="button"
                 className="tp-auth-submit"
