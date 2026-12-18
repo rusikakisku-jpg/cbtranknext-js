@@ -49,6 +49,16 @@
   .cbt-adslot { display: none !important; }
 }
 
+/* Admin Settings: Ads switched OFF — hide all ad containers & auto-placed ads immediately */
+html[data-cbt-ads="off"] .cbt-adslot,
+html[data-cbt-ads="off"] .google-auto-placed,
+html[data-cbt-ads="off"] .adsbygoogle-noablate,
+html[data-cbt-ads="off"] ins.adsbygoogle,
+html[data-cbt-ads="off"] iframe[id^="aswift_"],
+html[data-cbt-ads="off"] iframe[id^="google_ads_iframe"] {
+  display: none !important;
+}
+
 /* Extra distance from nearby buttons (avoids accidental clicks — AdSense policy) */
 .cbt-adslot.cbt-adslot-spaced {
   margin-top: 28px;

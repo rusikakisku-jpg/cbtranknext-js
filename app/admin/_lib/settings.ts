@@ -7,7 +7,7 @@
  * behaviour, so nothing on the site changes until a setting is saved.
  * The public site reads them client-side via app/components/SiteLiveSettings.tsx.
  */
-import { d1All, d1Batch } from './db';
+import { d1All, d1Batch, getTableColumns, hasColumn, nextId, resolveColumnName, syncSequence } from './db';
 
 export const SITE_SETTING_DEFAULTS = {
   cbt_ads_enabled: '1',
@@ -19,12 +19,16 @@ export const SITE_SETTING_KEYS = Object.keys(SITE_SETTING_DEFAULTS) as SiteSetti
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   const out: SiteSettings = { ...SITE_SETTING_DEFAULTS };
-  const rows = await d1All<{ setting_key: string; setting_value: unknown }>(
-    `SELECT setting_key, setting_value FROM settings WHERE setting_key IN (${SITE_SETTING_KEYS.map(() => '?').join(', ')})`,
+  const cols = await getTableColumns('settings');
+  const keyCol = resolveColumnName(cols, 'setting_key', ['key', 'name']);
+  const valCol = resolveColumnName(cols, 'setting_value', ['value']);
+  const rows = await d1All<Record<string, unknown>>(
+    `SELECT ${keyCol} AS setting_key, ${valCol} AS setting_value FROM settings WHERE ${keyCol} IN (${SITE_SETTING_KEYS.map(() => '?').join(', ')})`,
     SITE_SETTING_KEYS
   );
   for (const r of rows) {
-    if ((SITE_SETTING_KEYS as string[]).includes(r.setting_key)) out[r.setting_key as SiteSettingKey] = String(r.setting_value ?? '');
+    const key = String(r.setting_key ?? '');
+    if ((SITE_SETTING_KEYS as string[]).includes(key)) out[key as SiteSettingKey] = String(r.setting_value ?? '');
   }
   return out;
 }
@@ -36,13 +40,55 @@ export function cleanSiteSettings(input: Partial<Record<SiteSettingKey, string>>
 
 /** Upsert only our own `cbt_` keys — every other row of the settings table is left untouched. */
 export async function saveSiteSettings(values: SiteSettings): Promise<void> {
-  const existing = await d1All<{ setting_key: string }>(
-    `SELECT setting_key FROM settings WHERE setting_key IN (${SITE_SETTING_KEYS.map(() => '?').join(', ')})`,
+  const cols = await getTableColumns('settings');
+  const keyCol = resolveColumnName(cols, 'setting_key', ['key', 'name']);
+  const valCol = resolveColumnName(cols, 'setting_value', ['value']);
+  const existing = await d1All<Record<string, unknown>>(
+    `SELECT ${keyCol} AS setting_key FROM settings WHERE ${keyCol} IN (${SITE_SETTING_KEYS.map(() => '?').join(', ')})`,
     SITE_SETTING_KEYS
   );
-  const have = new Set(existing.map(r => r.setting_key));
-  const writes = SITE_SETTING_KEYS.map(k => (have.has(k)
-    ? { sql: 'UPDATE settings SET setting_value = ? WHERE setting_key = ?', params: [values[k], k] }
-    : { sql: 'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)', params: [k, values[k]] }));
+  const have = new Set(existing.map(r => String(r.setting_key ?? '')));
+  const missing = SITE_SETTING_KEYS.filter(k => !have.has(k));
+  const includeId = cols.length === 0 || hasColumn(cols, 'id');
+  let nextInsertId = missing.length > 0 && includeId ? await nextId('settings') : 0;
+  const now = new Date().toISOString();
+
+  const writes = SITE_SETTING_KEYS.map(k => {
+    if (have.has(k)) {
+      const sets = [`${valCol} = ?`];
+      const params: unknown[] = [values[k]];
+      if (cols.length > 0 && hasColumn(cols, 'updated_at')) {
+        sets.push(`${resolveColumnName(cols, 'updated_at')} = ?`);
+        params.push(now);
+      }
+      params.push(k);
+      return { sql: `UPDATE settings SET ${sets.join(', ')} WHERE ${keyCol} = ?`, params };
+    }
+
+    const names: string[] = [];
+    const params: unknown[] = [];
+    if (includeId) {
+      names.push(resolveColumnName(cols, 'id'));
+      params.push(nextInsertId++);
+    }
+    names.push(keyCol, valCol);
+    params.push(k, values[k]);
+    if (cols.length > 0 && hasColumn(cols, 'created_at')) {
+      names.push(resolveColumnName(cols, 'created_at'));
+      params.push(now);
+    }
+    if (cols.length > 0 && hasColumn(cols, 'updated_at')) {
+      names.push(resolveColumnName(cols, 'updated_at'));
+      params.push(now);
+    }
+    return {
+      sql: `INSERT INTO settings (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`,
+      params,
+    };
+  });
+
   await d1Batch(writes); // one round-trip, atomic
+  if (missing.length > 0 && includeId) {
+    await syncSequence('settings', nextInsertId - 1);
+  }
 }

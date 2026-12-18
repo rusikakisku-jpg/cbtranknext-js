@@ -15,7 +15,7 @@
  *  - Hidden when AdSense returns no ad, and on print / downloaded scorecards.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { ADSENSE_CONFIG, getAdSenseClientId } from '../config/adsense';
 import { ADSENSE_SLOTS_CONFIG, getAdSlotId, type AdPlacement } from '../config/adsense-slots';
@@ -24,6 +24,8 @@ import './AdSlot.css';
 declare global {
   interface Window {
     adsbygoogle?: unknown[];
+    __cbtAdsChecked?: boolean;
+    __cbtAdsOff?: boolean;
   }
 }
 
@@ -39,12 +41,15 @@ function AdUnit({ clientId, slotId, format }: { clientId: string; slotId: string
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let waitFallback: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
     let attempts = 0;
 
     const tryPush = () => {
       const ins = insRef.current;
-      if (!ins || pushedRef.current) return;
-      if ((window as unknown as { __cbtAdsOff?: boolean }).__cbtAdsOff) return; // admin Settings: ads switched OFF
+      if (cancelled || !ins || pushedRef.current) return;
+      if (window.__cbtAdsOff) return; // admin Settings: ads switched OFF
+      if (!window.__cbtAdsChecked) return; // wait for SiteLiveSettings check before requesting ads
       if (ins.getAttribute('data-adsbygoogle-status')) {
         pushedRef.current = true;
         return;
@@ -62,9 +67,25 @@ function AdUnit({ clientId, slotId, format }: { clientId: string; slotId: string
       }
     };
 
-    tryPush();
+    const onSettings = () => tryPush();
+    window.addEventListener('cbt-live-settings', onSettings);
+    if (window.__cbtAdsChecked) {
+      tryPush();
+    } else {
+      // Safety fallback if settings endpoint is unreachable
+      waitFallback = setTimeout(() => {
+        if (!window.__cbtAdsChecked && !window.__cbtAdsOff) {
+          window.__cbtAdsChecked = true;
+          tryPush();
+        }
+      }, 1500);
+    }
+
     return () => {
+      cancelled = true;
+      window.removeEventListener('cbt-live-settings', onSettings);
       if (timer) clearTimeout(timer);
+      if (waitFallback) clearTimeout(waitFallback);
     };
   }, []);
 
@@ -83,10 +104,21 @@ function AdUnit({ clientId, slotId, format }: { clientId: string; slotId: string
 
 export default function AdSlot({ placement, format = 'auto', className = '' }: AdSlotProps) {
   const pathname = usePathname();
+  const [adsDisabled, setAdsDisabled] = useState(false);
   const clientId = getAdSenseClientId();
   const slotId = getAdSlotId(placement);
 
-  if (!ADSENSE_CONFIG.ENABLED || !ADSENSE_SLOTS_CONFIG.MANUAL_ADS_ENABLED || !clientId || !slotId) {
+  useEffect(() => {
+    setAdsDisabled(Boolean(window.__cbtAdsOff));
+    const onSettings = (e: Event) => {
+      const detail = (e as CustomEvent<{ adsOn?: boolean }>).detail;
+      setAdsDisabled(detail ? detail.adsOn === false : Boolean(window.__cbtAdsOff));
+    };
+    window.addEventListener('cbt-live-settings', onSettings);
+    return () => window.removeEventListener('cbt-live-settings', onSettings);
+  }, []);
+
+  if (adsDisabled || !ADSENSE_CONFIG.ENABLED || !ADSENSE_SLOTS_CONFIG.MANUAL_ADS_ENABLED || !clientId || !slotId) {
     return null;
   }
 

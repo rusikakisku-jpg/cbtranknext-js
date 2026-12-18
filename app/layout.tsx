@@ -78,6 +78,13 @@ export default function RootLayout({
           <>
             <meta name="google-adsense-account" content={getAdSenseClientId()} />
             <script
+              id="cbt-ads-early-check"
+              dangerouslySetInnerHTML={{
+                __html:
+                  "try{var c=JSON.parse(sessionStorage.getItem('cbt_live_settings_v2')||'null');if(c&&c.data&&c.data.adsOn===false){window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}catch(e){}",
+              }}
+            />
+            <script
               async
               src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${getAdSenseClientId()}`}
               crossOrigin="anonymous"

@@ -3,7 +3,7 @@
  * Live website settings controlled from the admin Settings page (setup.cbtrank.com/settings):
  *   - Google ads master switch
  *
- * Reads the public https://api.cbtrank.com/settings JSON in the browser (cached 60s per tab),
+ * Reads the public https://api.cbtrank.com/settings JSON in the browser (cached 30s per tab),
  * so it adds NO work to server rendering and works the same on static and dynamic pages.
  * Default = current behaviour (ads ON). If the API cannot be reached nothing changes.
  * Renders nothing visible.
@@ -12,9 +12,15 @@ import { useEffect, useState } from 'react';
 
 const API = 'https://api.cbtrank.com/settings';
 const CACHE_KEY = 'cbt_live_settings_v2';
-const CACHE_TTL_MS = 60 * 1000;
+const CACHE_TTL_MS = 30 * 1000;
 
 interface LiveSettings { adsOn: boolean }
+
+interface LiveWin {
+  __cbtAdsChecked?: boolean;
+  __cbtAdsOff?: boolean;
+  adsbygoogle?: unknown[] & { pauseAdRequests?: number };
+}
 
 function parse(raw: Record<string, unknown>): LiveSettings {
   return { adsOn: raw.cbt_ads_enabled !== '0' };
@@ -27,17 +33,28 @@ function readCache(): { at: number; data: LiveSettings } | null {
   } catch { return null; }
 }
 
-const AD_SELECTOR = 'ins.adsbygoogle, .google-auto-placed, iframe[id^="aswift_"], .cbt-adslot';
+// Remove only non-React Google-injected Auto Ads / iframe nodes; .cbt-adslot unmounts cleanly via React state.
+const AUTO_AD_SELECTOR = [
+  'ins.adsbygoogle:not(.cbt-adslot ins.adsbygoogle)',
+  '.google-auto-placed',
+  '.adsbygoogle-noablate',
+  'iframe[id^="aswift_"]',
+  'iframe[id^="google_ads_iframe"]',
+  'div[id^="google_ads_"]',
+].join(',');
 
 function applyAdsSwitch(adsOn: boolean): (() => void) | undefined {
-  const w = window as unknown as { __cbtAdsOff?: boolean; adsbygoogle?: unknown[] & { pauseAdRequests?: number } };
+  const w = window as unknown as LiveWin;
+  w.__cbtAdsChecked = true;
   w.__cbtAdsOff = !adsOn;
-  if (adsOn) return undefined;
+  document.documentElement.dataset.cbtAds = adsOn ? 'on' : 'off';
   try {
     w.adsbygoogle = w.adsbygoogle || ([] as unknown[]);
-    (w.adsbygoogle as { pauseAdRequests?: number }).pauseAdRequests = 1;
+    (w.adsbygoogle as { pauseAdRequests?: number }).pauseAdRequests = adsOn ? 0 : 1;
   } catch { /* ignore */ }
-  const sweep = () => document.querySelectorAll(AD_SELECTOR).forEach(el => el.remove());
+  window.dispatchEvent(new CustomEvent('cbt-live-settings', { detail: { adsOn } }));
+  if (adsOn) return undefined;
+  const sweep = () => document.querySelectorAll(AUTO_AD_SELECTOR).forEach(el => el.remove());
   sweep();
   const mo = new MutationObserver(sweep);
   mo.observe(document.documentElement, { childList: true, subtree: true });
@@ -52,15 +69,21 @@ export default function SiteLiveSettings() {
     const cached = readCache();
     if (cached) setS(cached.data);
     if (!cached || Date.now() - cached.at > CACHE_TTL_MS) {
-      fetch(API, { headers: { Accept: 'application/json' } })
+      fetch(API, { headers: { Accept: 'application/json' }, cache: 'no-store' })
         .then(r => (r.ok ? r.json() : null))
         .then(json => {
-          if (cancelled || !json || typeof json !== 'object') return;
+          if (cancelled) return;
+          if (!json || typeof json !== 'object') {
+            setS(prev => prev ?? { adsOn: true });
+            return;
+          }
           const data = parse(json as Record<string, unknown>);
           try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* ignore */ }
           setS(data);
         })
-        .catch(() => { /* API unreachable → keep current behaviour */ });
+        .catch(() => {
+          if (!cancelled) setS(prev => prev ?? { adsOn: true });
+        });
     }
     return () => { cancelled = true; };
   }, []);

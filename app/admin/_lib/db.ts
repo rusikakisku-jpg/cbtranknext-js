@@ -47,7 +47,9 @@ export async function d1Batch(list: { sql: string; params?: unknown[] }[]): Prom
 const COLS_TTL_MS = 10 * 60 * 1000;
 const colsCache = new Map<string, { cols: string[]; at: number }>();
 
-export async function getTableColumns(table: 'exams' | 'blogs'): Promise<string[]> {
+export type AdminTableName = 'exams' | 'blogs' | 'settings';
+
+export async function getTableColumns(table: AdminTableName): Promise<string[]> {
   const hit = colsCache.get(table);
   if (hit && Date.now() - hit.at < COLS_TTL_MS) return hit.cols;
   try {
@@ -78,7 +80,7 @@ export function slugify(text: string): string {
 }
 
 /** Keep the AUTOINCREMENT sequence in sync after an explicit-id insert (same as the workers). */
-export async function syncSequence(table: 'exams' | 'blogs', id: number): Promise<void> {
+export async function syncSequence(table: AdminTableName, id: number): Promise<void> {
   try {
     await d1Run(
       `INSERT OR REPLACE INTO sqlite_sequence (name, seq) VALUES ('${table}', MAX(COALESCE((SELECT seq FROM sqlite_sequence WHERE name = '${table}'), 0), ?))`,
@@ -89,7 +91,7 @@ export async function syncSequence(table: 'exams' | 'blogs', id: number): Promis
   }
 }
 
-export async function nextId(table: 'exams' | 'blogs'): Promise<number> {
+export async function nextId(table: AdminTableName): Promise<number> {
   try {
     const r = await d1All<{ max_id: number | string | null }>(`SELECT COALESCE(MAX(id), 0) AS max_id FROM ${table}`);
     const n = parseInt(String(r[0]?.max_id ?? 0), 10) + 1;
