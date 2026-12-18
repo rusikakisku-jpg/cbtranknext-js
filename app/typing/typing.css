@@ -1398,9 +1398,8 @@
 
 .cbt-typing-root .tp-auth-shell {
   width: 100%;
-  max-width: 980px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  max-width: 470px;
+  display: block;
   background: var(--tp-surface);
   border: 1px solid var(--tp-border);
   border-radius: 22px;

@@ -7,7 +7,6 @@ import {
   loginTypingUser,
   registerTypingUser,
   resetTypingUserPassword,
-  setTypingUserPlan,
 } from '../_lib/auth';
 
 export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
@@ -19,7 +18,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [enableProPreview, setEnableProPreview] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [nextPath, setNextPath] = useState('/typing/dashboard');
   const [error, setError] = useState('');
@@ -27,9 +25,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('plan') === 'pro') {
-      setEnableProPreview(true);
-    }
     const nextParam = params.get('next');
     if (nextParam && nextParam.startsWith('/typing')) {
       setNextPath(nextParam);
@@ -65,9 +60,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         setError(res.error);
         return;
       }
-      if (enableProPreview) {
-        setTypingUserPlan('pro');
-      }
       setSuccess('Account created! Redirecting to your typing dashboard...');
       router.push(nextPath);
       return;
@@ -85,58 +77,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <div className="tp-container tp-auth-wrap">
       <div className="tp-auth-shell">
-        {/* Left Premium Brand Panel */}
-        <aside className="tp-auth-showcase" aria-label="Platform highlights">
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-              <span className="tp-brand-badge">⌨</span>
-              <span style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
-                TypingExam by CBTRank
-              </span>
-            </div>
-
-            <h2>
-              {mode === 'signup'
-                ? 'Start Exam-Accurate Typing Practice'
-                : 'Welcome Back to Distraction-Free Practice'}
-            </h2>
-            <p>
-              Real SSC, RRB NTPC, DSSSB &amp; High Court skill-test rules with instant Net WPM, KDPH, and Error % analysis.
-            </p>
-
-            <ul className="tp-auth-perks">
-              <li>
-                <span className="tp-auth-perk-dot">✓</span>
-                <span>13 Govt Exam presets free forever (Passage 1 &amp; Passage 2)</span>
-              </li>
-              <li>
-                <span className="tp-auth-perk-dot">✓</span>
-                <span>Bilingual Kruti Dev 010 &amp; Mangal Inscript Hindi typing support</span>
-              </li>
-              <li>
-                <span className="tp-auth-perk-dot">✓</span>
-                <span>100% ad-free typing screen with student WPM history dashboard</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="tp-auth-stat-row">
-            <div className="tp-auth-stat">
-              <strong>13+</strong>
-              <span>Exam Presets</span>
-            </div>
-            <div className="tp-auth-stat">
-              <strong>Zero</strong>
-              <span>Arena Ads</span>
-            </div>
-            <div className="tp-auth-stat">
-              <strong>24/7</strong>
-              <span>Speed Sync</span>
-            </div>
-          </div>
-        </aside>
-
-        {/* Right Clean Form Panel */}
         <section className="tp-auth-form-panel">
           <div className="tp-auth-tabs" role="tablist" aria-label="Authentication mode">
             <Link
@@ -298,19 +238,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               </div>
             )}
 
-            {mode === 'signup' && !forgotMode && (
-              <label className="tp-check-row">
-                <input
-                  type="checkbox"
-                  checked={enableProPreview}
-                  onChange={e => setEnableProPreview(e.target.checked)}
-                />
-                <span>
-                  Activate <strong>Pro Pass Preview</strong> (unlocks Passage 3 high-difficulty sets free in-browser)
-                </span>
-              </label>
-            )}
-
             {!forgotMode && (
               <label className="tp-check-row" style={{ marginBottom: '18px' }}>
                 <input
@@ -344,11 +271,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               borderTop: '1px solid var(--tp-border)',
               fontSize: '0.86rem',
               color: 'var(--tp-muted)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '8px',
+              textAlign: 'center',
             }}
           >
             {mode === 'signup' ? (
@@ -366,9 +289,6 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                 </Link>
               </span>
             )}
-            <Link href="/typing/pricing" style={{ color: 'var(--tp-accent)', fontWeight: 700, textDecoration: 'none' }}>
-              Compare Plans →
-            </Link>
           </div>
         </section>
       </div>
