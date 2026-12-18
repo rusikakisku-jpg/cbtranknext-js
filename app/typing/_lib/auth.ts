@@ -13,7 +13,7 @@ export interface TypingUser {
   id: string;
   name: string;
   email: string;
-  targetExam: string;
+  targetExam?: string;
   plan: TypingPlanTier;
   createdAt: string;
 }
@@ -71,7 +71,7 @@ export function registerTypingUser(params: {
   name: string;
   email: string;
   password: string;
-  targetExam: string;
+  targetExam?: string;
 }): { ok: true; user: TypingUser } | { ok: false; error: string } {
   const name = params.name.trim();
   const email = params.email.trim().toLowerCase();
@@ -90,7 +90,7 @@ export function registerTypingUser(params: {
     id: `usr_${Date.now().toString(36)}`,
     name,
     email,
-    targetExam: params.targetExam || 'SSC CHSL English',
+    targetExam: params.targetExam?.trim() || undefined,
     plan: 'free',
     createdAt: new Date().toISOString(),
   };
@@ -151,4 +151,28 @@ export function setTypingUserPlan(plan: TypingPlanTier): TypingUser | null {
   } catch { /* ignore */ }
   emitAuthChange();
   return updated;
+}
+
+export function resetTypingUserPassword(params: {
+  email: string;
+  newPassword: string;
+}): { ok: true } | { ok: false; error: string } {
+  const email = params.email.trim().toLowerCase();
+  const newPassword = params.newPassword;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Please enter your registered email address.' };
+  }
+  if (newPassword.length < 6) {
+    return { ok: false, error: 'New password must be at least 6 characters.' };
+  }
+
+  const accounts = readAccounts();
+  const idx = accounts.findIndex(a => a.email === email);
+  if (idx === -1) {
+    return { ok: false, error: 'No account found with this email in this browser.' };
+  }
+
+  accounts[idx] = { ...accounts[idx], passwordHash: hashPassword(newPassword) };
+  writeAccounts(accounts);
+  return { ok: true };
 }

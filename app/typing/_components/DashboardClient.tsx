@@ -144,7 +144,13 @@ export default function DashboardClient() {
             </span>
           </div>
           <div style={{ fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
-            {user.email} • Target: <strong>{user.targetExam}</strong>
+            {user.email}
+            {user.targetExam ? (
+              <>
+                {' '}
+                • Target: <strong>{user.targetExam}</strong>
+              </>
+            ) : null}
           </div>
         </div>
 
