@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TypingExamConfig } from '../_data/exams';
 import { evaluateTypingTest, type EvaluationResult } from '../_lib/evaluator';
 import { mapKeystrokeForLayout, type KeyboardLayoutMode } from '../_lib/hindiKeyboard';
+import { getCurrentTypingUser, TYPING_AUTH_EVENT, type TypingPlanTier } from '../_lib/auth';
 
 interface SavedAttempt {
   at: string;
@@ -82,6 +83,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   const [secondsLeft, setSecondsLeft] = useState(exam.durationMinutes * 60);
   const [result, setResult] = useState<EvaluationResult | null>(null);
   const [history, setHistory] = useState<SavedAttempt[]>([]);
+  const [planTier, setPlanTier] = useState<TypingPlanTier>('free');
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const currentWordRef = useRef<HTMLSpanElement>(null);
@@ -93,10 +95,25 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   const passageWords = useMemo(() => passageObj.text.trim().split(/\s+/).filter(Boolean), [passageObj.text]);
   const typedWords = useMemo(() => typedText.trim().split(/\s+/).filter(Boolean), [typedText]);
   const isHindi = exam.language === 'Hindi';
+  const isProLocked = passageIdx >= 2 && planTier !== 'pro';
 
   useEffect(() => {
     setHistory(readHistory(exam.slug));
   }, [exam.slug]);
+
+  useEffect(() => {
+    const syncPlan = () => {
+      const u = getCurrentTypingUser();
+      setPlanTier(u?.plan ?? 'free');
+    };
+    syncPlan();
+    window.addEventListener(TYPING_AUTH_EVENT, syncPlan);
+    window.addEventListener('storage', syncPlan);
+    return () => {
+      window.removeEventListener(TYPING_AUTH_EVENT, syncPlan);
+      window.removeEventListener('storage', syncPlan);
+    };
+  }, []);
 
   useEffect(() => {
     typedTextRef.current = typedText;
@@ -272,7 +289,9 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 onChange={e => resetTest(undefined, Number(e.target.value))}
               >
                 {exam.passages.map((p, idx) => (
-                  <option key={p.id} value={idx}>{p.title}</option>
+                  <option key={p.id} value={idx}>
+                    {p.title}{idx >= 2 ? ' (Pro)' : ''}
+                  </option>
                 ))}
               </select>
             </label>
@@ -539,6 +558,36 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
               >
                 Next Passage →
               </button>
+            </div>
+          </div>
+        ) : isProLocked ? (
+          <div className="tp-pro-lock-banner" style={{ padding: '24px', marginTop: '8px' }}>
+            <div style={{ maxWidth: '640px' }}>
+              <span className="tp-eyebrow">Pro Pass Feature</span>
+              <h2 style={{ margin: '10px 0 6px', fontSize: '1.28rem', fontWeight: 800 }}>
+                High-Difficulty Passage 3 Requires Pro Pass
+              </h2>
+              <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--tp-muted)' }}>
+                Passage 1 &amp; Passage 2 on all 13 exams remain <strong>Free Forever</strong>. Sign up free or open Pricing to activate Pro Pass Preview in seconds and unlock Passage 3.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <button
+                type="button"
+                className="tp-btn tp-btn-outline"
+                onClick={() => resetTest(undefined, 0)}
+              >
+                Use Free Passage 1
+              </button>
+              <Link
+                href={`/typing/signup?plan=pro&next=/typing/test/${exam.slug}`}
+                className="tp-btn tp-btn-primary"
+              >
+                Unlock Pro Preview
+              </Link>
+              <Link href="/typing/pricing" className="tp-btn tp-btn-soft">
+                View Plans
+              </Link>
             </div>
           </div>
         ) : (

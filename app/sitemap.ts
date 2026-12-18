@@ -159,6 +159,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly' as const,
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/typing/pricing`,
+      lastModified: todayDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/typing/about`,
+      lastModified: todayDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/typing/contact`,
+      lastModified: todayDate,
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    },
+    {
+      url: `${baseUrl}/typing/privacy-policy`,
+      lastModified: todayDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/typing/terms`,
+      lastModified: todayDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/typing/disclaimer`,
+      lastModified: todayDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.4,
+    },
     ...TYPING_EXAMS.map(exam => ({
       url: `${baseUrl}/typing/test/${exam.slug}`,
       lastModified: todayDate,

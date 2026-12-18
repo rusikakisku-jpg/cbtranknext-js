@@ -2,15 +2,39 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  getCurrentTypingUser,
+  logoutTypingUser,
+  TYPING_AUTH_EVENT,
+  type TypingUser,
+} from '../_lib/auth';
 
 export default function TypingShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<TypingUser | null>(null);
+
+  useEffect(() => {
+    const sync = () => setUser(getCurrentTypingUser());
+    sync();
+    window.addEventListener(TYPING_AUTH_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(TYPING_AUTH_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const isActive = (href: string) => {
     if (href === '/typing') return pathname === '/typing';
     return pathname?.startsWith(href) ?? false;
+  };
+
+  const handleLogout = () => {
+    logoutTypingUser();
+    setUser(null);
+    setMenuOpen(false);
   };
 
   return (
@@ -33,13 +57,40 @@ export default function TypingShell({ children }: { children: React.ReactNode })
             <Link href="/typing/guides" className={isActive('/typing/guides') ? 'active' : ''}>
               Rules &amp; Guides
             </Link>
-            <Link href="/typing/test/free-practice-english" className="tp-nav-cta">
-              Start Practice
+            <Link href="/typing/pricing" className={isActive('/typing/pricing') ? 'active' : ''}>
+              Pricing
             </Link>
             <a href="https://cbtrank.com/" title="Go to CBTRank Answerkey Calculator">
               Answerkey Calculator
             </a>
           </nav>
+
+          <div className="tp-auth-actions">
+            {user ? (
+              <>
+                <Link href="/typing/dashboard" className="tp-nav-login">
+                  {user.plan === 'pro' ? '★ Dashboard' : 'Dashboard'}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="tp-nav-login"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/typing/login" className="tp-nav-login">
+                  Login
+                </Link>
+                <Link href="/typing/signup" className="tp-nav-signup">
+                  Sign Up
+                </Link>
+              </>
+            )}
+          </div>
 
           <button
             type="button"
@@ -62,6 +113,9 @@ export default function TypingShell({ children }: { children: React.ReactNode })
           <Link href="/typing/guides" className={isActive('/typing/guides') ? 'active' : ''} onClick={() => setMenuOpen(false)}>
             Rules &amp; Guides
           </Link>
+          <Link href="/typing/pricing" className={isActive('/typing/pricing') ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+            Pricing &amp; Pro Pass
+          </Link>
           <Link href="/typing/test/free-practice-english" onClick={() => setMenuOpen(false)}>
             Start English Practice
           </Link>
@@ -71,6 +125,28 @@ export default function TypingShell({ children }: { children: React.ReactNode })
           <a href="https://cbtrank.com/" onClick={() => setMenuOpen(false)}>
             Answerkey Calculator
           </a>
+
+          <div style={{ borderTop: '1px solid var(--tp-border)', marginTop: '6px', paddingTop: '8px', display: 'grid', gap: '4px' }}>
+            {user ? (
+              <>
+                <Link href="/typing/dashboard" className={isActive('/typing/dashboard') ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+                  Dashboard ({user.plan === 'pro' ? 'Pro Preview' : 'Free Plan'})
+                </Link>
+                <button type="button" className="tp-mobile-drawer-btn" onClick={handleLogout}>
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/typing/login" className={isActive('/typing/login') ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+                  Login
+                </Link>
+                <Link href="/typing/signup" className={isActive('/typing/signup') ? 'active' : ''} onClick={() => setMenuOpen(false)}>
+                  Sign Up Free
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -79,16 +155,18 @@ export default function TypingShell({ children }: { children: React.ReactNode })
       <footer className="tp-footer">
         <div className="tp-container tp-footer-inner">
           <div style={{ fontSize: '0.88rem' }}>
-            <strong>CBTRank Typing Platform</strong> — Free Online Typing Practice for Govt Exams
+            <strong>CBTRank Typing Platform</strong> — Freemium Govt Exam Typing Practice (Ad-Free)
           </div>
           <nav className="tp-footer-links" aria-label="Typing Footer Links">
             <Link href="/typing">Home</Link>
             <Link href="/typing/exams">All Exams</Link>
             <Link href="/typing/guides">Rules &amp; Formulas</Link>
-            <Link href="/about-us">About</Link>
-            <Link href="/contact-us">Contact</Link>
-            <Link href="/privacy-policy">Privacy Policy</Link>
-            <Link href="/terms-and-conditions">Terms</Link>
+            <Link href="/typing/pricing">Pricing</Link>
+            <Link href="/typing/about">About</Link>
+            <Link href="/typing/contact">Contact</Link>
+            <Link href="/typing/privacy-policy">Privacy Policy</Link>
+            <Link href="/typing/terms">Terms</Link>
+            <Link href="/typing/disclaimer">Disclaimer</Link>
           </nav>
         </div>
       </footer>
