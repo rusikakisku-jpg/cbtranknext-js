@@ -12,6 +12,7 @@ import { getAdSenseClientId } from "./config/adsense";
 import { MONETAG_CONFIG } from "./config/monetag";
 import MonetagVignette from "./components/MonetagVignette";
 import SiteLiveSettings from "./components/SiteLiveSettings";
+import HideOnTyping from "./components/HideOnTyping";
 import { getAdsConsentDefaultScript } from "./config/ads-consent";
 
 export const metadata: Metadata = {
@@ -81,7 +82,7 @@ export default function RootLayout({
               id="cbt-ads-early-check"
               dangerouslySetInnerHTML={{
                 __html:
-                  "try{var c=JSON.parse(sessionStorage.getItem('cbt_live_settings_v2')||'null');if(c&&c.data&&c.data.adsOn===false){window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}catch(e){}",
+                  "try{var p=location.pathname;if(p==='/typing'||p.indexOf('/typing/')===0){window.__cbtAdsChecked=true;window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}else{var c=JSON.parse(sessionStorage.getItem('cbt_live_settings_v2')||'null');if(c&&c.data&&c.data.adsOn===false){window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;}}}catch(e){}",
               }}
             />
             <script
@@ -143,17 +144,25 @@ export default function RootLayout({
       </head>
       <body>
         <GoogleAnalytics />
-        <GoogleAdSense />
-        <MonetagVignette />
-        <AdsterraSocialBar />
+        <HideOnTyping>
+          <GoogleAdSense />
+          <MonetagVignette />
+          <AdsterraSocialBar />
+        </HideOnTyping>
         <div className="page-body">
-          <Navbar />
+          <HideOnTyping>
+            <Navbar />
+          </HideOnTyping>
           <SiteLiveSettings />
           {children}
-          <AdsterraBanner size="320x50" />
-          <Footer />
+          <HideOnTyping>
+            <AdsterraBanner size="320x50" />
+            <Footer />
+          </HideOnTyping>
         </div>
-        <CookieConsent />
+        <HideOnTyping>
+          <CookieConsent />
+        </HideOnTyping>
       </body>
     </html>
   );

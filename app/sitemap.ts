@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { fetchBlogsFromCloudflareD1 } from './data/blogs';
+import { TYPING_EXAMS } from './typing/_data/exams';
 
 export const runtime = 'edge';
 
@@ -139,5 +140,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  return [...staticPages, ...examUrls, ...blogUrls];
+  const typingPages: MetadataRoute.Sitemap = [
+    {
+      url: `${baseUrl}/typing`,
+      lastModified: todayDate,
+      changeFrequency: 'daily' as const,
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/typing/exams`,
+      lastModified: todayDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/typing/guides`,
+      lastModified: todayDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    },
+    ...TYPING_EXAMS.map(exam => ({
+      url: `${baseUrl}/typing/test/${exam.slug}`,
+      lastModified: todayDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+  ];
+
+  return [...staticPages, ...typingPages, ...examUrls, ...blogUrls];
 }

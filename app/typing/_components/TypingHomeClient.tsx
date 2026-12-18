@@ -1,0 +1,151 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { TYPING_CATEGORIES, TYPING_EXAMS, type ExamCategory, type ExamLanguage } from '../_data/exams';
+
+export default function TypingHomeClient({ showCategoryCards = true }: { showCategoryCards?: boolean }) {
+  const [selectedCategory, setSelectedCategory] = useState<'All' | ExamCategory>('All');
+  const [selectedLang, setSelectedLang] = useState<'All' | ExamLanguage>('All');
+  const [query, setQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return TYPING_EXAMS.filter(exam => {
+      if (selectedCategory !== 'All' && exam.category !== selectedCategory) return false;
+      if (selectedLang !== 'All' && exam.language !== selectedLang) return false;
+      if (q) {
+        const hay = `${exam.title} ${exam.shortTitle} ${exam.category} ${exam.language} ${exam.summary}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [selectedCategory, selectedLang, query]);
+
+  return (
+    <>
+      {showCategoryCards && (
+        <section className="tp-section" style={{ paddingBottom: 12 }}>
+          <div className="tp-container">
+            <div className="tp-section-head">
+              <div>
+                <h2>Exam Categories</h2>
+                <p>Select a recruitment board to filter official typing test simulators</p>
+              </div>
+              {selectedCategory !== 'All' && (
+                <button type="button" className="tp-btn tp-btn-soft" onClick={() => setSelectedCategory('All')}>
+                  Show All Categories
+                </button>
+              )}
+            </div>
+
+            <div className="tp-cat-grid">
+              {TYPING_CATEGORIES.map(cat => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  className={`tp-cat-card${selectedCategory === cat.name ? ' active' : ''}`}
+                  onClick={() => setSelectedCategory(prev => (prev === cat.name ? 'All' : cat.name))}
+                >
+                  <div className="tp-cat-icon" aria-hidden="true">{cat.icon}</div>
+                  <h3>{cat.name}</h3>
+                  <p>{cat.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="tp-section" id="typing-exams-list">
+        <div className="tp-container">
+          <div className="tp-section-head">
+            <div>
+              <h2>Online Typing Practice Tests ({filtered.length})</h2>
+              <p>Exam-pattern timers, real error evaluation, and instant Net WPM scorecards</p>
+            </div>
+          </div>
+
+          <div className="tp-filter-bar">
+            <div className="tp-filter-chips" role="group" aria-label="Filter by language">
+              {(['All', 'English', 'Hindi'] as const).map(lang => (
+                <button
+                  key={lang}
+                  type="button"
+                  className={`tp-chip${selectedLang === lang ? ' active' : ''}`}
+                  onClick={() => setSelectedLang(lang)}
+                >
+                  {lang === 'All' ? 'All Languages' : lang}
+                </button>
+              ))}
+              {!showCategoryCards && (
+                <select
+                  className="tp-select"
+                  aria-label="Filter by exam board"
+                  value={selectedCategory}
+                  onChange={e => setSelectedCategory(e.target.value as 'All' | ExamCategory)}
+                >
+                  <option value="All">All Boards</option>
+                  {TYPING_CATEGORIES.map(c => (
+                    <option key={c.name} value={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <input
+              type="search"
+              className="tp-search-input"
+              placeholder="Search exam (e.g. SSC, NTPC, Hindi, UPSSSC)..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              aria-label="Search typing exams"
+            />
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="tp-card" style={{ textAlign: 'center' }}>
+              <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)' }}>No typing test matched your filter.</p>
+              <button
+                type="button"
+                className="tp-btn tp-btn-blue"
+                onClick={() => {
+                  setSelectedCategory('All');
+                  setSelectedLang('All');
+                  setQuery('');
+                }}
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="tp-exam-grid">
+              {filtered.map(exam => (
+                <article key={exam.slug} className="tp-exam-card">
+                  <div>
+                    <div className="tp-exam-meta">
+                      <span className="tp-tag">{exam.category}</span>
+                      <span className="tp-tag tp-tag-lang">{exam.language}</span>
+                      <span className="tp-tag tp-tag-time">{exam.badge}</span>
+                    </div>
+                    <h3>{exam.title}</h3>
+                    <p>{exam.summary}</p>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
+                      Max Err: {exam.maxErrorPercent}%
+                    </span>
+                    <Link href={`/typing/test/${exam.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 14px', fontSize: '0.86rem' }}>
+                      Start Test →
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

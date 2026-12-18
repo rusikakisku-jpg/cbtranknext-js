@@ -9,6 +9,7 @@
  * Renders nothing visible.
  */
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 const API = 'https://api.cbtrank.com/settings';
 const CACHE_KEY = 'cbt_live_settings_v2';
@@ -62,9 +63,15 @@ function applyAdsSwitch(adsOn: boolean): (() => void) | undefined {
 }
 
 export default function SiteLiveSettings() {
+  const pathname = usePathname();
+  const isTypingRoute = pathname === '/typing' || (pathname?.startsWith('/typing/') ?? false);
   const [s, setS] = useState<LiveSettings | null>(null);
 
   useEffect(() => {
+    if (isTypingRoute) {
+      setS({ adsOn: false });
+      return;
+    }
     let cancelled = false;
     const cached = readCache();
     if (cached) setS(cached.data);
@@ -86,12 +93,12 @@ export default function SiteLiveSettings() {
         });
     }
     return () => { cancelled = true; };
-  }, []);
+  }, [isTypingRoute]);
 
   useEffect(() => {
     if (!s) return;
-    return applyAdsSwitch(s.adsOn);
-  }, [s]);
+    return applyAdsSwitch(isTypingRoute ? false : s.adsOn);
+  }, [s, isTypingRoute]);
 
   return null;
 }
