@@ -3,6 +3,7 @@ import Link from 'next/link';
 import TypingAdSlot from './_components/TypingAdSlot';
 import TypingFaqAccordion from './_components/TypingFaqAccordion';
 import TypingHomeClient from './_components/TypingHomeClient';
+import TypingStartCta from './_components/TypingStartCta';
 import { TYPING_EXAMS } from './_data/exams';
 
 export const metadata: Metadata = {
@@ -68,9 +69,7 @@ export default function TypingHomePage() {
               Practice SSC, RRB NTPC, DSSSB, KVS, CAPF, Supreme Court, High Courts, UPSSSC, Bihar BSSC, Rajasthan, MP CPCT &amp; Odisha OSSC in English and Hindi.
             </p>
             <div className="tp-btn-row">
-              <Link href="/typing/test/free-practice-english" className="tp-btn tp-btn-primary">
-                Start Typing Practice →
-              </Link>
+              <TypingStartCta className="tp-btn tp-btn-primary" label="Start Typing Practice →" />
               <Link href="/typing/exams" className="tp-btn tp-btn-outline">
                 Browse All Exams
               </Link>
@@ -249,11 +248,13 @@ export default function TypingHomePage() {
       {/* FAQs */}
       <section className="tp-section" style={{ paddingTop: 0 }}>
         <div className="tp-container">
-          <div className="tp-section-head">
-            <div>
-              <h2>Frequently Asked Questions</h2>
-              <p>Quick answers for SSC, RRB &amp; State typing aspirants</p>
-            </div>
+          <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 24px' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: 'clamp(1.35rem, 2.4vw, 1.75rem)', fontWeight: 800 }}>
+              Frequently Asked Questions
+            </h2>
+            <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
+              Quick answers for SSC, RRB &amp; State typing aspirants
+            </p>
           </div>
           <TypingFaqAccordion items={FAQS} />
         </div>

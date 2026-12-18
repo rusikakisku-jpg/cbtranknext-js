@@ -4,6 +4,15 @@ import Link from 'next/link';
 import { useMemo, useRef, useState } from 'react';
 import { TYPING_CATEGORIES, TYPING_EXAMS, type ExamCategory, type ExamLanguage } from '../_data/exams';
 
+const FEATURED_HOME_SLUGS = new Set([
+  'ssc-chsl-english',
+  'rrb-ntpc-english',
+  'upsssc-junior-assistant-hindi',
+  'high-court-jca-english',
+  'dsssb-jsa-ldc-english',
+  'bssc-inter-level-hindi',
+]);
+
 export default function TypingHomeClient({ showCategoryCards = true }: { showCategoryCards?: boolean }) {
   const [selectedCategory, setSelectedCategory] = useState<'All' | ExamCategory>('All');
   const [selectedLang, setSelectedLang] = useState<'All' | ExamLanguage>('All');
@@ -37,6 +46,16 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
       return true;
     });
   }, [selectedCategory, selectedLang, query]);
+
+  const isDefaultHome = selectedCategory === 'All' && selectedLang === 'All' && query.trim() === '';
+
+  const visibleExams = useMemo(() => {
+    if (isDefaultHome) {
+      const picked = filtered.filter(e => FEATURED_HOME_SLUGS.has(e.slug));
+      return picked.length >= 6 ? picked.slice(0, 6) : filtered.slice(0, 6);
+    }
+    return filtered.slice(0, 6);
+  }, [filtered, isDefaultHome]);
 
   return (
     <>
@@ -83,7 +102,11 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
         <div className="tp-container">
           <div className="tp-section-head">
             <div>
-              <h2>Online Typing Practice Tests ({filtered.length})</h2>
+              <h2>
+                {isDefaultHome
+                  ? 'Popular Typing Practice Tests'
+                  : `Online Typing Practice Tests (${filtered.length})`}
+              </h2>
               <p>Exam-pattern timers, real error evaluation, and instant Net WPM scorecards</p>
             </div>
           </div>
@@ -141,30 +164,38 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
               </button>
             </div>
           ) : (
-            <div className="tp-exam-grid">
-              {filtered.map(exam => (
-                <article key={exam.slug} className="tp-exam-card">
-                  <div>
-                    <div className="tp-exam-meta">
-                      <span className="tp-tag">{exam.category}</span>
-                      <span className="tp-tag tp-tag-lang">{exam.language}</span>
-                      <span className="tp-tag tp-tag-time">{exam.badge}</span>
+            <>
+              <div className="tp-exam-grid">
+                {visibleExams.map(exam => (
+                  <article key={exam.slug} className="tp-exam-card">
+                    <div>
+                      <div className="tp-exam-meta">
+                        <span className="tp-tag">{exam.category}</span>
+                        <span className="tp-tag tp-tag-lang">{exam.language}</span>
+                        <span className="tp-tag tp-tag-time">{exam.badge}</span>
+                      </div>
+                      <h3>{exam.title}</h3>
+                      <p>{exam.summary}</p>
                     </div>
-                    <h3>{exam.title}</h3>
-                    <p>{exam.summary}</p>
-                  </div>
 
-                  <div className="tp-exam-footer">
-                    <span style={{ fontSize: '0.79rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
-                      Target: {exam.targetWpm} WPM • Max Err {exam.maxErrorPercent}%
-                    </span>
-                    <Link href={`/typing/test/${exam.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 15px', fontSize: '0.86rem' }}>
-                      Start Test →
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+                    <div className="tp-exam-footer">
+                      <span style={{ fontSize: '0.79rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
+                        Target: {exam.targetWpm} WPM • Max Err {exam.maxErrorPercent}%
+                      </span>
+                      <Link href={`/typing/test/${exam.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 15px', fontSize: '0.86rem' }}>
+                        Start Test →
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div style={{ marginTop: '24px', textAlign: 'center' }}>
+                <Link href="/typing/exams" className="tp-btn tp-btn-primary">
+                  Browse All Exams →
+                </Link>
+              </div>
+            </>
           )}
         </div>
       </section>

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TypingExamConfig } from '../_data/exams';
 import { evaluateTypingTest, type EvaluationResult } from '../_lib/evaluator';
 import { mapKeystrokeForLayout, type KeyboardLayoutMode } from '../_lib/hindiKeyboard';
-import { getCurrentTypingUser, saveTypingAttemptToDb, TYPING_AUTH_EVENT, type TypingPlanTier } from '../_lib/auth';
+import { fetchTypingSession, getCurrentTypingUser, saveTypingAttemptToDb, TYPING_AUTH_EVENT, type TypingPlanTier, type TypingUser } from '../_lib/auth';
 
 interface SavedAttempt {
   at: string;
@@ -84,6 +84,8 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   const [result, setResult] = useState<EvaluationResult | null>(null);
   const [history, setHistory] = useState<SavedAttempt[]>([]);
   const [planTier, setPlanTier] = useState<TypingPlanTier>('free');
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authedUser, setAuthedUser] = useState<TypingUser | null>(null);
   const [splitView, setSplitView] = useState(false);
   const [savedToAccount, setSavedToAccount] = useState(false);
 
@@ -104,14 +106,24 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   }, [exam.slug]);
 
   useEffect(() => {
+    let active = true;
     const syncPlan = () => {
       const u = getCurrentTypingUser();
+      if (!active) return;
+      setAuthedUser(u);
       setPlanTier(u?.plan ?? 'free');
     };
     syncPlan();
+    void fetchTypingSession().then(fresh => {
+      if (!active) return;
+      setAuthedUser(fresh);
+      setPlanTier(fresh?.plan ?? 'free');
+      setAuthChecked(true);
+    });
     window.addEventListener(TYPING_AUTH_EVENT, syncPlan);
     window.addEventListener('storage', syncPlan);
     return () => {
+      active = false;
       window.removeEventListener(TYPING_AUTH_EVENT, syncPlan);
       window.removeEventListener('storage', syncPlan);
     };
@@ -276,6 +288,53 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
     if (!result) return [];
     return mistakesOnly ? result.diff.filter(d => d.status !== 'correct') : result.diff;
   }, [result, mistakesOnly]);
+
+  if (!authChecked && !authedUser) {
+    return (
+      <div className="tp-arena-wrap">
+        <div className="tp-container" style={{ maxWidth: '680px' }}>
+          <div className="tp-card" style={{ textAlign: 'center', padding: '36px 24px' }}>
+            Checking your student session...
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authedUser) {
+    return (
+      <div className="tp-arena-wrap">
+        <div className="tp-container" style={{ maxWidth: '680px' }}>
+          <div className="tp-card" style={{ textAlign: 'center', padding: '34px 24px' }}>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <span className="tp-tag">{exam.category}</span>
+              <span className="tp-tag tp-tag-lang">{exam.language}</span>
+              <span className="tp-tag tp-tag-time">{exam.badge}</span>
+            </div>
+            <h1 style={{ margin: '0 0 8px', fontSize: 'clamp(1.3rem, 2.5vw, 1.7rem)', fontWeight: 800 }}>
+              Login Required to Start Practice
+            </h1>
+            <p style={{ margin: '0 0 20px', color: 'var(--tp-muted)', fontSize: '0.94rem', lineHeight: 1.6 }}>
+              Please sign in or create a free student account to launch <strong>{exam.title}</strong> and save your WPM &amp; accuracy progress to your dashboard.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+              <Link href={`/typing/login?next=/typing/test/${exam.slug}`} className="tp-btn tp-btn-primary">
+                Login to Start Practice →
+              </Link>
+              <Link href={`/typing/signup?next=/typing/test/${exam.slug}`} className="tp-btn tp-btn-outline">
+                Create Free Account
+              </Link>
+            </div>
+            <div style={{ marginTop: '16px' }}>
+              <Link href="/typing/exams" style={{ fontSize: '0.86rem', color: 'var(--tp-subtle)', fontWeight: 600, textDecoration: 'none' }}>
+                ← Back to All Exams
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`tp-arena-wrap${fullscreen ? ' fullscreen' : ''}`}>

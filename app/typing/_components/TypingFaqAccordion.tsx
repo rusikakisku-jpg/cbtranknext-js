@@ -8,7 +8,7 @@ export interface FaqEntry {
 }
 
 export default function TypingFaqAccordion({ items }: { items: FaqEntry[] }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   return (
     <div className="tp-faq-accordion">

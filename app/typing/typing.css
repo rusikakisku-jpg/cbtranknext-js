@@ -2305,7 +2305,8 @@
 .cbt-typing-root .tp-faq-accordion {
   display: grid;
   gap: 12px;
-  max-width: 920px;
+  max-width: 820px;
+  margin: 0 auto;
 }
 
 .cbt-typing-root .tp-faq-acc-item {
