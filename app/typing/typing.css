@@ -1035,3 +1035,211 @@
 .cbt-typing-root .tp-footer-links a:hover {
   color: #93c5fd;
 }
+
+/* ── All Exams Directory (Clean Search + Exam Type + Order By + Framed Grid) ── */
+.cbt-typing-root .tp-exams-page-head {
+  padding: 28px 0 18px;
+}
+
+.cbt-typing-root .tp-exams-page-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.75rem, 3vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--tp-text);
+}
+
+.cbt-typing-root .tp-exams-page-head p {
+  margin: 0;
+  color: var(--tp-muted);
+  font-size: 0.95rem;
+}
+
+.cbt-typing-root .tp-divider {
+  height: 1px;
+  background: var(--tp-border);
+  margin: 18px 0 22px;
+}
+
+.cbt-typing-root .tp-exams-controls {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 0.9fr;
+  gap: 12px;
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 860px) {
+  .cbt-typing-root .tp-exams-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .cbt-typing-root .tp-exams-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cbt-typing-root .tp-input-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cbt-typing-root .tp-input-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--tp-subtle);
+  pointer-events: none;
+  font-size: 0.95rem;
+}
+
+.cbt-typing-root .tp-exams-search {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 38px;
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: 10px;
+  font-size: 0.92rem;
+  color: var(--tp-text);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cbt-typing-root .tp-exams-search:focus {
+  border-color: var(--tp-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.cbt-typing-root .tp-dropdown {
+  position: relative;
+}
+
+.cbt-typing-root .tp-dropdown-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tp-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.cbt-typing-root .tp-dropdown-btn:hover {
+  border-color: #93c5fd;
+}
+
+.cbt-typing-root .tp-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: var(--tp-surface);
+  border: 1px solid var(--tp-border);
+  border-radius: 12px;
+  box-shadow: var(--tp-shadow-lg);
+  padding: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.cbt-typing-root .tp-dropdown-search {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--tp-border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+  outline: none;
+}
+
+.cbt-typing-root .tp-dropdown-search:focus {
+  border-color: var(--tp-primary);
+}
+
+.cbt-typing-root .tp-dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--tp-text);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cbt-typing-root .tp-dropdown-item:hover,
+.cbt-typing-root .tp-dropdown-item.active {
+  background: var(--tp-primary-soft);
+  color: var(--tp-primary);
+}
+
+.cbt-typing-root .tp-active-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.cbt-typing-root .tp-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--tp-primary-soft);
+  border: 1px solid #bfdbfe;
+  color: var(--tp-primary-dark);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cbt-typing-root .tp-exams-wrapper {
+  background: #edf2f9;
+  border: 1px solid #dbe4f0;
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 36px;
+}
+
+@media (max-width: 600px) {
+  .cbt-typing-root .tp-exams-wrapper {
+    padding: 14px;
+    border-radius: 14px;
+  }
+}
+
+.cbt-typing-root .tp-exams-card-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--tp-subtle);
+  font-weight: 600;
+}
+
+.cbt-typing-root .tp-spec-dot {
+  background: var(--tp-surface-soft);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
