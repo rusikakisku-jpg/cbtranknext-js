@@ -79,7 +79,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   height: 66px;
 }
 
@@ -90,8 +90,9 @@
   text-decoration: none;
   color: var(--tp-text);
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: 1.08rem;
   letter-spacing: -0.02em;
+  flex-shrink: 0;
 }
 
 .cbt-typing-root .tp-brand-badge {
@@ -128,8 +129,8 @@
   text-decoration: none;
   color: var(--tp-muted);
   font-weight: 600;
-  font-size: 0.9rem;
-  padding: 8px 11px;
+  font-size: 0.88rem;
+  padding: 7px 10px;
   border-radius: 9px;
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease;
@@ -156,12 +157,22 @@
   display: none;
   background: var(--tp-surface-soft);
   border: 1px solid var(--tp-border);
-  border-radius: 9px;
-  padding: 8px 12px;
-  font-size: 0.92rem;
-  font-weight: 700;
+  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   color: var(--tp-text);
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cbt-typing-root .tp-menu-btn:hover {
+  background: var(--tp-primary-soft);
+  border-color: #bfdbfe;
+  color: var(--tp-primary);
 }
 
 .cbt-typing-root .tp-mobile-drawer {
@@ -198,20 +209,32 @@
   color: var(--tp-primary);
 }
 
+.cbt-typing-root .tp-mobile-drawer-auth {
+  border-top: 1px solid var(--tp-border);
+  margin-top: 8px;
+  padding-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cbt-typing-root .tp-mobile-drawer-auth a,
+.cbt-typing-root .tp-mobile-drawer-auth button {
+  text-align: center;
+  justify-content: center;
+}
+
 @media (max-width: 1040px) {
   .cbt-typing-root .tp-nav,
   .cbt-typing-root .tp-auth-actions {
-    display: none;
+    display: none !important;
   }
   .cbt-typing-root .tp-menu-btn {
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
   }
 }
 
-@media (max-width: 440px) {
+@media (max-width: 480px) {
   .cbt-typing-root .tp-brand-sub {
     display: none;
   }
@@ -1064,37 +1087,79 @@
   color: var(--tp-muted);
 }
 
-/* ── Typing Footer ── */
+/* ── Typing Footer (All-Device Responsive Multi-Column) ── */
 .cbt-typing-root .tp-footer {
-  background: #0f172a;
+  background: #0b132b;
   color: #cbd5e1;
-  padding: 28px 0;
+  padding: 40px 0 24px;
   margin-top: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.cbt-typing-root .tp-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
-  justify-content: space-between;
+.cbt-typing-root .tp-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.cbt-typing-root .tp-footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
+.cbt-typing-root .tp-footer-col h3 {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #ffffff;
 }
 
-.cbt-typing-root .tp-footer-links a {
-  color: #e2e8f0;
+.cbt-typing-root .tp-footer-col-links {
+  display: grid;
+  gap: 8px;
+}
+
+.cbt-typing-root .tp-footer-col-links a {
+  color: #cbd5e1;
   text-decoration: none;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 500;
+  transition: color 0.15s ease;
 }
 
-.cbt-typing-root .tp-footer-links a:hover {
+.cbt-typing-root .tp-footer-col-links a:hover {
   color: #93c5fd;
+}
+
+.cbt-typing-root .tp-footer-bottom {
+  padding-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+@media (max-width: 920px) {
+  .cbt-typing-root .tp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .cbt-typing-root .tp-footer {
+    padding: 32px 0 22px;
+  }
+  .cbt-typing-root .tp-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .cbt-typing-root .tp-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 /* ── All Exams Directory (Clean Search + Exam Type + Order By + Framed Grid) ── */
@@ -1305,11 +1370,12 @@
   border-radius: 6px;
 }
 
-/* ── Header Auth Actions ── */
+/* ── Header Auth Actions (Desktop > 1040px; hidden below 1040px via @media above) ── */
 .cbt-typing-root .tp-auth-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .cbt-typing-root .tp-nav-login {
