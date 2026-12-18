@@ -43,11 +43,11 @@ export default function PricingClient() {
   return (
     <div className="tp-container" style={{ paddingTop: '34px', paddingBottom: '52px' }}>
       <div className="tp-pricing-head">
-        <span className="tp-eyebrow">Freemium Model • Zero Ads</span>
+        <span className="tp-eyebrow">Freemium Model • Free (Ads) vs Pro (Ad-Free)</span>
         <h1>Simple, Transparent Student Plans</h1>
         <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '1rem', lineHeight: 1.6 }}>
-          Daily practice across all 13 SSC, RRB, DSSSB &amp; High Court exams is <strong>Free Forever</strong>.
-          Upgrade to <strong>Pro Pass</strong> whenever you want high-difficulty Passage 3 stamina drills.
+          Practice across all <strong>29 Central &amp; State exams</strong> free with light display ads, or upgrade to{' '}
+          <strong>Pro Pass</strong> for a <strong>100% ad-free</strong> interface and High-Difficulty Passage 3 drills.
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export default function PricingClient() {
             <ul className="tp-price-list">
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>All 13 Govt Exam Presets (SSC, RRB, Court, DSSSB)</span>
+                <span>All 29 Central &amp; State Govt Exam Presets</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
@@ -94,7 +94,7 @@ export default function PricingClient() {
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>100% ad-free fullscreen exam interface</span>
+                <span>Supported by light non-intrusive display ads</span>
               </li>
             </ul>
           </div>
@@ -134,7 +134,11 @@ export default function PricingClient() {
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
-                <span>Unlocks Passage 3 (High Difficulty) on all 13 exams</span>
+                <span>Unlocks Passage 3 (High Difficulty) on all 29 exams</span>
+              </li>
+              <li className="tp-price-item">
+                <span className="tp-price-check">✓</span>
+                <span>100% Ad-Free Experience (zero display or auto ads)</span>
               </li>
               <li className="tp-price-item">
                 <span className="tp-price-check">✓</span>
@@ -266,7 +270,7 @@ export default function PricingClient() {
             </thead>
             <tbody>
               <tr>
-                <td>All 13 SSC, RRB, DSSSB &amp; Court Exam Presets</td>
+                <td>All 29 Central &amp; State Govt Exam Presets</td>
                 <td><span className="tp-status-pill ok">✓ Included</span></td>
                 <td><span className="tp-status-pill ok">✓ Included</span></td>
               </tr>
@@ -291,9 +295,9 @@ export default function PricingClient() {
                 <td><span className="tp-status-pill pro">★ Full View</span></td>
               </tr>
               <tr>
-                <td>Ad-Free Distraction-Free Typing Arena</td>
-                <td><span className="tp-status-pill ok">100% Ad-Free</span></td>
-                <td><span className="tp-status-pill ok">100% Ad-Free</span></td>
+                <td>Ad-Free Distraction-Free Experience</td>
+                <td><span className="tp-status-pill muted">Light Display Ads</span></td>
+                <td><span className="tp-status-pill pro">★ 100% Ad-Free</span></td>
               </tr>
             </tbody>
           </table>

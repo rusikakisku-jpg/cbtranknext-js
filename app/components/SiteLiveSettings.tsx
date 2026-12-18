@@ -62,16 +62,33 @@ function applyAdsSwitch(adsOn: boolean): (() => void) | undefined {
   return () => mo.disconnect();
 }
 
+function isTypingProSession(): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem('cbt_typing_session_v1') || 'null');
+    return Boolean(raw && raw.plan === 'pro');
+  } catch {
+    return false;
+  }
+}
+
 export default function SiteLiveSettings() {
   const pathname = usePathname();
   const isTypingRoute = pathname === '/typing' || (pathname?.startsWith('/typing/') ?? false);
   const [s, setS] = useState<LiveSettings | null>(null);
+  const [typingPro, setTypingPro] = useState(false);
 
   useEffect(() => {
-    if (isTypingRoute) {
-      setS({ adsOn: false });
-      return;
-    }
+    const syncPlan = () => setTypingPro(isTypingProSession());
+    syncPlan();
+    window.addEventListener('cbt-typing-auth-change', syncPlan);
+    window.addEventListener('storage', syncPlan);
+    return () => {
+      window.removeEventListener('cbt-typing-auth-change', syncPlan);
+      window.removeEventListener('storage', syncPlan);
+    };
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     const cached = readCache();
     if (cached) setS(cached.data);
@@ -97,8 +114,9 @@ export default function SiteLiveSettings() {
 
   useEffect(() => {
     if (!s) return;
-    return applyAdsSwitch(isTypingRoute ? false : s.adsOn);
-  }, [s, isTypingRoute]);
+    const effectiveAdsOn = isTypingRoute ? (s.adsOn && !typingPro) : s.adsOn;
+    return applyAdsSwitch(effectiveAdsOn);
+  }, [s, isTypingRoute, typingPro]);
 
   return null;
 }

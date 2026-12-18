@@ -304,7 +304,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 disabled={started && !finished}
                 onChange={e => resetTest(Number(e.target.value))}
               >
-                {[1, 2, 5, 10, 15].map(m => (
+                {[1, 2, 5, 10, 15, 20].map(m => (
                   <option key={m} value={m}>{m} Min</option>
                 ))}
               </select>
@@ -568,7 +568,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 High-Difficulty Passage 3 Requires Pro Pass
               </h2>
               <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--tp-muted)' }}>
-                Passage 1 &amp; Passage 2 on all 13 exams remain <strong>Free Forever</strong>. Sign up free or open Pricing to activate Pro Pass Preview in seconds and unlock Passage 3.
+                Passage 1 &amp; Passage 2 across all 29 exams remain <strong>Free Forever</strong>. Activate Pro Pass Preview for 100% ad-free practice &amp; High-Difficulty Passage 3.
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
@@ -580,10 +580,10 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 Use Free Passage 1
               </button>
               <Link
-                href={`/typing/signup?plan=pro&next=/typing/test/${exam.slug}`}
+                href={`/typing/signup?next=/typing/test/${exam.slug}`}
                 className="tp-btn tp-btn-primary"
               >
-                Unlock Pro Preview
+                Create Account &amp; Unlock
               </Link>
               <Link href="/typing/pricing" className="tp-btn tp-btn-soft">
                 View Plans

@@ -31,14 +31,14 @@ export default function TypingAboutPage() {
             <strong>Bilingual Hindi Support:</strong> Built-in <strong>Kruti Dev 010</strong> (Remington) and <strong>Mangal Inscript</strong> key-mapping directly in the browser without installing external fonts or plugins.
           </li>
           <li>
-            <strong>Freemium &amp; Ad-Free Arena:</strong> All 13 exam presets (Passage 1 &amp; Passage 2) are completely Free Forever with zero ad popups inside the practice screen.
+            <strong>Freemium Exam Access:</strong> Passage 1 &amp; Passage 2 across all 29 Central and State exam presets are Free Forever (ad-supported), while Pro Pass unlocks 100% ad-free practice and Passage 3 stamina drills.
           </li>
         </ul>
 
         <h2>Explore Platform Sections</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
           <Link href="/typing/exams" className="tp-btn tp-btn-primary">
-            Browse All 13 Exams
+            Browse All 29 Exams
           </Link>
           <Link href="/typing/guides" className="tp-btn tp-btn-outline">
             Typing Rules &amp; Formulas

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import TypingAdSlot from '../../_components/TypingAdSlot';
 import TypingTestArena from '../../_components/TypingTestArena';
 import { getTypingExamBySlug, TYPING_EXAMS } from '../../_data/exams';
 
@@ -27,5 +28,10 @@ export default async function TypingTestPage({ params }: { params: Promise<{ slu
   const exam = getTypingExamBySlug(slug);
   if (!exam) notFound();
 
-  return <TypingTestArena exam={exam} />;
+  return (
+    <>
+      <TypingTestArena exam={exam} />
+      <TypingAdSlot placement="calculator_bottom" format="horizontal" />
+    </>
+  );
 }

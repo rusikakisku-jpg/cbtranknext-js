@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     template: '%s | CBTRank Typing',
   },
   description:
-    'Free online typing exam simulator for SSC CHSL, CGL DEST, RRB NTPC, UPSSSC Junior Assistant, UP Police, UPPSC RO/ARO, High Court & Odisha OSSC with English and Hindi Mangal Inscript/Remington support.',
+    'All-India typing exam simulator for SSC CHSL, CGL DEST, RRB NTPC, DSSSB, KVS, CAPF, EPFO, Supreme Court JCA, UPSSSC, UP Police, BSSC, RSMSSB, MP CPCT & Odisha OSSC with English and Hindi Mangal Inscript/Remington support.',
 };
 
 export default function TypingLayout({ children }: { children: React.ReactNode }) {

@@ -1,12 +1,14 @@
 'use client';
 
 /**
- * Ensures ZERO ads are requested or rendered anywhere under /typing
- * while leaving all main CBTRank routes untouched.
+ * Freemium Ads Guard for /typing:
+ * - Free tier (logged out or plan === 'free'): allows clean display ads (respecting admin master switch).
+ * - Paid / Pro Pass tier (plan === 'pro'): blocks and removes all Google Auto Ads / iframes cleanly.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { getCurrentTypingUser, TYPING_AUTH_EVENT } from '../_lib/auth';
 
-const AD_SELECTORS = [
+const AUTO_AD_SELECTORS = [
   'ins.adsbygoogle:not(.cbt-adslot ins.adsbygoogle)',
   '.google-auto-placed',
   '.adsbygoogle-noablate',
@@ -18,7 +20,25 @@ const AD_SELECTORS = [
 ].join(',');
 
 export default function TypingNoAdsGuard() {
+  const [isPro, setIsPro] = useState(false);
+
   useEffect(() => {
+    const sync = () => {
+      const user = getCurrentTypingUser();
+      setIsPro(user?.plan === 'pro');
+    };
+    sync();
+    window.addEventListener(TYPING_AUTH_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(TYPING_AUTH_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isPro) return;
+
     const w = window as unknown as {
       __cbtAdsChecked?: boolean;
       __cbtAdsOff?: boolean;
@@ -33,16 +53,15 @@ export default function TypingNoAdsGuard() {
     } catch { /* ignore */ }
 
     const sweep = () => {
-      document.querySelectorAll(AD_SELECTORS).forEach(el => el.remove());
+      document.querySelectorAll(AUTO_AD_SELECTORS).forEach(el => el.remove());
     };
     sweep();
     const mo = new MutationObserver(sweep);
     mo.observe(document.documentElement, { childList: true, subtree: true });
     return () => {
       mo.disconnect();
-      delete document.documentElement.dataset.cbtAds;
     };
-  }, []);
+  }, [isPro]);
 
   return null;
 }

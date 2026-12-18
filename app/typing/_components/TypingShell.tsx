@@ -155,7 +155,7 @@ export default function TypingShell({ children }: { children: React.ReactNode })
       <footer className="tp-footer">
         <div className="tp-container tp-footer-inner">
           <div style={{ fontSize: '0.88rem' }}>
-            <strong>CBTRank Typing Platform</strong> — Freemium Govt Exam Typing Practice (Ad-Free)
+            <strong>CBTRank Typing Platform</strong> — Freemium Govt Exam Typing Practice
           </div>
           <nav className="tp-footer-links" aria-label="Typing Footer Links">
             <Link href="/typing">Home</Link>

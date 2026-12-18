@@ -34,9 +34,9 @@ export default function TypingPrivacyPolicyPage() {
           </li>
         </ul>
 
-        <h2>2. Cookies &amp; Advertising Status</h2>
+        <h2>2. Cookies &amp; Advertising Policy (Freemium Tier)</h2>
         <p>
-          The typing platform routes under <code>/typing</code> currently run <strong>ad-free</strong> so aspirants can practice without popups, banners, or tracking scripts interfering with timed tests.
+          On <code>/typing</code>, Free tier visitors may see standard Google AdSense display units placed outside the active typing text box. Users who activate <strong>Pro Pass</strong> receive an <strong>ad-free</strong> workspace with ad requests paused cleanly in their browser.
         </p>
 
         <h2>3. External Links</h2>

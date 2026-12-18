@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import TypingAdSlot from './_components/TypingAdSlot';
 import TypingHomeClient from './_components/TypingHomeClient';
 import { TYPING_EXAMS } from './_data/exams';
 
@@ -61,10 +62,10 @@ export default function TypingHomePage() {
       <section className="tp-home-hero">
         <div className="tp-container tp-home-hero-grid">
           <div>
-            <div className="tp-pill">⌨️ Govt Exam Typing Suite • English &amp; Hindi</div>
+            <div className="tp-pill">⌨️ All-India Govt Typing Suite • Central &amp; State</div>
             <h1>Master Govt Exam Typing with Real Skill-Test Precision</h1>
             <p className="tp-home-hero-sub">
-              Practice SSC CHSL, CGL DEST, RRB NTPC, UPSSSC, High Court &amp; Odisha OSSC tests in a distraction-free workspace with official 5-keystroke Net WPM scoring and built-in Hindi layouts.
+              Practice SSC, RRB NTPC, DSSSB, KVS, CAPF, Supreme Court, High Courts, UPSSSC, Bihar BSSC, Rajasthan, MP CPCT &amp; Odisha OSSC in English and Hindi.
             </p>
             <div className="tp-btn-row">
               <Link href="/typing/test/ssc-chsl-english" className="tp-btn tp-btn-primary">
@@ -78,11 +79,11 @@ export default function TypingHomePage() {
             <div className="tp-hero-mini-metrics">
               <div>
                 <strong>{TYPING_EXAMS.length} Exam Presets</strong>
-                <span>English &amp; Hindi Modes</span>
+                <span>All-India Central &amp; State</span>
               </div>
               <div>
-                <strong>Zero Ads</strong>
-                <span>Clean Test Arena</span>
+                <strong>Ad-Free Pro Pass</strong>
+                <span>Distraction-Free Arena</span>
               </div>
               <div>
                 <strong>Kruti Dev &amp; Mangal</strong>
@@ -100,7 +101,7 @@ export default function TypingHomePage() {
               <span style={{ fontSize: '0.77rem', fontWeight: 700, color: '#cbd5e1' }}>
                 SSC CHSL SKILL TEST • 15:00
               </span>
-              <span className="tp-console-badge">AD-FREE</span>
+              <span className="tp-console-badge">EXAM MODE</span>
             </div>
 
             <div className="tp-console-metrics">
@@ -155,7 +156,7 @@ export default function TypingHomePage() {
           </div>
           <div className="tp-trust-item">
             <span className="tp-trust-icon" aria-hidden="true">🛡️</span>
-            <span>Zero Ads Inside Practice</span>
+            <span>Ad-Free Upgrade with Pro</span>
           </div>
         </div>
       </div>
@@ -201,6 +202,8 @@ export default function TypingHomePage() {
 
       {/* Interactive Categories & Exam Directory */}
       <TypingHomeClient showCategoryCards />
+
+      <TypingAdSlot placement="home_after_exams" format="horizontal" />
 
       {/* Formula Visual Breakdown */}
       <section className="tp-section" style={{ paddingTop: 0 }}>

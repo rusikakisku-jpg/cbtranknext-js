@@ -214,8 +214,8 @@ export default function DashboardClient() {
               : 'Free Forever Active:'}
           </strong>{' '}
           {user.plan === 'pro'
-            ? 'Passage 1, 2 & High-Difficulty Passage 3 are ready across all 13 exams.'
-            : 'Passage 1 & 2 are free forever. Activate Pro Preview anytime to practice High-Difficulty Passage 3.'}
+            ? 'All ads removed + Passage 1, 2 & High-Difficulty Passage 3 are ready across all 29 exams.'
+            : 'Passage 1 & 2 are free forever. Activate Pro Preview anytime for 100% ad-free practice & Passage 3.'}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <Link href="/typing/exams" className="tp-btn tp-btn-primary">
