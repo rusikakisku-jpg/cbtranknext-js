@@ -6,6 +6,7 @@ import {
   generateVerificationToken,
   getSessionUserFromRequest,
   getTypingD1,
+  hashTokenSha256,
 } from '../../../../typing/_lib/db';
 import { getPublicOrigin, sendTypingConfirmationEmail } from '../../../../typing/_lib/email';
 
@@ -46,10 +47,11 @@ export async function POST(req: Request) {
     }
 
     const verifyToken = generateVerificationToken();
+    const verifyTokenHash = await hashTokenSha256(verifyToken);
     const now = new Date().toISOString();
     await db
       .prepare('UPDATE typing_users SET verification_token = ?, verification_sent_at = ?, updated_at = ? WHERE id = ?')
-      .bind(verifyToken, now, now, String(row.id))
+      .bind(verifyTokenHash, now, now, String(row.id))
       .run();
 
     const origin = getPublicOrigin(req);

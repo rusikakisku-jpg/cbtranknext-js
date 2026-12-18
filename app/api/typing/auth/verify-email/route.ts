@@ -5,6 +5,7 @@ import {
   createTypingSessionToken,
   ensureTypingSchema,
   getTypingD1,
+  hashTokenSha256,
   mapUserRow,
   sessionCookieOptions,
 } from '../../../../typing/_lib/db';
@@ -22,10 +23,18 @@ async function verifyToken(req: Request, rawToken: string) {
 
   try {
     await ensureTypingSchema(db);
-    const found = await db
+    const tokenHash = await hashTokenSha256(token);
+    let found = await db
       .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, email_verified, created_at FROM typing_users WHERE verification_token = ? LIMIT 1')
-      .bind(token)
+      .bind(tokenHash)
       .all();
+    // Backward-compatibility only for in-flight pre-hash links (never accepts a stored sha256_v1$ hash directly)
+    if ((!found.results || found.results.length === 0) && !token.startsWith('sha256_v1$')) {
+      found = await db
+        .prepare('SELECT id, name, email, plan, target_exam, daily_goal_wpm, email_verified, created_at FROM typing_users WHERE verification_token = ? LIMIT 1')
+        .bind(token)
+        .all();
+    }
     const row = found.results?.[0];
     if (!row) {
       return NextResponse.json({ ok: false, error: 'Verification link is invalid or already used.' }, { status: 404 });

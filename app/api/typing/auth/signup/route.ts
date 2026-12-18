@@ -6,6 +6,7 @@ import {
   generateVerificationToken,
   getTypingD1,
   hashPasswordPbkdf2,
+  hashTokenSha256,
 } from '../../../../typing/_lib/db';
 import { getPublicOrigin, sendTypingConfirmationEmail } from '../../../../typing/_lib/email';
 
@@ -66,6 +67,7 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
     const passwordHash = await hashPasswordPbkdf2(password);
     const verifyToken = generateVerificationToken();
+    const verifyTokenHash = await hashTokenSha256(verifyToken);
 
     await db
       .prepare(
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
            email_verified, verification_token, verification_sent_at, created_at, updated_at
          ) VALUES (?, ?, ?, ?, 'free', '', 35, 0, ?, ?, ?, ?)`
       )
-      .bind(id, name, email, passwordHash, verifyToken, now, now, now)
+      .bind(id, name, email, passwordHash, verifyTokenHash, now, now, now)
       .run();
 
     const origin = getPublicOrigin(req);

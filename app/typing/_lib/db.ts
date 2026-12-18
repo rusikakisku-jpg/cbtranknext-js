@@ -181,6 +181,11 @@ export function generateVerificationToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(24)));
 }
 
+export async function hashTokenSha256(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', enc.encode(token));
+  return `sha256_v1$${toHex(digest)}`;
+}
+
 export async function hashPasswordPbkdf2(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);

@@ -5,6 +5,8 @@ import {
   ensureTypingSchema,
   getTypingD1,
   hashPasswordPbkdf2,
+  hashTokenSha256,
+  type D1DatabaseLike,
 } from '../../../../typing/_lib/db';
 import {
   getPublicOrigin,
@@ -12,6 +14,22 @@ import {
 } from '../../../../typing/_lib/email';
 
 const RESET_TTL_MS = 30 * 60 * 1000;
+
+async function findUserByResetToken(db: D1DatabaseLike, token: string): Promise<Record<string, unknown> | undefined> {
+  const tokenHash = await hashTokenSha256(token);
+  let found = await db
+    .prepare('SELECT id, email, reset_expires_at FROM typing_users WHERE reset_token = ? LIMIT 1')
+    .bind(tokenHash)
+    .all();
+  // Backward-compatibility only for in-flight pre-hash links (never accepts a stored sha256_v1$ hash directly)
+  if ((!found.results || found.results.length === 0) && !token.startsWith('sha256_v1$')) {
+    found = await db
+      .prepare('SELECT id, email, reset_expires_at FROM typing_users WHERE reset_token = ? LIMIT 1')
+      .bind(token)
+      .all();
+  }
+  return found.results?.[0];
+}
 
 export async function POST(req: Request) {
   const db = getTypingD1();
@@ -57,11 +75,12 @@ export async function POST(req: Request) {
 
       const now = new Date();
       const resetToken = `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '')}`;
+      const resetTokenHash = await hashTokenSha256(resetToken);
       const expiresAt = new Date(now.getTime() + RESET_TTL_MS).toISOString();
 
       await db
         .prepare('UPDATE typing_users SET reset_token = ?, reset_expires_at = ?, updated_at = ? WHERE id = ?')
-        .bind(resetToken, expiresAt, now.toISOString(), String(row.id || ''))
+        .bind(resetTokenHash, expiresAt, now.toISOString(), String(row.id || ''))
         .run();
 
       const resetUrl = `${getPublicOrigin(req)}/typing/forgot-password?resetToken=${encodeURIComponent(resetToken)}`;
@@ -100,11 +119,7 @@ export async function POST(req: Request) {
         );
       }
 
-      const found = await db
-        .prepare('SELECT id, email, reset_expires_at FROM typing_users WHERE reset_token = ? LIMIT 1')
-        .bind(token)
-        .all();
-      const row = found.results?.[0];
+      const row = await findUserByResetToken(db, token);
       if (!row || !(Date.parse(String(row.reset_expires_at || '')) > Date.now())) {
         return NextResponse.json(
           { ok: false, error: 'Invalid or expired password reset link. Please request a fresh reset email.' },
@@ -134,11 +149,7 @@ export async function POST(req: Request) {
         );
       }
 
-      const found = await db
-        .prepare('SELECT id, email, reset_expires_at FROM typing_users WHERE reset_token = ? LIMIT 1')
-        .bind(token)
-        .all();
-      const row = found.results?.[0];
+      const row = await findUserByResetToken(db, token);
       if (!row || !(Date.parse(String(row.reset_expires_at || '')) > Date.now())) {
         return NextResponse.json(
           { ok: false, error: 'Password reset link is invalid or expired. Please verify your email again.' },
