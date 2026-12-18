@@ -57,47 +57,80 @@ export default function TypingHomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
-      {/* Hero */}
+      {/* Hero with Live Exam Window Preview */}
       <section className="tp-hero">
         <div className="tp-container tp-hero-grid">
           <div>
             <div className="tp-pill">⌨️ Exam-Accurate Typing Simulator • English &amp; Hindi</div>
             <h1>Practice Typing the Way Government Exams Actually Test It</h1>
             <p>
-              Real exam timers, word-by-word error evaluation (Full &amp; Half Mistakes), Highlight ON/OFF toggle, and built-in Hindi Mangal InScript &amp; Remington support for SSC, RRB NTPC, UPSSSC, UP Police, Courts, and Odisha OSSC.
+              Real exam timers, Full &amp; Half mistake evaluation, Highlight ON/OFF mode, and built-in Hindi Mangal InScript &amp; Remington support for SSC, RRB NTPC, UPSSSC, UP Police, Courts, and Odisha OSSC.
             </p>
             <div className="tp-btn-row">
               <Link href="/typing/test/ssc-chsl-english" className="tp-btn tp-btn-primary">
-                Start English Exam Test →
+                Start SSC CHSL English →
               </Link>
               <Link href="/typing/test/upsssc-junior-assistant-hindi" className="tp-btn tp-btn-outline">
-                Start Hindi Typing Test
+                Start Hindi InScript / Kruti
               </Link>
             </div>
           </div>
 
-          <div className="tp-hero-card">
+          <div className="tp-hero-preview" aria-label="Simulator preview">
+            <div className="tp-preview-top">
+              <span className="tp-preview-dots" aria-hidden="true">
+                <span /><span /><span />
+              </span>
+              <span>LIVE EXAM PREVIEW • SSC CHSL 15 MIN</span>
+            </div>
+            <div className="tp-preview-passage tp-mono">
+              <span className="tp-preview-ok">Digital public infrastructure has </span>
+              <span className="tp-preview-cur">transformed</span>{' '}
+              the delivery of citizen services across districts...
+            </div>
             <div className="tp-hero-stats">
               <div className="tp-hero-stat">
-                <strong>{TYPING_EXAMS.length}</strong>
-                <span>Exam Simulators</span>
+                <strong>{TYPING_EXAMS.length} Exams</strong>
+                <span>SSC, RRB, UPSSSC, Courts</span>
               </div>
               <div className="tp-hero-stat">
-                <strong>2 Modes</strong>
-                <span>Highlight ON &amp; Exam OFF</span>
+                <strong>3 Hindi Modes</strong>
+                <span>InScript, Remington, OS IME</span>
               </div>
               <div className="tp-hero-stat">
-                <strong>Hindi + Eng</strong>
-                <span>InScript, Remington &amp; IME</span>
+                <strong>Exam Strict</strong>
+                <span>Highlight OFF &amp; Backspace Toggle</span>
               </div>
               <div className="tp-hero-stat">
                 <strong>100% Free</strong>
-                <span>Instant Net WPM &amp; Diff</span>
+                <span>Instant Net WPM &amp; Word Diff</span>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Feature Strip */}
+      <div className="tp-feature-strip">
+        <div className="tp-container tp-feature-grid">
+          <div className="tp-feature-item">
+            <span className="tp-feature-icon" aria-hidden="true">🎯</span>
+            <span>Exact Net WPM &amp; KDPH Formula</span>
+          </div>
+          <div className="tp-feature-item">
+            <span className="tp-feature-icon" aria-hidden="true">🔤</span>
+            <span>Built-in Mangal &amp; Remington</span>
+          </div>
+          <div className="tp-feature-item">
+            <span className="tp-feature-icon" aria-hidden="true">🔍</span>
+            <span>Word-by-Word Error Review</span>
+          </div>
+          <div className="tp-feature-item">
+            <span className="tp-feature-icon" aria-hidden="true">⚡</span>
+            <span>Zero Ads &amp; Distraction-Free</span>
+          </div>
+        </div>
+      </div>
 
       {/* Interactive Categories & Exam Directory */}
       <TypingHomeClient showCategoryCards />
@@ -112,7 +145,7 @@ export default function TypingHomePage() {
             <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
               Most central and state skill tests (SSC CHSL, CGL DEST, RRB NTPC, UPSSSC, and High Courts) normalize every <strong>5 keystrokes</strong> (including spaces) as 1 standard word.
             </p>
-            <ul style={{ margin: '0 0 12px', paddingLeft: 20, color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
+            <ul style={{ margin: '0 0 14px', paddingLeft: 20, color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
               <li><strong>Gross WPM:</strong> <code>(Total Keystrokes ÷ 5) ÷ Time in Minutes</code></li>
               <li><strong>Full Mistakes (1.0 error each):</strong> Omitting a word, adding an extra word, or substituting an incorrect spelling.</li>
               <li><strong>Half Mistakes (0.5 error each):</strong> Wrong capitalization or missing/incorrect punctuation marks.</li>

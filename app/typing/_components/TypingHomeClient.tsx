@@ -9,6 +9,14 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
   const [selectedLang, setSelectedLang] = useState<'All' | ExamLanguage>('All');
   const [query, setQuery] = useState('');
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const exam of TYPING_EXAMS) {
+      counts[exam.category] = (counts[exam.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return TYPING_EXAMS.filter(exam => {
@@ -30,7 +38,7 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
             <div className="tp-section-head">
               <div>
                 <h2>Exam Categories</h2>
-                <p>Select a recruitment board to filter official typing test simulators</p>
+                <p>Choose a recruitment board to filter official typing test simulators</p>
               </div>
               {selectedCategory !== 'All' && (
                 <button type="button" className="tp-btn tp-btn-soft" onClick={() => setSelectedCategory('All')}>
@@ -47,7 +55,10 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
                   className={`tp-cat-card${selectedCategory === cat.name ? ' active' : ''}`}
                   onClick={() => setSelectedCategory(prev => (prev === cat.name ? 'All' : cat.name))}
                 >
-                  <div className="tp-cat-icon" aria-hidden="true">{cat.icon}</div>
+                  <div className="tp-cat-top">
+                    <span className="tp-cat-icon" aria-hidden="true">{cat.icon}</span>
+                    <span className="tp-cat-count">{categoryCounts[cat.name] || 0} Tests</span>
+                  </div>
                   <h3>{cat.name}</h3>
                   <p>{cat.desc}</p>
                 </button>
@@ -132,11 +143,11 @@ export default function TypingHomeClient({ showCategoryCards = true }: { showCat
                     <p>{exam.summary}</p>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
-                      Max Err: {exam.maxErrorPercent}%
+                  <div className="tp-exam-footer">
+                    <span style={{ fontSize: '0.79rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
+                      Target: {exam.targetWpm} WPM • Max Err {exam.maxErrorPercent}%
                     </span>
-                    <Link href={`/typing/test/${exam.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 14px', fontSize: '0.86rem' }}>
+                    <Link href={`/typing/test/${exam.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 15px', fontSize: '0.86rem' }}>
                       Start Test →
                     </Link>
                   </div>

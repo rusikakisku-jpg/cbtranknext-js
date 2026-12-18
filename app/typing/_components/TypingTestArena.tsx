@@ -16,7 +16,25 @@ interface SavedAttempt {
   durationSec: number;
 }
 
+type FontSizeOption = 'sm' | 'md' | 'lg';
+
 const HISTORY_KEY = 'cbt_typing_history_v1';
+
+const INSCRIPT_HINTS: [string, string][] = [
+  ['e', 'ा'], ['f', 'ि'], ['r', 'ी'], ['g', 'ु'], ['t', 'ू'],
+  ['s', 'े'], ['w', 'ै'], ['a', 'ो'], ['q', 'ौ'], ['d', '्'],
+  ['x', 'ं'], ['k', 'क'], ['i', 'ग'], ['l', 'त'], ['o', 'द'],
+  ['h', 'प'], ['b', 'व'], ['c', 'म'], ['j', 'र'], ['n', 'ल'],
+  ['m', 'स'], ['u', 'ह'], ['v', 'न'], ['p', 'ज'], ['/', 'य'],
+];
+
+const REMINGTON_HINTS: [string, string][] = [
+  ['k', 'ा'], ['f', 'ि'], ['h', 'ी'], ['q', 'ु'], ['w', 'ू'],
+  ['s', 'े'], ['S', 'ै'], ['a', 'ं'], ['A', '।'], ['+', '्'],
+  ['d', 'क'], ['x', 'ग'], ['r', 'त'], ['n', 'द'], ['i', 'प'],
+  ['o', 'व'], ['e', 'म'], ['j', 'र'], ['y', 'ल'], ['l', 'स'],
+  ['g', 'ह'], ['u', 'न'], ['t', 'ज'], [';', 'य'], ['c', 'ब'],
+];
 
 function readHistory(slug: string): SavedAttempt[] {
   try {
@@ -49,6 +67,9 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
   const [durationMinutes, setDurationMinutes] = useState(exam.durationMinutes);
   const [highlightWords, setHighlightWords] = useState(exam.highlightDefault);
   const [allowBackspace, setAllowBackspace] = useState(exam.backspaceAllowed);
+  const [fontSize, setFontSize] = useState<FontSizeOption>('md');
+  const [showKeyHints, setShowKeyHints] = useState(false);
+  const [mistakesOnly, setMistakesOnly] = useState(false);
   const [keyboardMode, setKeyboardMode] = useState<KeyboardLayoutMode>(
     exam.language === 'Hindi' ? 'inscript' : 'native'
   );
@@ -104,6 +125,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
     setResult(evalRes);
     setFinished(true);
     setStarted(false);
+    setMistakesOnly(false);
 
     if (evalRes.typedWords > 0) {
       saveAttempt({
@@ -206,6 +228,13 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
     if (typedWords[i] === passageWords[i]) liveMatched++;
   }
   const liveAccuracy = completedCount > 0 ? Math.round((liveMatched / completedCount) * 1000) / 10 : 100;
+  const progressPercent = Math.min(100, Math.round((typedWords.length / Math.max(1, passageWords.length)) * 100));
+
+  const activeHints = keyboardMode === 'remington' ? REMINGTON_HINTS : INSCRIPT_HINTS;
+  const visibleDiff = useMemo(() => {
+    if (!result) return [];
+    return mistakesOnly ? result.diff.filter(d => d.status !== 'correct') : result.diff;
+  }, [result, mistakesOnly]);
 
   return (
     <div className={`tp-arena-wrap${fullscreen ? ' fullscreen' : ''}`}>
@@ -220,7 +249,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
               {' / '}
               <span>{exam.shortTitle}</span>
             </div>
-            <h1 style={{ margin: 0, fontSize: 'clamp(1.25rem, 2.4vw, 1.7rem)', fontWeight: 800 }}>
+            <h1 style={{ margin: 0, fontSize: 'clamp(1.25rem, 2.4vw, 1.72rem)', fontWeight: 800 }}>
               {exam.title}
             </h1>
           </div>
@@ -279,6 +308,19 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           </div>
 
           <div className="tp-controls-group">
+            <div className="tp-size-group" role="group" aria-label="Text size">
+              {(['sm', 'md', 'lg'] as const).map(sz => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={`tp-size-btn${fontSize === sz ? ' active' : ''}`}
+                  onClick={() => setFontSize(sz)}
+                >
+                  {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+                </button>
+              ))}
+            </div>
+
             <label className="tp-toggle">
               <input
                 type="checkbox"
@@ -294,19 +336,47 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
                 checked={allowBackspace}
                 onChange={e => setAllowBackspace(e.target.checked)}
               />
-              Allow Backspace
+              Backspace
             </label>
+
+            {isHindi && keyboardMode !== 'native' && (
+              <button
+                type="button"
+                className="tp-btn tp-btn-soft"
+                style={{ padding: '6px 11px', fontSize: '0.8rem' }}
+                onClick={() => setShowKeyHints(v => !v)}
+              >
+                {showKeyHints ? 'Hide Key Hints' : '⌨ Key Hints'}
+              </button>
+            )}
 
             <button
               type="button"
               className="tp-btn tp-btn-soft"
-              style={{ padding: '7px 12px', fontSize: '0.82rem' }}
+              style={{ padding: '6px 11px', fontSize: '0.8rem' }}
               onClick={() => setFullscreen(f => !f)}
             >
               {fullscreen ? 'Exit Focus' : '⛶ Focus Mode'}
             </button>
           </div>
         </div>
+
+        {/* Optional Hindi Keyboard Quick Cheat-Sheet */}
+        {isHindi && keyboardMode !== 'native' && showKeyHints && (
+          <div className="tp-keyguide">
+            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--tp-primary-dark)' }}>
+              {keyboardMode === 'remington' ? 'Built-in Remington (Kruti Dev Style)' : 'Built-in Mangal InScript'} Quick Key Reference
+            </div>
+            <div className="tp-keyguide-grid">
+              {activeHints.map(([k, ch]) => (
+                <div key={k} className="tp-keycap">
+                  <span>{k}</span>
+                  <span className="tp-hindi">{ch}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Live Metrics Bar */}
         <div className="tp-metrics-bar">
@@ -334,6 +404,18 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           </div>
         </div>
 
+        {/* Passage Progress Bar */}
+        {!finished && (
+          <div className="tp-progress-wrap">
+            <div className="tp-progress-track">
+              <div className="tp-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+            <div className="tp-progress-label tp-mono">
+              {typedWords.length}/{passageWords.length} ({progressPercent}%)
+            </div>
+          </div>
+        )}
+
         {/* Result Card (shown after submission / time up) */}
         {finished && result ? (
           <div className="tp-card">
@@ -341,12 +423,47 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
               <div>
                 <h2 style={{ margin: '0 0 6px', fontSize: '1.35rem', fontWeight: 800 }}>Typing Test Scorecard</h2>
                 <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-                  Target: <strong>{exam.targetWpm} WPM</strong> with max <strong>{exam.maxErrorPercent}%</strong> error
+                  Exam Target: <strong>{exam.targetWpm} Net WPM</strong> with max <strong>{exam.maxErrorPercent}%</strong> error
                 </p>
               </div>
               <span className={`tp-verdict ${result.passed ? 'pass' : 'fail'}`}>
                 {result.passed ? '✓ QUALIFIED TARGET' : '⚠ NEEDS MORE PRACTICE'}
               </span>
+            </div>
+
+            {/* Target Comparison Gauges */}
+            <div className="tp-gauge-grid">
+              <div className="tp-gauge-box">
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                  <span>Net Speed vs Cutoff</span>
+                  <span className="tp-mono">{result.netWpm} / {exam.targetWpm} WPM</span>
+                </div>
+                <div className="tp-progress-track">
+                  <div
+                    className="tp-progress-fill"
+                    style={{
+                      width: `${Math.min(100, Math.round((result.netWpm / Math.max(1, exam.targetWpm)) * 100))}%`,
+                      background: result.netWpm >= exam.targetWpm ? '#16a34a' : '#f59e0b',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="tp-gauge-box">
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', fontWeight: 700, marginBottom: 6 }}>
+                  <span>Error Rate vs Allowed Limit</span>
+                  <span className="tp-mono">{result.errorPercent}% / {exam.maxErrorPercent}% Max</span>
+                </div>
+                <div className="tp-progress-track">
+                  <div
+                    className="tp-progress-fill"
+                    style={{
+                      width: `${Math.min(100, Math.round((result.errorPercent / Math.max(1, exam.maxErrorPercent)) * 100))}%`,
+                      background: result.errorPercent <= exam.maxErrorPercent ? '#16a34a' : '#dc2626',
+                    }}
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="tp-metrics-bar" style={{ marginBottom: 18 }}>
@@ -374,12 +491,25 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
               </div>
             </div>
 
-            <h3 style={{ margin: '0 0 8px', fontSize: '1rem', fontWeight: 700 }}>Word-by-Word Error Review</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Word-by-Word Error Review</h3>
+              <label className="tp-toggle">
+                <input
+                  type="checkbox"
+                  checked={mistakesOnly}
+                  onChange={e => setMistakesOnly(e.target.checked)}
+                />
+                Show Mistakes Only
+              </label>
+            </div>
+
             <div className={`tp-diff-box${isHindi ? ' tp-hindi' : ''}`}>
-              {result.diff.length === 0 ? (
-                <span style={{ color: 'var(--tp-subtle)' }}>No words typed in this attempt.</span>
+              {visibleDiff.length === 0 ? (
+                <span style={{ color: 'var(--tp-subtle)' }}>
+                  {result.diff.length === 0 ? 'No words typed in this attempt.' : 'Zero mistakes found in this attempt!'}
+                </span>
               ) : (
-                result.diff.map((d, idx) => {
+                visibleDiff.map((d, idx) => {
                   if (d.status === 'correct') {
                     return <span key={idx} className="tp-word ok">{d.expected}</span>;
                   }
@@ -415,7 +545,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           <>
             {/* Reference Passage */}
             <div
-              className={`tp-passage-box${isHindi ? ' tp-hindi' : ''}`}
+              className={`tp-passage-box size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
               aria-label="Reference typing passage"
               onCopy={e => e.preventDefault()}
             >
@@ -447,7 +577,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
             {/* Input Box */}
             <textarea
               ref={textareaRef}
-              className={`tp-textarea${isHindi ? ' tp-hindi' : ''}`}
+              className={`tp-textarea size-${fontSize}${isHindi ? ' tp-hindi' : ''}`}
               value={typedText}
               onKeyDown={handleKeyDown}
               onChange={handleTextChange}
@@ -521,7 +651,7 @@ export default function TypingTestArena({ exam }: { exam: TypingExamConfig }) {
           </div>
         )}
 
-        {/* Official Exam Rules & Guide (Rich SEO & Educational Content) */}
+        {/* Official Exam Rules & Guide */}
         <section className="tp-card" style={{ marginTop: 22 }}>
           <h2 style={{ margin: '0 0 10px', fontSize: '1.25rem', fontWeight: 800 }}>
             {exam.title} — Official Skill Test Rules &amp; Preparation Guide
