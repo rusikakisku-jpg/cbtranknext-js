@@ -7,7 +7,7 @@ import { pickTypingEnv } from './db';
 
 export interface EmailSendResult {
   sent: boolean;
-  provider?: 'resend' | 'brevo';
+  provider?: 'resend' | 'brevo' | 'sendgrid';
   reason?: string;
 }
 
@@ -36,6 +36,7 @@ export async function sendTypingConfirmationEmail(params: {
   const { to, name, verifyUrl } = params;
   const resendKey = pickTypingEnv('RESEND_API_KEY');
   const brevoKey = pickTypingEnv('BREVO_API_KEY');
+  const sendgridKey = pickTypingEnv('SENDGRID_API_KEY');
   const fromHeader = pickTypingEnv('TYPING_EMAIL_FROM') || pickTypingEnv('EMAIL_FROM') || 'CBTRank Typing <noreply@cbtrank.com>';
 
   const subject = 'Confirm your CBTRank Typing account';
@@ -113,6 +114,34 @@ export async function sendTypingConfirmationEmail(params: {
       return { sent: false, provider: 'brevo', reason: `provider_http_${res.status}` };
     } catch {
       return { sent: false, provider: 'brevo', reason: 'network_error' };
+    }
+  }
+
+  if (sendgridKey) {
+    const match = fromHeader.match(/^(.*?)<([^>]+)>$/);
+    const senderName = match ? match[1].trim() || 'CBTRank Typing' : 'CBTRank Typing';
+    const senderEmail = match ? match[2].trim() : fromHeader;
+    try {
+      const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${sendgridKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: to, name: name || to }] }],
+          from: { email: senderEmail, name: senderName },
+          subject,
+          content: [
+            { type: 'text/plain', value: text },
+            { type: 'text/html', value: html },
+          ],
+        }),
+      });
+      if (res.ok) return { sent: true, provider: 'sendgrid' };
+      return { sent: false, provider: 'sendgrid', reason: `provider_http_${res.status}` };
+    } catch {
+      return { sent: false, provider: 'sendgrid', reason: 'network_error' };
     }
   }
 

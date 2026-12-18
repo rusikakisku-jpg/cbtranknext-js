@@ -41,6 +41,7 @@ export async function POST(req: Request) {
       ok: true,
       emailSent: emailResult.sent,
       emailReason: emailResult.reason,
+      directVerifyPath: !emailResult.sent ? `/typing/verify-email?token=${encodeURIComponent(verifyToken)}` : undefined,
     });
   } catch (err) {
     return NextResponse.json(

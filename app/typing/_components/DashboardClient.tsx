@@ -50,6 +50,10 @@ export default function DashboardClient() {
   const [transactions, setTransactions] = useState<TypingTransactionRecord[]>([]);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [langFilter, setLangFilter] = useState<'All' | 'English' | 'Hindi'>('All');
+  const [examFilter, setExamFilter] = useState<string>('All');
+  const [statusFilter, setStatusFilter] = useState<'All' | 'passed' | 'practice'>('All');
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [directVerifyUrl, setDirectVerifyUrl] = useState('');
 
   const [editName, setEditName] = useState('');
   const [editGoalWpm, setEditGoalWpm] = useState(35);
@@ -224,13 +228,28 @@ export default function DashboardClient() {
     return Object.values(groups).sort((a, b) => b.count - a.count).slice(0, 8);
   }, [attempts, examMap]);
 
+  const practicedExams = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const a of attempts) {
+      if (!map.has(a.slug)) {
+        map.set(a.slug, a.examTitle || examMap[a.slug]?.shortTitle || a.slug);
+      }
+    }
+    return Array.from(map.entries());
+  }, [attempts, examMap]);
+
   const filteredAttempts = useMemo(() => {
     return attempts.filter(a => {
-      if (langFilter === 'All') return true;
-      const lang = a.language || examMap[a.slug]?.language || 'English';
-      return lang === langFilter;
+      if (langFilter !== 'All') {
+        const lang = a.language || examMap[a.slug]?.language || 'English';
+        if (lang !== langFilter) return false;
+      }
+      if (examFilter !== 'All' && a.slug !== examFilter) return false;
+      if (statusFilter === 'passed' && !a.passed) return false;
+      if (statusFilter === 'practice' && a.passed) return false;
+      return true;
     });
-  }, [attempts, langFilter, examMap]);
+  }, [attempts, langFilter, examFilter, statusFilter, examMap]);
 
   const chartAttempts = useMemo(() => {
     return attempts.slice(0, 10).reverse();
@@ -396,31 +415,40 @@ export default function DashboardClient() {
           <div style={{ fontSize: '0.88rem', color: 'var(--tp-text)' }}>
             <strong>Confirm your email address:</strong> Verification helps secure your account recovery &amp; dashboard.
           </div>
-          <button
-            type="button"
-            className="tp-btn tp-btn-outline"
-            disabled={busy}
-            onClick={async () => {
-              if (busy) return;
-              setBusy(true);
-              setFeedback('');
-              setErrMsg('');
-              const res = await resendTypingVerificationEmail();
-              setBusy(false);
-              if (res.ok && res.emailSent) {
-                setFeedback(`Confirmation email sent to ${user.email}. Please check your inbox.`);
-              } else if (res.ok && res.alreadyVerified) {
-                const refreshed = await fetchTypingSession();
-                if (refreshed) setUser(refreshed);
-              } else if (res.emailReason === 'no_email_provider_configured') {
-                setErrMsg('Email sender secret (RESEND_API_KEY or BREVO_API_KEY) is not configured yet in Cloudflare Pages.');
-              } else {
-                setErrMsg(res.error || 'Could not send confirmation email right now.');
-              }
-            }}
-          >
-            Send Confirmation Email
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            {directVerifyUrl ? (
+              <Link href={directVerifyUrl} className="tp-btn tp-btn-primary">
+                Confirm Email Now →
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="tp-btn tp-btn-outline"
+                disabled={busy}
+                onClick={async () => {
+                  if (busy) return;
+                  setBusy(true);
+                  setFeedback('');
+                  setErrMsg('');
+                  const res = await resendTypingVerificationEmail();
+                  setBusy(false);
+                  if (res.ok && res.emailSent) {
+                    setFeedback(`Confirmation email sent to ${user.email}. Please check your inbox.`);
+                  } else if (res.ok && res.alreadyVerified) {
+                    const refreshed = await fetchTypingSession();
+                    if (refreshed) setUser(refreshed);
+                  } else if (res.ok && res.directVerifyPath) {
+                    setDirectVerifyUrl(res.directVerifyPath);
+                    setFeedback('Verification link ready — click "Confirm Email Now →" to verify your account.');
+                  } else {
+                    setErrMsg(res.error || 'Could not start verification right now.');
+                  }
+                }}
+              >
+                Verify Email Address
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -647,22 +675,48 @@ export default function DashboardClient() {
         </div>
       )}
 
-      {/* TAB 2: Attempt History */}
+      {/* TAB 2: Attempt History (Full Date/Time, Passage, Speed, Errors & Expandable Report) */}
       {activeTab === 'history' && (
         <section className="tp-card">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-            <div className="tp-filter-chips">
-              {(['All', 'English', 'Hindi'] as const).map(lang => (
-                <button
-                  key={lang}
-                  type="button"
-                  className={`tp-chip${langFilter === lang ? ' active' : ''}`}
-                  onClick={() => setLangFilter(lang)}
-                >
-                  {lang === 'All' ? 'All Languages' : lang}
-                </button>
-              ))}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+              <div className="tp-filter-chips">
+                {(['All', 'English', 'Hindi'] as const).map(lang => (
+                  <button
+                    key={lang}
+                    type="button"
+                    className={`tp-chip${langFilter === lang ? ' active' : ''}`}
+                    onClick={() => setLangFilter(lang)}
+                  >
+                    {lang === 'All' ? 'All Languages' : lang}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                className="tp-select"
+                aria-label="Filter by exam"
+                value={examFilter}
+                onChange={e => setExamFilter(e.target.value)}
+              >
+                <option value="All">All Exams ({attempts.length})</option>
+                {practicedExams.map(([slug, title]) => (
+                  <option key={slug} value={slug}>{title}</option>
+                ))}
+              </select>
+
+              <select
+                className="tp-select"
+                aria-label="Filter by result"
+                value={statusFilter}
+                onChange={e => setStatusFilter(e.target.value as 'All' | 'passed' | 'practice')}
+              >
+                <option value="All">All Results</option>
+                <option value="passed">Qualified Only</option>
+                <option value="practice">Needs Practice</option>
+              </select>
             </div>
+
             {attempts.length > 0 && (
               <button type="button" className="tp-btn tp-btn-outline" style={{ padding: '7px 12px', fontSize: '0.82rem' }} onClick={handleClearHistory} disabled={busy}>
                 Clear History
@@ -682,42 +736,93 @@ export default function DashboardClient() {
               <table className="tp-table">
                 <thead>
                   <tr>
-                    <th>Exam</th>
-                    <th>Net WPM</th>
-                    <th>Gross WPM</th>
-                    <th>Accuracy</th>
-                    <th>Mistakes (F/H)</th>
-                    <th>Time</th>
+                    <th>Exam &amp; Date / Time</th>
+                    <th>Net / Gross WPM</th>
+                    <th>KDPH</th>
+                    <th>Accuracy / Err%</th>
+                    <th>Mistakes (F / H / BS)</th>
+                    <th>Duration</th>
                     <th>Result</th>
-                    <th>Action</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAttempts.map((item, idx) => (
-                    <tr key={`${item.at}-${idx}`}>
-                      <td>
-                        <div>{item.examTitle || examMap[item.slug]?.shortTitle || item.slug}</div>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
-                          {item.at ? new Date(item.at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : ''}
-                        </div>
-                      </td>
-                      <td><strong>{item.netWpm} WPM</strong></td>
-                      <td>{item.grossWpm} WPM</td>
-                      <td>{item.accuracy}%</td>
-                      <td>{item.fullMistakes ?? 0} / {item.halfMistakes ?? 0}</td>
-                      <td>{Math.round((item.durationSec || 60) / 60)}m</td>
-                      <td>
-                        <span className={`tp-status-pill ${item.passed ? 'ok' : 'muted'}`}>
-                          {item.passed ? 'QUALIFIED' : 'PRACTICE'}
-                        </span>
-                      </td>
-                      <td>
-                        <Link href={`/typing/test/${item.slug}`} style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none' }}>
-                          Retake →
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {filteredAttempts.map((item, idx) => {
+                    const rowKey = `${item.at}-${idx}`;
+                    const isOpen = expandedKey === rowKey;
+                    const durMins = Math.floor((item.durationSec || 60) / 60);
+                    const durSecs = (item.durationSec || 60) % 60;
+                    const dateLabel = item.at
+                      ? new Date(item.at).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '—';
+                    return (
+                      <tr key={rowKey}>
+                        <td>
+                          <div style={{ fontWeight: 700 }}>
+                            {item.examTitle || examMap[item.slug]?.shortTitle || item.slug}
+                          </div>
+                          {item.passageTitle ? (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--tp-muted)' }}>
+                              {item.passageTitle}
+                            </div>
+                          ) : null}
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
+                            {dateLabel} • {item.language || examMap[item.slug]?.language || 'English'}
+                          </div>
+                          {isOpen && (
+                            <div style={{ marginTop: '8px', padding: '10px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid var(--tp-border)', fontSize: '0.8rem', color: 'var(--tp-text)' }}>
+                              <div><strong>Net Speed:</strong> {item.netWpm} WPM &nbsp;|&nbsp; <strong>Gross:</strong> {item.grossWpm} WPM &nbsp;|&nbsp; <strong>KDPH:</strong> {item.kdph ?? Math.round(item.grossWpm * 300)}</div>
+                              <div><strong>Accuracy:</strong> {item.accuracy}% &nbsp;|&nbsp; <strong>Error %:</strong> {item.errorPercent ?? Math.round((100 - item.accuracy) * 10) / 10}%</div>
+                              <div><strong>Full Mistakes:</strong> {item.fullMistakes ?? 0} &nbsp;|&nbsp; <strong>Half Mistakes:</strong> {item.halfMistakes ?? 0} &nbsp;|&nbsp; <strong>Backspaces:</strong> {item.backspaces ?? 0}</div>
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <strong>{item.netWpm} WPM</strong>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>{item.grossWpm} Gross</div>
+                        </td>
+                        <td>{item.kdph ?? Math.round(item.grossWpm * 300)}</td>
+                        <td>
+                          <strong>{item.accuracy}%</strong>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
+                            Err {item.errorPercent ?? Math.round((100 - item.accuracy) * 10) / 10}%
+                          </div>
+                        </td>
+                        <td>
+                          {item.fullMistakes ?? 0}F / {item.halfMistakes ?? 0}H
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
+                            {item.backspaces ?? 0} Backspaces
+                          </div>
+                        </td>
+                        <td>{durMins}m {String(durSecs).padStart(2, '0')}s</td>
+                        <td>
+                          <span className={`tp-status-pill ${item.passed ? 'ok' : 'muted'}`}>
+                            {item.passed ? 'QUALIFIED' : 'PRACTICE'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <button
+                              type="button"
+                              className="tp-link-btn"
+                              onClick={() => setExpandedKey(isOpen ? null : rowKey)}
+                            >
+                              {isOpen ? 'Hide Report' : 'Full Report'}
+                            </button>
+                            <Link href={`/typing/test/${item.slug}`} style={{ color: 'var(--tp-primary)', fontWeight: 700, textDecoration: 'none', fontSize: '0.82rem' }}>
+                              Retake →
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

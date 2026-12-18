@@ -2907,3 +2907,108 @@
 .cbt-typing-root .tp-profile-dd-logout:hover {
   background: #fee2e2;
 }
+
+/* ── Premium All-Device Responsive Profile Page (/typing/profile) ── */
+.cbt-typing-root .tp-prof-card {
+  background: #ffffff;
+  border: 1px solid var(--tp-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--tp-shadow);
+  margin-bottom: 20px;
+}
+
+.cbt-typing-root .tp-prof-cover {
+  height: 112px;
+  background:
+    radial-gradient(circle at 85% 22%, rgba(45, 212, 191, 0.25), transparent 44%),
+    radial-gradient(circle at 12% 85%, rgba(59, 130, 246, 0.28), transparent 48%),
+    linear-gradient(135deg, #0b132b 0%, #1e3a8a 58%, #0f766e 100%);
+}
+
+.cbt-typing-root .tp-prof-head {
+  padding: 0 26px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.cbt-typing-root .tp-prof-identity {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+  margin-top: -38px;
+}
+
+.cbt-typing-root .tp-prof-avatar {
+  width: 82px;
+  height: 82px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+  flex-shrink: 0;
+}
+
+.cbt-typing-root .tp-prof-meta {
+  padding-top: 44px;
+  min-width: 0;
+}
+
+.cbt-typing-root .tp-prof-log-item {
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: #f8fafc;
+  border: 1px solid var(--tp-border);
+  display: grid;
+  gap: 6px;
+}
+
+.cbt-typing-root .tp-prof-log-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbt-typing-root .tp-prof-log-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--tp-muted);
+}
+
+@media (max-width: 640px) {
+  .cbt-typing-root .tp-prof-cover {
+    height: 86px;
+  }
+  .cbt-typing-root .tp-prof-head {
+    padding: 0 16px 18px;
+  }
+  .cbt-typing-root .tp-prof-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: -34px;
+    gap: 10px;
+  }
+  .cbt-typing-root .tp-prof-avatar {
+    width: 68px;
+    height: 68px;
+    font-size: 1.6rem;
+    border-radius: 16px;
+  }
+  .cbt-typing-root .tp-prof-meta {
+    padding-top: 0;
+  }
+}

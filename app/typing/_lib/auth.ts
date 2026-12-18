@@ -322,10 +322,24 @@ export async function purchaseTypingPlan(
   }
 }
 
-export async function resendTypingVerificationEmail(): Promise<{ ok: boolean; emailSent?: boolean; alreadyVerified?: boolean; emailReason?: string; error?: string }> {
+export async function resendTypingVerificationEmail(): Promise<{
+  ok: boolean;
+  emailSent?: boolean;
+  alreadyVerified?: boolean;
+  emailReason?: string;
+  directVerifyPath?: string;
+  error?: string;
+}> {
   try {
     const res = await fetch('/api/typing/auth/resend-verification', { method: 'POST' });
-    return (await res.json()) as { ok: boolean; emailSent?: boolean; alreadyVerified?: boolean; emailReason?: string; error?: string };
+    return (await res.json()) as {
+      ok: boolean;
+      emailSent?: boolean;
+      alreadyVerified?: boolean;
+      emailReason?: string;
+      directVerifyPath?: string;
+      error?: string;
+    };
   } catch {
     return { ok: false, error: 'Network error while sending verification email.' };
   }
