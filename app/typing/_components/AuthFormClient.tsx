@@ -6,9 +6,10 @@ import { useEffect, useState } from 'react';
 import {
   loginTypingUser,
   registerTypingUser,
+  requestTypingPasswordReset,
   resendTypingVerificationEmail,
   resetTypingUserPassword,
-  verifyTypingUserEmail,
+  verifyTypingResetToken,
 } from '../_lib/auth';
 
 function EyeToggleButton({
@@ -54,7 +55,10 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'reset'>('none');
+  const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'sent' | 'reset'>('none');
+  const [resetToken, setResetToken] = useState('');
+  const [resetSentEmail, setResetSentEmail] = useState('');
+  const [checkingResetLink, setCheckingResetLink] = useState(false);
   const [pendingEmail, setPendingEmail] = useState('');
   const [pendingEmailSent, setPendingEmailSent] = useState<boolean | null>(null);
   const [resendBusy, setResendBusy] = useState(false);
@@ -69,16 +73,60 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     if (nextParam && nextParam.startsWith('/typing')) {
       setNextPath(nextParam);
     }
+
+    const rt = params.get('resetToken');
+    if (rt) {
+      let active = true;
+      setCheckingResetLink(true);
+      setError('');
+      setSuccess('');
+      verifyTypingResetToken(rt).then(res => {
+        if (!active) return;
+        setCheckingResetLink(false);
+        if (!res.ok) {
+          setForgotStep('verify');
+          setResetToken('');
+          setError(res.error);
+          return;
+        }
+        setResetToken(rt);
+        setEmail(res.email);
+        setForgotStep('reset');
+        setSuccess('Email verified! Set your new password below.');
+      });
+      return () => {
+        active = false;
+      };
+    }
   }, []);
 
   const exitForgotFlow = () => {
     setForgotStep('none');
+    setResetToken('');
+    setResetSentEmail('');
+    setCheckingResetLink(false);
     setPendingEmail('');
     setPendingEmailSent(null);
     setNewPassword('');
     setConfirmPassword('');
     setError('');
     setSuccess('');
+  };
+
+  const handleResendResetEmail = async () => {
+    const targetEmail = resetSentEmail || email;
+    if (resendBusy || !targetEmail) return;
+    setResendBusy(true);
+    setError('');
+    setSuccess('');
+    const res = await requestTypingPasswordReset(targetEmail);
+    setResendBusy(false);
+    if (!res.ok) {
+      setError(res.error);
+      return;
+    }
+    setResetSentEmail(res.email);
+    setSuccess(`Fresh password reset link sent to ${res.email}. Please check your inbox and spam folder.`);
   };
 
   const handleResendConfirmation = async () => {
@@ -116,18 +164,26 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
 
     if (forgotStep === 'verify') {
       setBusy(true);
-      const check = await verifyTypingUserEmail(email);
+      const check = await requestTypingPasswordReset(email);
       setBusy(false);
       if (!check.ok) {
         setError(check.error);
         return;
       }
-      setForgotStep('reset');
-      setSuccess('Email verified! Set your new password below.');
+      setResetSentEmail(check.email);
+      setForgotStep('sent');
+      setSuccess(
+        `Password reset link sent to ${check.email}. Click the link in your inbox to set a new password.`
+      );
       return;
     }
 
     if (forgotStep === 'reset') {
+      if (!resetToken) {
+        setForgotStep('verify');
+        setError('Please verify your email via the reset link before setting a new password.');
+        return;
+      }
       if (newPassword.length < 6) {
         setError('New password must be at least 6 characters.');
         return;
@@ -137,7 +193,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         return;
       }
       setBusy(true);
-      const res = await resetTypingUserPassword({ email, newPassword });
+      const res = await resetTypingUserPassword({ token: resetToken, newPassword });
       setBusy(false);
       if (!res.ok) {
         setError(res.error);
@@ -146,8 +202,10 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       setPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setResetToken('');
       setForgotStep('none');
       setSuccess('Password updated! You can now login with your new password.');
+      router.replace('/typing/login');
       return;
     }
 
@@ -198,7 +256,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
     router.push(nextPath);
   };
 
-  const isForgot = forgotStep !== 'none';
+  const isForgot = forgotStep !== 'none' || checkingResetLink;
   const isPendingConfirm = Boolean(pendingEmail);
 
   return (
@@ -230,25 +288,39 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
             <h1 style={{ margin: isForgot || isPendingConfirm ? '0 0 6px' : 0, fontSize: '1.52rem', fontWeight: 800, color: 'var(--tp-text)', letterSpacing: '-0.02em' }}>
               {isPendingConfirm
                 ? 'Confirm Your Email'
-                : forgotStep === 'verify'
-                  ? 'Reset Your Password'
-                  : forgotStep === 'reset'
-                    ? 'Set New Password'
-                    : mode === 'signup'
-                      ? 'Create Free Student Account'
-                      : 'Sign In to Your Account'}
+                : checkingResetLink
+                  ? 'Verifying Reset Link'
+                  : forgotStep === 'verify'
+                    ? 'Reset Your Password'
+                    : forgotStep === 'sent'
+                      ? 'Check Your Inbox'
+                      : forgotStep === 'reset'
+                        ? 'Set New Password'
+                        : mode === 'signup'
+                          ? 'Create Free Student Account'
+                          : 'Sign In to Your Account'}
             </h1>
             {isPendingConfirm && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
                 Activation required for <strong>{pendingEmail}</strong>. Click the link sent to your inbox to activate your account and sign in.
               </p>
             )}
-            {!isPendingConfirm && forgotStep === 'verify' && (
+            {!isPendingConfirm && checkingResetLink && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
-                Enter your registered email ID to verify your account first.
+                Validating your password reset link, please wait...
               </p>
             )}
-            {!isPendingConfirm && forgotStep === 'reset' && (
+            {!isPendingConfirm && !checkingResetLink && forgotStep === 'verify' && (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
+                Enter your registered email ID. We will send a reset verification link to your email first.
+              </p>
+            )}
+            {!isPendingConfirm && !checkingResetLink && forgotStep === 'sent' && (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
+                Reset link sent to <strong>{resetSentEmail}</strong>. Open your email and click the verification link to set a new password.
+              </p>
+            )}
+            {!isPendingConfirm && !checkingResetLink && forgotStep === 'reset' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
                 Verified account: <strong>{email.trim().toLowerCase()}</strong>
               </p>
@@ -258,7 +330,11 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           {error && <div className="tp-alert-err">{error}</div>}
           {success && <div className="tp-alert-ok">{success}</div>}
 
-          {isPendingConfirm ? (
+          {checkingResetLink ? (
+            <div style={{ textAlign: 'center', padding: '18px 0', fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
+              Verifying email reset link...
+            </div>
+          ) : isPendingConfirm ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center' }}>
               <div
                 style={{
@@ -291,6 +367,38 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                   exitForgotFlow();
                   if (mode !== 'login') router.push('/typing/login');
                 }}
+              >
+                ← Back to Login
+              </button>
+            </div>
+          ) : forgotStep === 'sent' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center' }}>
+              <div
+                style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  fontSize: '0.85rem',
+                  color: '#475569',
+                  lineHeight: 1.55,
+                }}
+              >
+                For account security, you can set a new password only after clicking the reset link sent to your email (valid for 30 minutes).
+              </div>
+              <button
+                type="button"
+                className="tp-auth-submit"
+                onClick={handleResendResetEmail}
+                disabled={resendBusy}
+              >
+                {resendBusy ? 'Sending Email...' : 'Resend Reset Link'}
+              </button>
+              <button
+                type="button"
+                className="tp-link-btn"
+                style={{ alignSelf: 'center', marginTop: '4px' }}
+                onClick={exitForgotFlow}
               >
                 ← Back to Login
               </button>
@@ -345,12 +453,13 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                       type="button"
                       className="tp-link-btn"
                       onClick={() => {
+                        setResetToken('');
                         setForgotStep('verify');
                         setError('');
                         setSuccess('');
                       }}
                     >
-                      Change Email
+                      Request New Link
                     </button>
                   </div>
                   <div className="tp-pass-wrap">
@@ -460,7 +569,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
               {busy
                 ? 'Please wait...'
                 : forgotStep === 'verify'
-                  ? 'Verify Email'
+                  ? 'Send Reset Link'
                   : forgotStep === 'reset'
                     ? 'Update Password'
                     : mode === 'signup'

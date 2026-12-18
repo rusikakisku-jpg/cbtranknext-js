@@ -80,6 +80,8 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
       email_verified INTEGER NOT NULL DEFAULT 0,
       verification_token TEXT NOT NULL DEFAULT '',
       verification_sent_at TEXT NOT NULL DEFAULT '',
+      reset_token TEXT NOT NULL DEFAULT '',
+      reset_expires_at TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     )`,
@@ -140,6 +142,12 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
     }
     if (!cols.has('verification_sent_at')) {
       alters.push(`ALTER TABLE typing_users ADD COLUMN verification_sent_at TEXT NOT NULL DEFAULT ''`);
+    }
+    if (!cols.has('reset_token')) {
+      alters.push(`ALTER TABLE typing_users ADD COLUMN reset_token TEXT NOT NULL DEFAULT ''`);
+    }
+    if (!cols.has('reset_expires_at')) {
+      alters.push(`ALTER TABLE typing_users ADD COLUMN reset_expires_at TEXT NOT NULL DEFAULT ''`);
     }
     for (const sql of alters) {
       await db.prepare(sql).run();

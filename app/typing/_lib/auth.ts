@@ -180,38 +180,76 @@ export async function logoutTypingUser(): Promise<void> {
   setLocalTypingSession(null);
 }
 
-export async function verifyTypingUserEmail(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function requestTypingPasswordReset(email: string): Promise<
+  | { ok: true; email: string; emailSent: boolean }
+  | { ok: false; error: string }
+> {
   try {
     const res = await fetch('/api/typing/auth/forgot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ step: 'verify', email }),
+      body: JSON.stringify({ step: 'request', email }),
     });
-    const json = (await res.json()) as { ok?: boolean; error?: string };
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || 'No registered account found with this email.' };
+    const json = (await res.json()) as {
+      ok?: boolean;
+      email?: string;
+      emailSent?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !json.ok || !json.emailSent) {
+      return {
+        ok: false,
+        error: json.error || 'Could not send password reset email right now.',
+      };
     }
-    return { ok: true };
+    return {
+      ok: true,
+      email: json.email || email.trim().toLowerCase(),
+      emailSent: Boolean(json.emailSent),
+    };
   } catch {
-    return { ok: false, error: 'Network error while verifying email.' };
+    return { ok: false, error: 'Network error while sending reset email.' };
+  }
+}
+
+export async function verifyTypingResetToken(token: string): Promise<
+  | { ok: true; email: string }
+  | { ok: false; error: string }
+> {
+  try {
+    const res = await fetch('/api/typing/auth/forgot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step: 'verify_token', token }),
+    });
+    const json = (await res.json()) as { ok?: boolean; email?: string; error?: string };
+    if (!res.ok || !json.ok || !json.email) {
+      return {
+        ok: false,
+        error: json.error || 'Invalid or expired password reset link.',
+      };
+    }
+    return { ok: true, email: json.email };
+  } catch {
+    return { ok: false, error: 'Network error while verifying reset link.' };
   }
 }
 
 export async function resetTypingUserPassword(params: {
-  email: string;
+  token: string;
   newPassword: string;
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<{ ok: true; email?: string } | { ok: false; error: string }> {
   try {
     const res = await fetch('/api/typing/auth/forgot', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ step: 'reset', ...params }),
     });
-    const json = (await res.json()) as { ok?: boolean; error?: string };
+    const json = (await res.json()) as { ok?: boolean; email?: string; error?: string };
     if (!res.ok || !json.ok) {
       return { ok: false, error: json.error || 'Unable to reset password.' };
     }
-    return { ok: true };
+    return { ok: true, email: json.email };
   } catch {
     return { ok: false, error: 'Network error while updating password.' };
   }
