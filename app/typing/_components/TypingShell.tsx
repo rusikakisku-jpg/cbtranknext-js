@@ -36,9 +36,9 @@ export default function TypingShell({ children }: { children: React.ReactNode })
             <Link href="/typing/test/free-practice-english" className="tp-nav-cta">
               Start Practice
             </Link>
-            <Link href="/" title="Back to CBTRank Answer Key Portal">
-              CBTRank Home ↗
-            </Link>
+            <a href="https://cbtrank.com/" title="Go to CBTRank Answerkey Calculator">
+              Answerkey Calculator
+            </a>
           </nav>
 
           <button
@@ -68,9 +68,9 @@ export default function TypingShell({ children }: { children: React.ReactNode })
           <Link href="/typing/test/free-practice-hindi" onClick={() => setMenuOpen(false)}>
             Start Hindi Practice
           </Link>
-          <Link href="/" onClick={() => setMenuOpen(false)}>
-            CBTRank Home ↗
-          </Link>
+          <a href="https://cbtrank.com/" onClick={() => setMenuOpen(false)}>
+            Answerkey Calculator
+          </a>
         </div>
       </header>
 

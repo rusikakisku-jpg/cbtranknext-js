@@ -7,13 +7,12 @@
 import { useEffect } from 'react';
 
 const AD_SELECTORS = [
-  'ins.adsbygoogle',
+  'ins.adsbygoogle:not(.cbt-adslot ins.adsbygoogle)',
   '.google-auto-placed',
   '.adsbygoogle-noablate',
   'iframe[id^="aswift_"]',
   'iframe[id^="google_ads_iframe"]',
   'div[id^="google_ads_"]',
-  '.cbt-adslot',
   '.fc-consent-root',
   '.fc-ab-root',
 ].join(',');
@@ -41,6 +40,7 @@ export default function TypingNoAdsGuard() {
     mo.observe(document.documentElement, { childList: true, subtree: true });
     return () => {
       mo.disconnect();
+      delete document.documentElement.dataset.cbtAds;
     };
   }, []);
 

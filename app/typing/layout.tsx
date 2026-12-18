@@ -15,18 +15,6 @@ export const metadata: Metadata = {
 export default function TypingLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <script
-        id="cbt-typing-no-ads"
-        dangerouslySetInnerHTML={{
-          __html:
-            "window.__cbtAdsChecked=true;window.__cbtAdsOff=true;document.documentElement.dataset.cbtAds='off';(window.adsbygoogle=window.adsbygoogle||[]).pauseAdRequests=1;",
-        }}
-      />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
-        precedence="default"
-      />
       <TypingNoAdsGuard />
       <TypingShell>{children}</TypingShell>
     </>
