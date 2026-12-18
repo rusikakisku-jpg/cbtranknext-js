@@ -1,13 +1,14 @@
 /**
- * Edge-compatible transactional confirmation email sender for /typing signup.
- * Supports Resend (`RESEND_API_KEY`) and Brevo (`BREVO_API_KEY`) configured via
- * Cloudflare Pages Environment Variables / Secrets. Never throws if unconfigured.
+ * Native Cloudflare Email Service sender for /typing confirmation emails.
+ * Zero 3rd-party services: uses Cloudflare's built-in SEND_EMAIL binding (when
+ * available) or Cloudflare Email Service REST API with CLOUDFLARE_ACCOUNT_ID +
+ * CLOUDFLARE_EMAIL_API_TOKEN configured in Cloudflare Pages Secrets.
  */
-import { pickTypingEnv } from './db';
+import { getTypingEnv, pickTypingEnv } from './db';
 
 export interface EmailSendResult {
   sent: boolean;
-  provider?: 'resend' | 'brevo' | 'sendgrid';
+  provider?: 'cloudflare-binding' | 'cloudflare-rest';
   reason?: string;
 }
 
@@ -17,6 +18,17 @@ function escapeHtml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function parseFromHeader(rawFrom: string): { name: string; email: string } {
+  const match = rawFrom.match(/^(.*?)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim() || 'CBTRank Typing',
+      email: match[2].trim(),
+    };
+  }
+  return { name: 'CBTRank Typing', email: rawFrom.trim() };
 }
 
 export function getPublicOrigin(req: Request): string {
@@ -34,10 +46,11 @@ export async function sendTypingConfirmationEmail(params: {
   verifyUrl: string;
 }): Promise<EmailSendResult> {
   const { to, name, verifyUrl } = params;
-  const resendKey = pickTypingEnv('RESEND_API_KEY');
-  const brevoKey = pickTypingEnv('BREVO_API_KEY');
-  const sendgridKey = pickTypingEnv('SENDGRID_API_KEY');
-  const fromHeader = pickTypingEnv('TYPING_EMAIL_FROM') || pickTypingEnv('EMAIL_FROM') || 'CBTRank Typing <noreply@cbtrank.com>';
+  const fromHeader =
+    pickTypingEnv('TYPING_EMAIL_FROM') ||
+    pickTypingEnv('EMAIL_FROM') ||
+    'CBTRank Typing <noreply@cbtrank.com>';
+  const sender = parseFromHeader(fromHeader);
 
   const subject = 'Confirm your CBTRank Typing account';
   const safeName = escapeHtml(name || 'Aspirant');
@@ -68,82 +81,66 @@ export async function sendTypingConfirmationEmail(params: {
 
   const text = `Welcome to CBTRank Typing, ${name || 'Aspirant'}!\n\nConfirm your email address by visiting:\n${verifyUrl}\n`;
 
-  if (resendKey) {
+  // 1. Prefer native Cloudflare Workers/Pages Email Service binding if bound in runtime
+  const env = getTypingEnv();
+  const emailBinding = (env.SEND_EMAIL ?? env.EMAIL) as
+    | { send?: (msg: Record<string, unknown>) => Promise<unknown> }
+    | undefined;
+  if (emailBinding && typeof emailBinding.send === 'function') {
     try {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromHeader,
-          to: [to],
-          subject,
-          html,
-          text,
-        }),
+      await emailBinding.send({
+        from: { email: sender.email, name: sender.name },
+        to,
+        subject,
+        html,
+        text,
       });
-      if (res.ok) return { sent: true, provider: 'resend' };
-      return { sent: false, provider: 'resend', reason: `provider_http_${res.status}` };
+      return { sent: true, provider: 'cloudflare-binding' };
     } catch {
-      return { sent: false, provider: 'resend', reason: 'network_error' };
+      return { sent: false, provider: 'cloudflare-binding', reason: 'binding_send_failed' };
     }
   }
 
-  if (brevoKey) {
-    const match = fromHeader.match(/^(.*?)<([^>]+)>$/);
-    const senderName = match ? match[1].trim() || 'CBTRank Typing' : 'CBTRank Typing';
-    const senderEmail = match ? match[2].trim() : fromHeader;
+  // 2. Native Cloudflare Email Service REST API (works directly inside Cloudflare Pages, zero 3rd party)
+  const accountId =
+    pickTypingEnv('CLOUDFLARE_ACCOUNT_ID') ||
+    pickTypingEnv('CF_ACCOUNT_ID');
+  const apiToken =
+    pickTypingEnv('CLOUDFLARE_EMAIL_API_TOKEN') ||
+    pickTypingEnv('CF_EMAIL_API_TOKEN') ||
+    pickTypingEnv('CLOUDFLARE_API_TOKEN');
+
+  if (accountId && apiToken) {
     try {
-      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          'api-key': brevoKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          sender: { name: senderName, email: senderEmail },
-          to: [{ email: to, name: name || to }],
-          subject,
-          htmlContent: html,
-          textContent: text,
-        }),
-      });
-      if (res.ok) return { sent: true, provider: 'brevo' };
-      return { sent: false, provider: 'brevo', reason: `provider_http_${res.status}` };
+      const res = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/email/sending/send`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            to,
+            from: { email: sender.email, name: sender.name },
+            subject,
+            html,
+            text,
+          }),
+        }
+      );
+      if (res.ok) {
+        const json = (await res.json().catch(() => ({}))) as { success?: boolean };
+        if (json.success !== false) {
+          return { sent: true, provider: 'cloudflare-rest' };
+        }
+        return { sent: false, provider: 'cloudflare-rest', reason: 'cloudflare_api_rejected' };
+      }
+      return { sent: false, provider: 'cloudflare-rest', reason: `cloudflare_http_${res.status}` };
     } catch {
-      return { sent: false, provider: 'brevo', reason: 'network_error' };
+      return { sent: false, provider: 'cloudflare-rest', reason: 'network_error' };
     }
   }
 
-  if (sendgridKey) {
-    const match = fromHeader.match(/^(.*?)<([^>]+)>$/);
-    const senderName = match ? match[1].trim() || 'CBTRank Typing' : 'CBTRank Typing';
-    const senderEmail = match ? match[2].trim() : fromHeader;
-    try {
-      const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${sendgridKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          personalizations: [{ to: [{ email: to, name: name || to }] }],
-          from: { email: senderEmail, name: senderName },
-          subject,
-          content: [
-            { type: 'text/plain', value: text },
-            { type: 'text/html', value: html },
-          ],
-        }),
-      });
-      if (res.ok) return { sent: true, provider: 'sendgrid' };
-      return { sent: false, provider: 'sendgrid', reason: `provider_http_${res.status}` };
-    } catch {
-      return { sent: false, provider: 'sendgrid', reason: 'network_error' };
-    }
-  }
-
-  return { sent: false, reason: 'no_email_provider_configured' };
+  return { sent: false, reason: 'cloudflare_email_not_configured' };
 }

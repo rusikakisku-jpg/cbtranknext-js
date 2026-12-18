@@ -433,7 +433,7 @@ export default function DashboardClient() {
                   if (refreshed) setUser(refreshed);
                 } else if (res.ok && !res.emailSent) {
                   setErrMsg(
-                    'Email sender (RESEND_API_KEY / BREVO_API_KEY) is not configured yet in Cloudflare Pages Secrets.'
+                    'Cloudflare Email Service is not configured yet (add CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN in Cloudflare Pages Secrets).'
                   );
                 } else {
                   setErrMsg(res.error || 'Could not start verification right now.');

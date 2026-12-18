@@ -103,7 +103,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       setSuccess(`Confirmation link resent to ${pendingEmail}. Please check your inbox and spam folder.`);
     } else {
       setError(
-        'Email delivery requires RESEND_API_KEY (or BREVO_API_KEY / SENDGRID_API_KEY) in Cloudflare Pages Secrets.'
+        'Cloudflare Email Service is not configured yet (add CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_EMAIL_API_TOKEN in Cloudflare Pages Secrets).'
       );
     }
   };
@@ -178,7 +178,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
         );
       } else {
         setError(
-          'Account registered as inactive, but confirmation email could not be sent because no mail API key (RESEND_API_KEY / BREVO_API_KEY) is configured in Cloudflare Pages.'
+          'Account registered as inactive, but confirmation email could not be sent yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_API_TOKEN in Cloudflare Pages Secrets.'
         );
       }
       return;
