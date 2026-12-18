@@ -330,8 +330,8 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
               </p>
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'sent' && (
-              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
-                We sent a reset link to <strong>{resetSentEmail}</strong>.
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.6 }}>
+                We have sent a verification link to <strong>{resetSentEmail}</strong>. Please check your inbox or spam folder to verify your email and reset your password.
               </p>
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'reset' && (
@@ -382,7 +382,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
                   if (mode !== 'login') router.push('/typing/login');
                 }}
               >
-                ← Back to Login
+                Back to Login
               </button>
             </div>
           ) : forgotStep === 'sent' ? (
@@ -401,7 +401,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
                 style={{ alignSelf: 'center', marginTop: '4px' }}
                 onClick={exitForgotFlow}
               >
-                ← Back to Login
+                Back to Login
               </button>
             </div>
           ) : (
@@ -428,7 +428,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
                   <label htmlFor="tp-auth-email">Email ID</label>
                   {forgotStep === 'verify' && (
                     <button type="button" className="tp-link-btn" onClick={exitForgotFlow}>
-                      ← Back to Login
+                      Back to Login
                     </button>
                   )}
                 </div>
@@ -505,7 +505,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
 
                 <div style={{ textAlign: 'right', marginBottom: '14px' }}>
                   <button type="button" className="tp-link-btn" onClick={exitForgotFlow}>
-                    ← Back to Login
+                    Back to Login
                   </button>
                 </div>
               </>
@@ -516,7 +516,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
                 <div className="tp-field-label-row">
                   <label htmlFor="tp-auth-password">Password</label>
                   {mode === 'login' && (
-                    <Link href="/typing/reset-password" className="tp-link-btn">
+                    <Link href="/typing/forgot-password" className="tp-link-btn">
                       Forgot Password?
                     </Link>
                   )}

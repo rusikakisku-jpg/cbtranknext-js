@@ -1695,11 +1695,13 @@
   font-size: 0.81rem;
   font-weight: 700;
   color: var(--tp-primary);
+  text-decoration: none;
   cursor: pointer;
 }
 
 .cbt-typing-root .tp-link-btn:hover {
-  text-decoration: underline;
+  color: #1d4ed8;
+  text-decoration: none;
 }
 
 .cbt-typing-root .tp-pass-wrap {
