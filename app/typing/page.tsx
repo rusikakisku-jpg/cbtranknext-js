@@ -27,7 +27,7 @@ const FAQS = [
   },
   {
     q: 'Is CBTRank Typing free to use without registration?',
-    a: 'Yes, all English and Hindi typing exams and custom practice drills are 100% free with instant scorecards and local progress tracking in your browser.',
+    a: 'Yes. Passage 1 and Passage 2 across all 13 English & Hindi exams are Free Forever with instant scorecards, and you can optionally create an account to unlock Pro Pass Preview and track WPM history.',
   },
 ];
 
@@ -57,103 +57,188 @@ export default function TypingHomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webAppSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
-      {/* Hero with Live Exam Window Preview */}
-      <section className="tp-hero">
-        <div className="tp-container tp-hero-grid">
+      {/* Modern Hero Section */}
+      <section className="tp-home-hero">
+        <div className="tp-container tp-home-hero-grid">
           <div>
-            <div className="tp-pill">⌨️ Exam-Accurate Typing Simulator • English &amp; Hindi</div>
-            <h1>Practice Typing the Way Government Exams Actually Test It</h1>
-            <p>
-              Real exam timers, Full &amp; Half mistake evaluation, Highlight ON/OFF mode, and built-in Hindi Mangal InScript &amp; Remington support for SSC, RRB NTPC, UPSSSC, UP Police, Courts, and Odisha OSSC.
+            <div className="tp-pill">⌨️ Govt Exam Typing Suite • English &amp; Hindi</div>
+            <h1>Master Govt Exam Typing with Real Skill-Test Precision</h1>
+            <p className="tp-home-hero-sub">
+              Practice SSC CHSL, CGL DEST, RRB NTPC, UPSSSC, High Court &amp; Odisha OSSC tests in a distraction-free workspace with official 5-keystroke Net WPM scoring and built-in Hindi layouts.
             </p>
             <div className="tp-btn-row">
               <Link href="/typing/test/ssc-chsl-english" className="tp-btn tp-btn-primary">
                 Start SSC CHSL English →
               </Link>
-              <Link href="/typing/test/upsssc-junior-assistant-hindi" className="tp-btn tp-btn-outline">
-                Start Hindi InScript / Kruti
+              <Link href="/typing/exams" className="tp-btn tp-btn-outline">
+                Browse All {TYPING_EXAMS.length} Exams
               </Link>
+            </div>
+
+            <div className="tp-hero-mini-metrics">
+              <div>
+                <strong>{TYPING_EXAMS.length} Exam Presets</strong>
+                <span>English &amp; Hindi Modes</span>
+              </div>
+              <div>
+                <strong>Zero Ads</strong>
+                <span>Clean Test Arena</span>
+              </div>
+              <div>
+                <strong>Kruti Dev &amp; Mangal</strong>
+                <span>Built-in Browser Mapping</span>
+              </div>
             </div>
           </div>
 
-          <div className="tp-hero-preview" aria-label="Simulator preview">
-            <div className="tp-preview-top">
+          {/* Interactive-style Console Showcase */}
+          <div className="tp-hero-console" aria-label="Live exam simulator overview">
+            <div className="tp-console-topbar">
               <span className="tp-preview-dots" aria-hidden="true">
                 <span /><span /><span />
               </span>
-              <span>LIVE EXAM PREVIEW • SSC CHSL 15 MIN</span>
+              <span style={{ fontSize: '0.77rem', fontWeight: 700, color: '#cbd5e1' }}>
+                SSC CHSL SKILL TEST • 15:00
+              </span>
+              <span className="tp-console-badge">AD-FREE</span>
             </div>
+
+            <div className="tp-console-metrics">
+              <div className="tp-console-metric">
+                <span>Target</span>
+                <strong>35 WPM</strong>
+              </div>
+              <div className="tp-console-metric">
+                <span>Timer</span>
+                <strong>15 Min</strong>
+              </div>
+              <div className="tp-console-metric">
+                <span>Max Error</span>
+                <strong>7%</strong>
+              </div>
+              <div className="tp-console-metric">
+                <span>Hindi</span>
+                <strong>InScript</strong>
+              </div>
+            </div>
+
             <div className="tp-preview-passage tp-mono">
               <span className="tp-preview-ok">Digital public infrastructure has </span>
               <span className="tp-preview-cur">transformed</span>{' '}
-              the delivery of citizen services across districts...
+              the delivery of transparent citizen services across districts with verifiable speed...
             </div>
-            <div className="tp-hero-stats">
-              <div className="tp-hero-stat">
-                <strong>{TYPING_EXAMS.length} Exams</strong>
-                <span>SSC, RRB, UPSSSC, Courts</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>3 Hindi Modes</strong>
-                <span>InScript, Remington, OS IME</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>Exam Strict</strong>
-                <span>Highlight OFF &amp; Backspace Toggle</span>
-              </div>
-              <div className="tp-hero-stat">
-                <strong>100% Free</strong>
-                <span>Instant Net WPM &amp; Word Diff</span>
-              </div>
+
+            <div className="tp-console-footer">
+              <span>Highlight ON/OFF • Backspace Rules • Word Diff</span>
+              <Link href="/typing/test/free-practice-english" style={{ color: '#93c5fd', fontWeight: 700, textDecoration: 'none' }}>
+                Quick 1-Min Warmup →
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Feature Strip */}
-      <div className="tp-feature-strip">
-        <div className="tp-container tp-feature-grid">
-          <div className="tp-feature-item">
-            <span className="tp-feature-icon" aria-hidden="true">🎯</span>
-            <span>Exact Net WPM &amp; KDPH Formula</span>
+      {/* Feature Trust Bar */}
+      <div className="tp-trust-bar">
+        <div className="tp-container tp-trust-grid">
+          <div className="tp-trust-item">
+            <span className="tp-trust-icon" aria-hidden="true">🎯</span>
+            <span>Exact 5-Keystroke Formula</span>
           </div>
-          <div className="tp-feature-item">
-            <span className="tp-feature-icon" aria-hidden="true">🔤</span>
-            <span>Built-in Mangal &amp; Remington</span>
+          <div className="tp-trust-item">
+            <span className="tp-trust-icon" aria-hidden="true">🔤</span>
+            <span>Kruti Dev &amp; Mangal Built-in</span>
           </div>
-          <div className="tp-feature-item">
-            <span className="tp-feature-icon" aria-hidden="true">🔍</span>
+          <div className="tp-trust-item">
+            <span className="tp-trust-icon" aria-hidden="true">📊</span>
             <span>Word-by-Word Error Review</span>
           </div>
-          <div className="tp-feature-item">
-            <span className="tp-feature-icon" aria-hidden="true">⚡</span>
-            <span>Zero Ads &amp; Distraction-Free</span>
+          <div className="tp-trust-item">
+            <span className="tp-trust-icon" aria-hidden="true">🛡️</span>
+            <span>Zero Ads Inside Practice</span>
           </div>
         </div>
       </div>
 
+      {/* 3 Simple Steps Workflow */}
+      <section className="tp-section" style={{ paddingBottom: '8px' }}>
+        <div className="tp-container">
+          <div className="tp-section-head">
+            <div>
+              <h2>How CBTRank Typing Prepares You</h2>
+              <p>Built for daily speed building and real exam simulation</p>
+            </div>
+            <Link href="/typing/pricing" className="tp-btn tp-btn-outline">
+              View Free &amp; Pro Plans →
+            </Link>
+          </div>
+
+          <div className="tp-grid-3">
+            <div className="tp-step-card">
+              <div className="tp-step-num">01</div>
+              <h3 style={{ margin: '0 0 6px', fontSize: '1.06rem', fontWeight: 800 }}>Select Official Exam Preset</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
+                Pick from SSC CHSL, CGL DEST, RRB NTPC, UPSSSC, High Court, or OSSC with matching target WPM and error caps.
+              </p>
+            </div>
+            <div className="tp-step-card">
+              <div className="tp-step-num">02</div>
+              <h3 style={{ margin: '0 0 6px', fontSize: '1.06rem', fontWeight: 800 }}>Practice Exam Conditions</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
+                Toggle highlight OFF, disable backspace if needed, switch fonts A-/A/A+, or use built-in Hindi Remington / Inscript.
+              </p>
+            </div>
+            <div className="tp-step-card">
+              <div className="tp-step-num">03</div>
+              <h3 style={{ margin: '0 0 6px', fontSize: '1.06rem', fontWeight: 800 }}>Review Full &amp; Half Mistakes</h3>
+              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
+                Check exact Net WPM, KDPH, skipped/extra words, and save attempts automatically in your Student Dashboard.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Interactive Categories & Exam Directory */}
       <TypingHomeClient showCategoryCards />
 
-      {/* How Speed & Errors Are Calculated */}
+      {/* Formula Visual Breakdown */}
       <section className="tp-section" style={{ paddingTop: 0 }}>
         <div className="tp-container">
           <div className="tp-card">
-            <h2 style={{ margin: '0 0 12px', fontSize: '1.35rem', fontWeight: 800 }}>
-              How Government Typing Exams Calculate Speed &amp; Mistakes
-            </h2>
-            <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
-              Most central and state skill tests (SSC CHSL, CGL DEST, RRB NTPC, UPSSSC, and High Courts) normalize every <strong>5 keystrokes</strong> (including spaces) as 1 standard word.
-            </p>
-            <ul style={{ margin: '0 0 14px', paddingLeft: 20, color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
-              <li><strong>Gross WPM:</strong> <code>(Total Keystrokes ÷ 5) ÷ Time in Minutes</code></li>
-              <li><strong>Full Mistakes (1.0 error each):</strong> Omitting a word, adding an extra word, or substituting an incorrect spelling.</li>
-              <li><strong>Half Mistakes (0.5 error each):</strong> Wrong capitalization or missing/incorrect punctuation marks.</li>
-              <li><strong>Net WPM:</strong> <code>Gross WPM − (Total Error Words ÷ Time in Minutes)</code></li>
-            </ul>
-            <Link href="/typing/guides" className="tp-btn tp-btn-soft">
-              Read Complete Exam Rules &amp; Hindi Font Guide →
-            </Link>
+            <div className="tp-formula-shell">
+              <div>
+                <span className="tp-eyebrow">Official Evaluation Logic</span>
+                <h2 style={{ margin: '12px 0 10px', fontSize: '1.45rem', fontWeight: 800 }}>
+                  How Govt Typing Tests Score Speed &amp; Accuracy
+                </h2>
+                <p style={{ margin: '0 0 16px', color: 'var(--tp-muted)', fontSize: '0.94rem', lineHeight: 1.65 }}>
+                  Most central and state typing exams (SSC, RRB NTPC, UPSSSC &amp; High Courts) count every <strong>5 keystrokes</strong> (including spaces) as 1 standard word so fair comparison holds across passages.
+                </p>
+                <Link href="/typing/guides" className="tp-btn tp-btn-primary">
+                  Explore Rules &amp; Hindi Key Charts →
+                </Link>
+              </div>
+
+              <div className="tp-formula-tiles">
+                <div className="tp-formula-tile">
+                  <strong>Gross WPM</strong>
+                  <span>(Total Keystrokes ÷ 5) ÷ Minutes</span>
+                </div>
+                <div className="tp-formula-tile">
+                  <strong>Full Mistake (1.0)</strong>
+                  <span>Skipped, extra, or misspelled word</span>
+                </div>
+                <div className="tp-formula-tile">
+                  <strong>Half Mistake (0.5)</strong>
+                  <span>Case slip or punctuation mismatch</span>
+                </div>
+                <div className="tp-formula-tile">
+                  <strong>Net Speed (WPM)</strong>
+                  <span>Gross WPM − (Error Words ÷ Minutes)</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -164,10 +249,10 @@ export default function TypingHomePage() {
           <div className="tp-section-head">
             <div>
               <h2>Frequently Asked Questions</h2>
-              <p>Everything you need to know before starting your typing practice</p>
+              <p>Quick answers for SSC, RRB &amp; State typing aspirants</p>
             </div>
           </div>
-          <div className="tp-faq-list">
+          <div className="tp-faq-grid">
             {FAQS.map((item, idx) => (
               <div key={idx} className="tp-faq-item">
                 <h3>{item.q}</h3>

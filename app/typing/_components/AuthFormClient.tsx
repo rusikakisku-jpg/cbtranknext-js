@@ -164,8 +164,8 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
             </Link>
           </div>
 
-          <div style={{ marginBottom: '18px' }}>
-            <h1 style={{ margin: isForgot ? '0 0 6px' : 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--tp-text)' }}>
+          <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+            <h1 style={{ margin: isForgot ? '0 0 6px' : 0, fontSize: '1.52rem', fontWeight: 800, color: 'var(--tp-text)', letterSpacing: '-0.02em' }}>
               {forgotStep === 'verify'
                 ? 'Reset Your Password'
                 : forgotStep === 'reset'
