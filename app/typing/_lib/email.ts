@@ -180,7 +180,6 @@ async function dispatchCloudflareEmail(params: {
 }
 
 function buildBrandedEmailHtml(params: {
-  badge: string;
   heading: string;
   greeting: string;
   bodyText: string;
@@ -188,7 +187,6 @@ function buildBrandedEmailHtml(params: {
   ctaUrl: string;
   securityNote: string;
 }): string {
-  const badge = escapeHtml(params.badge);
   const heading = escapeHtml(params.heading);
   const greeting = escapeHtml(params.greeting);
   const bodyText = escapeHtml(params.bodyText);
@@ -213,14 +211,9 @@ function buildBrandedEmailHtml(params: {
             <td style="background-color:#0f172a;background-image:linear-gradient(135deg,#0f172a 0%,#1e3a8a 60%,#1d4ed8 100%);padding:26px 32px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="left" valign="middle">
-                    <span style="display:inline-block;font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
+                  <td align="center" valign="middle">
+                    <span style="display:inline-block;font-size:19px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">
                       &#9000;&nbsp;CBTRank <span style="color:#93c5fd;">Typing</span>
-                    </span>
-                  </td>
-                  <td align="right" valign="middle">
-                    <span style="display:inline-block;padding:5px 11px;border-radius:999px;background-color:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);color:#e0f2fe;font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">
-                      ${badge}
                     </span>
                   </td>
                 </tr>
@@ -265,10 +258,9 @@ function buildBrandedEmailHtml(params: {
           <tr>
             <td style="padding:18px 32px 24px 32px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
               <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;color:#334155;">
-                CBTRank Typing Platform
+                CBTRank Typing
               </p>
               <p style="margin:0;font-size:11px;line-height:1.5;color:#94a3b8;">
-                Exam-Accurate Typing Suite &bull; SSC, RRB, Courts &amp; State Govt Skill Tests<br/>
                 This is an automated account security email from cbtrank.com/typing.
               </p>
             </td>
@@ -290,7 +282,6 @@ export async function sendTypingConfirmationEmail(params: {
   const { to, name, verifyUrl } = params;
   const displayName = name || 'Aspirant';
   const html = buildBrandedEmailHtml({
-    badge: 'Email Verification',
     heading: 'Confirm Your Email Address',
     greeting: `Hi ${displayName},`,
     bodyText:
@@ -317,7 +308,6 @@ export async function sendTypingPasswordResetEmail(params: {
   const { to, name, resetUrl } = params;
   const displayName = name || 'Aspirant';
   const html = buildBrandedEmailHtml({
-    badge: 'Password Reset',
     heading: 'Reset Your Account Password',
     greeting: `Hi ${displayName},`,
     bodyText:

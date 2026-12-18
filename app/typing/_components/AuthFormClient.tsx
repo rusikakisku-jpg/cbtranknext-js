@@ -326,7 +326,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' | 'r
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'verify' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
-                Enter your registered email ID. We will send a reset verification link to your email first.
+                Enter your registered email ID. We will send a reset verification link to your email.
               </p>
             )}
             {!isPendingConfirm && !checkingResetLink && forgotStep === 'sent' && (
