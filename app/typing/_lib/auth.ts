@@ -89,7 +89,21 @@ export async function registerTypingUser(params: {
   name: string;
   email: string;
   password: string;
-}): Promise<{ ok: true; user: TypingUser; emailSent?: boolean; emailReason?: string } | { ok: false; error: string }> {
+}): Promise<
+  | {
+      ok: true;
+      pendingVerification: true;
+      email: string;
+      emailSent?: boolean;
+      emailReason?: string;
+    }
+  | {
+      ok: false;
+      pendingVerification?: boolean;
+      email?: string;
+      error: string;
+    }
+> {
   try {
     const res = await fetch('/api/typing/auth/signup', {
       method: 'POST',
@@ -98,16 +112,27 @@ export async function registerTypingUser(params: {
     });
     const json = (await res.json()) as {
       ok?: boolean;
-      user?: TypingUser;
+      pendingVerification?: boolean;
+      email?: string;
       emailSent?: boolean;
       emailReason?: string;
       error?: string;
     };
-    if (!res.ok || !json.ok || !json.user) {
-      return { ok: false, error: json.error || 'Unable to create account.' };
+    if (!res.ok || !json.ok || !json.pendingVerification || !json.email) {
+      return {
+        ok: false,
+        pendingVerification: Boolean(json.pendingVerification),
+        email: json.email,
+        error: json.error || 'Unable to create account.',
+      };
     }
-    setLocalTypingSession(json.user);
-    return { ok: true, user: json.user, emailSent: Boolean(json.emailSent), emailReason: json.emailReason };
+    return {
+      ok: true,
+      pendingVerification: true,
+      email: json.email,
+      emailSent: Boolean(json.emailSent),
+      emailReason: json.emailReason,
+    };
   } catch {
     return { ok: false, error: 'Network error while creating account.' };
   }
@@ -116,16 +141,30 @@ export async function registerTypingUser(params: {
 export async function loginTypingUser(params: {
   email: string;
   password: string;
-}): Promise<{ ok: true; user: TypingUser } | { ok: false; error: string }> {
+}): Promise<
+  | { ok: true; user: TypingUser }
+  | { ok: false; pendingVerification?: boolean; email?: string; error: string }
+> {
   try {
     const res = await fetch('/api/typing/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     });
-    const json = (await res.json()) as { ok?: boolean; user?: TypingUser; error?: string };
+    const json = (await res.json()) as {
+      ok?: boolean;
+      user?: TypingUser;
+      pendingVerification?: boolean;
+      email?: string;
+      error?: string;
+    };
     if (!res.ok || !json.ok || !json.user) {
-      return { ok: false, error: json.error || 'Invalid email or password.' };
+      return {
+        ok: false,
+        pendingVerification: Boolean(json.pendingVerification),
+        email: json.email,
+        error: json.error || 'Invalid email or password.',
+      };
     }
     setLocalTypingSession(json.user);
     return { ok: true, user: json.user };
@@ -322,22 +361,24 @@ export async function purchaseTypingPlan(
   }
 }
 
-export async function resendTypingVerificationEmail(): Promise<{
+export async function resendTypingVerificationEmail(email?: string): Promise<{
   ok: boolean;
   emailSent?: boolean;
   alreadyVerified?: boolean;
   emailReason?: string;
-  directVerifyPath?: string;
   error?: string;
 }> {
   try {
-    const res = await fetch('/api/typing/auth/resend-verification', { method: 'POST' });
+    const res = await fetch('/api/typing/auth/resend-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(email ? { email } : {}),
+    });
     return (await res.json()) as {
       ok: boolean;
       emailSent?: boolean;
       alreadyVerified?: boolean;
       emailReason?: string;
-      directVerifyPath?: string;
       error?: string;
     };
   } catch {

@@ -2,13 +2,10 @@ export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
 import {
-  createTypingSessionToken,
   ensureTypingSchema,
   generateVerificationToken,
   getTypingD1,
   hashPasswordPbkdf2,
-  sessionCookieOptions,
-  type TypingUserRow,
 } from '../../../../typing/_lib/db';
 import { getPublicOrigin, sendTypingConfirmationEmail } from '../../../../typing/_lib/email';
 
@@ -41,10 +38,26 @@ export async function POST(req: Request) {
 
   try {
     await ensureTypingSchema(db);
-    const existing = await db.prepare('SELECT id FROM typing_users WHERE email = ? LIMIT 1').bind(email).all();
-    if (existing.results && existing.results.length > 0) {
+    const existing = await db
+      .prepare('SELECT id, email_verified FROM typing_users WHERE email = ? LIMIT 1')
+      .bind(email)
+      .all();
+    const existingRow = existing.results?.[0];
+
+    if (existingRow) {
+      if (Number(existingRow.email_verified || 0) === 1) {
+        return NextResponse.json(
+          { ok: false, error: 'An account with this email already exists. Please login instead.' },
+          { status: 409 }
+        );
+      }
       return NextResponse.json(
-        { ok: false, error: 'An account with this email already exists. Please login instead.' },
+        {
+          ok: false,
+          pendingVerification: true,
+          email,
+          error: 'This email is registered and awaiting email confirmation. Please check your inbox or resend the confirmation email.',
+        },
         { status: 409 }
       );
     }
@@ -68,26 +81,14 @@ export async function POST(req: Request) {
     const verifyUrl = `${origin}/typing/verify-email?token=${encodeURIComponent(verifyToken)}`;
     const emailResult = await sendTypingConfirmationEmail({ to: email, name, verifyUrl });
 
-    const user: TypingUserRow = {
-      id,
-      name,
-      email,
-      plan: 'free',
-      targetExam: '',
-      dailyGoalWpm: 35,
-      emailVerified: false,
-      createdAt: now,
-    };
-
-    const { token, maxAge } = await createTypingSessionToken(id);
-    const res = NextResponse.json({
+    // Strict Email Activation: do NOT set session cookie until verification link is confirmed.
+    return NextResponse.json({
       ok: true,
-      user,
+      pendingVerification: true,
+      email,
       emailSent: emailResult.sent,
       emailReason: emailResult.reason,
     });
-    res.cookies.set({ ...sessionCookieOptions(req, maxAge), value: token });
-    return res;
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : 'Unable to create account.' },

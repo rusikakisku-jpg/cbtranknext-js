@@ -46,6 +46,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: 'Invalid email or password.' }, { status: 401 });
     }
 
+    if (Number(row.email_verified || 0) !== 1) {
+      return NextResponse.json(
+        {
+          ok: false,
+          pendingVerification: true,
+          email,
+          error: 'Account inactive. Please confirm your email using the verification link sent to your inbox.',
+        },
+        { status: 403 }
+      );
+    }
+
     const user = mapUserRow(row);
     const { token, maxAge } = await createTypingSessionToken(user.id);
     const response = NextResponse.json({ ok: true, user });

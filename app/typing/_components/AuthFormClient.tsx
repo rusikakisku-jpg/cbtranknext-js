@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import {
   loginTypingUser,
   registerTypingUser,
+  resendTypingVerificationEmail,
   resetTypingUserPassword,
   verifyTypingUserEmail,
 } from '../_lib/auth';
@@ -54,6 +55,9 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [forgotStep, setForgotStep] = useState<'none' | 'verify' | 'reset'>('none');
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [pendingEmailSent, setPendingEmailSent] = useState<boolean | null>(null);
+  const [resendBusy, setResendBusy] = useState(false);
   const [nextPath, setNextPath] = useState('/typing/dashboard');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -69,10 +73,39 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
 
   const exitForgotFlow = () => {
     setForgotStep('none');
+    setPendingEmail('');
+    setPendingEmailSent(null);
     setNewPassword('');
     setConfirmPassword('');
     setError('');
     setSuccess('');
+  };
+
+  const handleResendConfirmation = async () => {
+    if (resendBusy || !pendingEmail) return;
+    setResendBusy(true);
+    setError('');
+    setSuccess('');
+    const res = await resendTypingVerificationEmail(pendingEmail);
+    setResendBusy(false);
+    if (!res.ok) {
+      setError(res.error || 'Unable to resend confirmation email.');
+      return;
+    }
+    if (res.alreadyVerified) {
+      setPendingEmail('');
+      setPendingEmailSent(null);
+      setSuccess('Your email is already verified! You can sign in now.');
+      return;
+    }
+    setPendingEmailSent(Boolean(res.emailSent));
+    if (res.emailSent) {
+      setSuccess(`Confirmation link resent to ${pendingEmail}. Please check your inbox and spam folder.`);
+    } else {
+      setError(
+        'Email delivery requires RESEND_API_KEY (or BREVO_API_KEY / SENDGRID_API_KEY) in Cloudflare Pages Secrets.'
+      );
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -128,21 +161,36 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
       const res = await registerTypingUser({ name, email, password });
       setBusy(false);
       if (!res.ok) {
+        if (res.pendingVerification && res.email) {
+          setPendingEmail(res.email);
+          setPendingEmailSent(null);
+          setPassword('');
+        }
         setError(res.error);
         return;
       }
-      setSuccess(
-        res.emailSent
-          ? `Account created! Confirmation email sent to ${email.trim().toLowerCase()}. Redirecting...`
-          : 'Account created! Redirecting to your dashboard...'
-      );
-      router.push(nextPath);
+      setPendingEmail(res.email);
+      setPendingEmailSent(Boolean(res.emailSent));
+      setPassword('');
+      if (res.emailSent) {
+        setSuccess(
+          `Confirmation email sent to ${res.email}. Open your inbox and click the activation link to activate your account.`
+        );
+      } else {
+        setError(
+          'Account registered as inactive, but confirmation email could not be sent because no mail API key (RESEND_API_KEY / BREVO_API_KEY) is configured in Cloudflare Pages.'
+        );
+      }
       return;
     }
 
     const res = await loginTypingUser({ email, password });
     setBusy(false);
     if (!res.ok) {
+      if (res.pendingVerification && res.email) {
+        setPendingEmail(res.email);
+        setPendingEmailSent(null);
+      }
       setError(res.error);
       return;
     }
@@ -151,6 +199,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
   };
 
   const isForgot = forgotStep !== 'none';
+  const isPendingConfirm = Boolean(pendingEmail);
 
   return (
     <div className="tp-container tp-auth-wrap">
@@ -178,21 +227,28 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           </div>
 
           <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-            <h1 style={{ margin: isForgot ? '0 0 6px' : 0, fontSize: '1.52rem', fontWeight: 800, color: 'var(--tp-text)', letterSpacing: '-0.02em' }}>
-              {forgotStep === 'verify'
-                ? 'Reset Your Password'
-                : forgotStep === 'reset'
-                  ? 'Set New Password'
-                  : mode === 'signup'
-                    ? 'Create Free Student Account'
-                    : 'Sign In to Your Account'}
+            <h1 style={{ margin: isForgot || isPendingConfirm ? '0 0 6px' : 0, fontSize: '1.52rem', fontWeight: 800, color: 'var(--tp-text)', letterSpacing: '-0.02em' }}>
+              {isPendingConfirm
+                ? 'Confirm Your Email'
+                : forgotStep === 'verify'
+                  ? 'Reset Your Password'
+                  : forgotStep === 'reset'
+                    ? 'Set New Password'
+                    : mode === 'signup'
+                      ? 'Create Free Student Account'
+                      : 'Sign In to Your Account'}
             </h1>
-            {forgotStep === 'verify' && (
+            {isPendingConfirm && (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)', lineHeight: 1.5 }}>
+                Activation required for <strong>{pendingEmail}</strong>. Click the link sent to your inbox to activate your account and sign in.
+              </p>
+            )}
+            {!isPendingConfirm && forgotStep === 'verify' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
                 Enter your registered email ID to verify your account first.
               </p>
             )}
-            {forgotStep === 'reset' && (
+            {!isPendingConfirm && forgotStep === 'reset' && (
               <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
                 Verified account: <strong>{email.trim().toLowerCase()}</strong>
               </p>
@@ -202,6 +258,44 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
           {error && <div className="tp-alert-err">{error}</div>}
           {success && <div className="tp-alert-ok">{success}</div>}
 
+          {isPendingConfirm ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'center' }}>
+              <div
+                style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  fontSize: '0.85rem',
+                  color: '#475569',
+                  lineHeight: 1.55,
+                }}
+              >
+                {pendingEmailSent === true
+                  ? 'Confirmation link sent! Please check both Inbox and Spam/Promotions folders.'
+                  : 'Your account remains inactive until you click the verification link in your email.'}
+              </div>
+              <button
+                type="button"
+                className="tp-auth-submit"
+                onClick={handleResendConfirmation}
+                disabled={resendBusy}
+              >
+                {resendBusy ? 'Sending Email...' : 'Resend Confirmation Email'}
+              </button>
+              <button
+                type="button"
+                className="tp-link-btn"
+                style={{ alignSelf: 'center', marginTop: '4px' }}
+                onClick={() => {
+                  exitForgotFlow();
+                  if (mode !== 'login') router.push('/typing/login');
+                }}
+              >
+                ← Back to Login
+              </button>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit}>
             {mode === 'signup' && !isForgot && (
               <div className="tp-field">
@@ -374,6 +468,7 @@ export default function AuthFormClient({ mode }: { mode: 'login' | 'signup' }) {
                       : 'Login to Dashboard'}
             </button>
           </form>
+          )}
         </section>
       </div>
     </div>

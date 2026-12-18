@@ -53,7 +53,6 @@ export default function DashboardClient() {
   const [examFilter, setExamFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'passed' | 'practice'>('All');
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [directVerifyUrl, setDirectVerifyUrl] = useState('');
 
   const [editName, setEditName] = useState('');
   const [editGoalWpm, setEditGoalWpm] = useState(35);
@@ -416,38 +415,33 @@ export default function DashboardClient() {
             <strong>Confirm your email address:</strong> Verification helps secure your account recovery &amp; dashboard.
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            {directVerifyUrl ? (
-              <Link href={directVerifyUrl} className="tp-btn tp-btn-primary">
-                Confirm Email Now →
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="tp-btn tp-btn-outline"
-                disabled={busy}
-                onClick={async () => {
-                  if (busy) return;
-                  setBusy(true);
-                  setFeedback('');
-                  setErrMsg('');
-                  const res = await resendTypingVerificationEmail();
-                  setBusy(false);
-                  if (res.ok && res.emailSent) {
-                    setFeedback(`Confirmation email sent to ${user.email}. Please check your inbox.`);
-                  } else if (res.ok && res.alreadyVerified) {
-                    const refreshed = await fetchTypingSession();
-                    if (refreshed) setUser(refreshed);
-                  } else if (res.ok && res.directVerifyPath) {
-                    setDirectVerifyUrl(res.directVerifyPath);
-                    setFeedback('Verification link ready — click "Confirm Email Now →" to verify your account.');
-                  } else {
-                    setErrMsg(res.error || 'Could not start verification right now.');
-                  }
-                }}
-              >
-                Verify Email Address
-              </button>
-            )}
+            <button
+              type="button"
+              className="tp-btn tp-btn-outline"
+              disabled={busy}
+              onClick={async () => {
+                if (busy) return;
+                setBusy(true);
+                setFeedback('');
+                setErrMsg('');
+                const res = await resendTypingVerificationEmail();
+                setBusy(false);
+                if (res.ok && res.emailSent) {
+                  setFeedback(`Confirmation email sent to ${user.email}. Please check your inbox.`);
+                } else if (res.ok && res.alreadyVerified) {
+                  const refreshed = await fetchTypingSession();
+                  if (refreshed) setUser(refreshed);
+                } else if (res.ok && !res.emailSent) {
+                  setErrMsg(
+                    'Email sender (RESEND_API_KEY / BREVO_API_KEY) is not configured yet in Cloudflare Pages Secrets.'
+                  );
+                } else {
+                  setErrMsg(res.error || 'Could not start verification right now.');
+                }
+              }}
+            >
+              Verify Email Address
+            </button>
           </div>
         </div>
       )}

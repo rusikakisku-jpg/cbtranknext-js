@@ -26,7 +26,6 @@ export default function ProfileClient() {
   const [editName, setEditName] = useState('');
   const [editGoalWpm, setEditGoalWpm] = useState(35);
   const [editTargetExam, setEditTargetExam] = useState('');
-  const [directVerifyUrl, setDirectVerifyUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -164,9 +163,10 @@ export default function ProfileClient() {
     } else if (res.ok && res.alreadyVerified) {
       const refreshed = await fetchTypingSession();
       if (refreshed) setUser(refreshed);
-    } else if (res.ok && res.directVerifyPath) {
-      setDirectVerifyUrl(res.directVerifyPath);
-      setFeedback('Verification link ready — click "Confirm Email Now →" below.');
+    } else if (res.ok && !res.emailSent) {
+      setErrMsg(
+        'Email sender (RESEND_API_KEY / BREVO_API_KEY) is not configured yet in Cloudflare Pages Secrets.'
+      );
     } else {
       setErrMsg(res.error || 'Could not verify email right now.');
     }
@@ -233,15 +233,9 @@ export default function ProfileClient() {
           <div style={{ fontSize: '0.9rem', color: 'var(--tp-text)' }}>
             <strong>Email Verification:</strong> Verify your email address to keep account recovery active.
           </div>
-          {directVerifyUrl ? (
-            <Link href={directVerifyUrl} className="tp-btn tp-btn-primary">
-              Confirm Email Now →
-            </Link>
-          ) : (
-            <button type="button" className="tp-btn tp-btn-outline" disabled={busy} onClick={handleVerifyEmail}>
-              Verify Email Address
-            </button>
-          )}
+          <button type="button" className="tp-btn tp-btn-outline" disabled={busy} onClick={handleVerifyEmail}>
+            Verify Email Address
+          </button>
         </div>
       )}
 
