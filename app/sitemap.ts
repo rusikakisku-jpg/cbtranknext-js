@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { fetchBlogsFromCloudflareD1 } from './data/blogs';
-import { ALL_RESULT_STATES } from './results/_lib/states';
+import { fetchResultsSitemapEntries } from './results/_lib/server-exams';
 import { TYPING_EXAMS } from './typing/_data/exams';
 
 export const runtime = 'edge';
@@ -210,12 +210,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  const resultStateUrls: MetadataRoute.Sitemap = ALL_RESULT_STATES.map(st => ({
-    url: `${baseUrl}/results/${st.slug}`,
-    lastModified: todayDate,
-    changeFrequency: 'daily' as const,
-    priority: 0.8,
-  }));
+  let resultStateUrls: MetadataRoute.Sitemap = [];
+  let resultExamUrls: MetadataRoute.Sitemap = [];
+  try {
+    const { stateSlugs, examSlugs } = await fetchResultsSitemapEntries();
+    resultStateUrls = stateSlugs.map(slug => ({
+      url: `${baseUrl}/results/${slug}`,
+      lastModified: todayDate,
+      changeFrequency: 'daily' as const,
+      priority: 0.8,
+    }));
+    resultExamUrls = examSlugs.map(slug => ({
+      url: `${baseUrl}/results/${slug}`,
+      lastModified: todayDate,
+      changeFrequency: 'daily' as const,
+      priority: 0.8,
+    }));
+  } catch { /* ignore if D1 unavailable during build */ }
 
-  return [...staticPages, ...resultStateUrls, ...typingPages, ...examUrls, ...blogUrls];
+  return [...staticPages, ...resultStateUrls, ...resultExamUrls, ...typingPages, ...examUrls, ...blogUrls];
 }

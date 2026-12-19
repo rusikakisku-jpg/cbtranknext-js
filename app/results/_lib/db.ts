@@ -293,6 +293,36 @@ export async function listPublishedResultExams(): Promise<ResultExamRecord[]> {
   }
 }
 
+export async function listPublishedResultStates(): Promise<
+  Array<{ name: string; slug: string; shortCode: string; regionType: 'central' | 'state' | 'ut' }>
+> {
+  const db = getResultsD1();
+  if (!db) return [];
+  try {
+    await ensureResultsSchema(db);
+    const res = await db
+      .prepare(
+        `SELECT DISTINCT state_name, state_slug
+         FROM result_exams
+         WHERE status = 'published' AND TRIM(state_name) != '' AND TRIM(state_slug) != ''
+         ORDER BY CASE WHEN state_slug = 'all-india' THEN 0 ELSE 1 END, state_name ASC`
+      )
+      .all();
+    return (res.results || []).map(row => {
+      const name = String(row.state_name || '').trim();
+      const slug = String(row.state_slug || '').trim().toLowerCase();
+      return {
+        name,
+        slug,
+        shortCode: slug === 'all-india' ? 'IN' : name.slice(0, 2).toUpperCase(),
+        regionType: slug === 'all-india' ? 'central' : 'state',
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function getPublishedResultExamWithPdfs(slug: string): Promise<{
   exam: ResultExamRecord;
   pdfs: ResultPdfRecord[];

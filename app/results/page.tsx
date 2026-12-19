@@ -3,7 +3,7 @@ export const runtime = 'edge';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import ResultsExplorerClient from './_components/ResultsExplorerClient';
-import { fetchResultsBackendExams } from './_lib/server-exams';
+import { fetchResultsBackendExams, fetchResultsBackendStates } from './_lib/server-exams';
 import { getStateByName } from './_lib/states';
 import './results.css';
 
@@ -52,7 +52,10 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
     }
   }
 
-  const exams = await fetchResultsBackendExams();
+  const [exams, states] = await Promise.all([
+    fetchResultsBackendExams(),
+    fetchResultsBackendStates(),
+  ]);
 
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -60,7 +63,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
     name: 'State-Wise Exam Results Portal | CBT RANK',
     url: 'https://cbtrank.com/results',
     description:
-      'Browse SSC, RRB, and State Government exams across all Indian States and Union Territories.',
+      'Browse published government exam results by State and Union Territory.',
   };
 
   return (
@@ -71,6 +74,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
       />
       <ResultsExplorerClient
         exams={exams}
+        states={states}
         initialQuery={initialQuery}
       />
     </>

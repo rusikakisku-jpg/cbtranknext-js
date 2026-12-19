@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
-  ALL_RESULT_STATES,
   type ResultsExamItem,
+  type ResultStateOption,
 } from '../_lib/states';
 import ResultsAdShell from './ResultsAdShell';
 
 export default function ResultsExplorerClient({
   exams,
+  states,
   initialQuery = '',
 }: {
   exams: ResultsExamItem[];
+  states: ResultStateOption[];
   initialQuery?: string;
 }) {
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
@@ -159,7 +161,7 @@ export default function ResultsExplorerClient({
         </section>
       )}
 
-      {/* All Indian States & Union Territories — Clean SEO Links */}
+      {/* Published States & Union Territories from Backend Database */}
       <section className="cbt-res-section" aria-label="Select State or Union Territory">
         <div className="cbt-res-sec-head">
           <div>
@@ -170,20 +172,29 @@ export default function ResultsExplorerClient({
           </div>
         </div>
 
-        <div className="cbt-res-states-grid">
-          {ALL_RESULT_STATES.map(st => (
-            <Link
-              key={st.slug}
-              href={`/results/${st.slug}`}
-              className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
-              style={{ textDecoration: 'none' }}
-            >
-              <span className="cbt-state-info">
-                <span className="cbt-state-name">{st.name}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        {states.length > 0 ? (
+          <div className="cbt-res-states-grid">
+            {states.map(st => (
+              <Link
+                key={st.slug}
+                href={`/results/${st.slug}`}
+                className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
+                style={{ textDecoration: 'none' }}
+              >
+                <span className="cbt-state-info">
+                  <span className="cbt-state-name">{st.name}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="cbt-res-empty">
+            <h3>No exam results published yet</h3>
+            <p>
+              States and exam results added &amp; published in the admin panel will automatically appear here.
+            </p>
+          </div>
+        )}
       </section>
     </main>
     </ResultsAdShell>
