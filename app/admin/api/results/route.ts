@@ -213,7 +213,10 @@ export async function GET(req: Request) {
     }
 
     const examsRes = await db
-      .prepare('SELECT * FROM result_exams ORDER BY is_latest DESC, id DESC')
+      .prepare(
+        `SELECT * FROM result_exams
+         ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, is_latest DESC, id DESC`
+      )
       .all();
     return NextResponse.json(
       {
@@ -327,16 +330,19 @@ export async function POST(req: Request) {
       const description = String(body.description || '').trim();
       const status = body.status === 'draft' ? 'draft' : 'published';
       const isLatest = body.isLatest === false || body.isLatest === 0 ? 0 : 1;
+      const rawSortOrder = parseInt(String(body.sortOrder ?? ''), 10);
+      const hasExplicitSort = Number.isFinite(rawSortOrder) && rawSortOrder > 0;
 
       if (action === 'update_exam' && Number.isFinite(id) && id > 0) {
+        const sortOrderVal = hasExplicitSort ? rawSortOrder : 0;
         await db
           .prepare(
             `UPDATE result_exams
              SET title = ?, slug = ?, state_name = ?, state_slug = ?, board_name = ?,
-                 result_date = ?, description = ?, status = ?, is_latest = ?, updated_at = ?
+                 result_date = ?, description = ?, status = ?, is_latest = ?, sort_order = ?, updated_at = ?
              WHERE id = ?`
           )
-          .bind(title, rawSlug, stateObj.name, stateObj.slug, boardName, resultDate, description, status, isLatest, now, id)
+          .bind(title, rawSlug, stateObj.name, stateObj.slug, boardName, resultDate, description, status, isLatest, sortOrderVal, now, id)
           .run();
         refreshPublic(['/results', `/results/${stateObj.slug}`, `/results/${rawSlug}`]);
         return NextResponse.json({ ok: true, id, slug: rawSlug });
@@ -345,14 +351,23 @@ export async function POST(req: Request) {
       const existing = await db.prepare('SELECT id FROM result_exams WHERE slug = ? LIMIT 1').bind(rawSlug).all();
       const finalSlug = existing.results?.length ? `${rawSlug}-${Date.now().toString(36).slice(-4)}` : rawSlug;
 
+      let nextSortOrder = hasExplicitSort ? rawSortOrder : 0;
+      if (!hasExplicitSort) {
+        const maxRes = await db
+          .prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM result_exams WHERE state_slug = ?')
+          .bind(stateObj.slug)
+          .all();
+        nextSortOrder = Number(maxRes.results?.[0]?.m || 0) + 1;
+      }
+
       await db
         .prepare(
           `INSERT INTO result_exams (
              title, slug, state_name, state_slug, board_name, result_date, description,
-             status, is_latest, pdf_count, record_count, created_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`
+             status, is_latest, sort_order, pdf_count, record_count, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`
         )
-        .bind(title, finalSlug, stateObj.name, stateObj.slug, boardName, resultDate, description, status, isLatest, now, now)
+        .bind(title, finalSlug, stateObj.name, stateObj.slug, boardName, resultDate, description, status, isLatest, nextSortOrder, now, now)
         .run();
       const created = await db.prepare('SELECT * FROM result_exams WHERE slug = ? LIMIT 1').bind(finalSlug).all();
       refreshPublic(['/results', `/results/${stateObj.slug}`, `/results/${finalSlug}`]);
@@ -360,6 +375,35 @@ export async function POST(req: Request) {
         ok: true,
         exam: created.results?.[0] ? mapResultExam(created.results[0]) : null,
       }, { status: 201 });
+    }
+
+    if (action === 'reorder_exams') {
+      const rawIds = Array.isArray(body.orderedIds) ? body.orderedIds : [];
+      const orderedIds = Array.from(
+        new Set(rawIds.map(v => parseInt(String(v), 10)).filter(n => Number.isFinite(n) && n > 0))
+      );
+      if (orderedIds.length === 0) {
+        return NextResponse.json({ ok: false, error: 'No valid exam IDs provided to reorder.' }, { status: 400 });
+      }
+
+      const stmts = orderedIds.map((examId, idx) =>
+        db
+          .prepare('UPDATE result_exams SET sort_order = ?, updated_at = ? WHERE id = ?')
+          .bind(idx + 1, now, examId)
+      );
+      if (typeof db.batch === 'function') {
+        await db.batch(stmts);
+      } else {
+        for (const st of stmts) await st.run();
+      }
+
+      const stateRes = await db.prepare('SELECT DISTINCT state_slug FROM result_exams').all();
+      const statePaths = (stateRes.results || [])
+        .map(r => String(r.state_slug || '').trim())
+        .filter(Boolean)
+        .map(s => `/results/${s}`);
+      refreshPublic(['/results', ...statePaths]);
+      return NextResponse.json({ ok: true, count: orderedIds.length });
     }
 
     if (action === 'delete_exam') {

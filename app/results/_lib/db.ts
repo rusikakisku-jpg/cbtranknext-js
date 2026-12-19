@@ -81,6 +81,7 @@ export async function ensureResultsSchema(db: D1DatabaseLike): Promise<void> {
       description TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'published',
       is_latest INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
       pdf_count INTEGER NOT NULL DEFAULT 0,
       record_count INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
@@ -137,6 +138,16 @@ export async function ensureResultsSchema(db: D1DatabaseLike): Promise<void> {
       await db.prepare(sql).run();
     }
   }
+
+  // Safely add sort_order column if table existed from earlier deployment
+  try {
+    const info = await db.prepare('PRAGMA table_info(result_exams)').all();
+    const cols = new Set((info.results || []).map(r => String(r.name || '')));
+    if (!cols.has('sort_order')) {
+      await db.prepare('ALTER TABLE result_exams ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0').run();
+    }
+  } catch { /* ignore if PRAGMA unsupported */ }
+
   resultsSchemaReady = true;
 }
 
@@ -164,6 +175,7 @@ export interface ResultExamRecord {
   description: string;
   status: 'published' | 'draft';
   isLatest: boolean;
+  sortOrder: number;
   pdfCount: number;
   recordCount: number;
   createdAt: string;
@@ -221,6 +233,7 @@ export function mapResultExam(r: Record<string, unknown>): ResultExamRecord {
     description: String(r.description || ''),
     status: r.status === 'draft' ? 'draft' : 'published',
     isLatest: Number(r.is_latest || 0) === 1,
+    sortOrder: Number(r.sort_order || 0),
     pdfCount: Number(r.pdf_count || 0),
     recordCount: Number(r.record_count || 0),
     createdAt: String(r.created_at || ''),
@@ -285,7 +298,11 @@ export async function listPublishedResultExams(): Promise<ResultExamRecord[]> {
   try {
     await ensureResultsSchema(db);
     const res = await db
-      .prepare("SELECT * FROM result_exams WHERE status = 'published' ORDER BY is_latest DESC, id DESC")
+      .prepare(
+        `SELECT * FROM result_exams
+         WHERE status = 'published'
+         ORDER BY CASE WHEN sort_order > 0 THEN sort_order ELSE 999999 END ASC, is_latest DESC, id DESC`
+      )
       .all();
     return (res.results || []).map(mapResultExam);
   } catch {

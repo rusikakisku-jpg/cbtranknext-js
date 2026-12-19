@@ -55,8 +55,10 @@ export default function ResultsManager({ base }: { base: string }) {
   const [examState, setExamState] = useState('Odisha');
   const [examBoard, setExamBoard] = useState('');
   const [examDate, setExamDate] = useState('');
+  const [examSortOrder, setExamSortOrder] = useState('');
   const [examStatus, setExamStatus] = useState<'published' | 'draft'>('published');
   const [examLatest, setExamLatest] = useState(true);
+  const [stateFilter, setStateFilter] = useState('all');
 
   // PDF Upload / URL add
   const [uploadFiles, setUploadFiles] = useState<FileList | null>(null);
@@ -154,9 +156,10 @@ export default function ResultsManager({ base }: { base: string }) {
     setEditingExamId(null);
     setExamTitle('');
     setExamSlug('');
-    setExamState('Odisha');
+    setExamState(stateFilter !== 'all' ? stateFilter : 'Odisha');
     setExamBoard('');
     setExamDate('');
+    setExamSortOrder('');
     setExamStatus('published');
     setExamLatest(true);
     setShowExamForm(true);
@@ -171,11 +174,68 @@ export default function ResultsManager({ base }: { base: string }) {
     setExamState(ex.stateName);
     setExamBoard(ex.boardName);
     setExamDate(ex.resultDate);
+    setExamSortOrder(ex.sortOrder > 0 ? String(ex.sortOrder) : '');
     setExamStatus(ex.status);
     setExamLatest(ex.isLatest);
     setShowExamForm(true);
     setOkMsg('');
     setErrMsg('');
+  };
+
+  const availableStates = Array.from(new Set(exams.map(e => e.stateName).filter(Boolean))).sort((a, b) =>
+    a === 'All India' ? -1 : b === 'All India' ? 1 : a.localeCompare(b)
+  );
+  const displayedExams = stateFilter === 'all' ? exams : exams.filter(e => e.stateName === stateFilter);
+
+  const handleMoveExam = async (examId: number, direction: -1 | 1) => {
+    const idx = displayedExams.findIndex(e => e.id === examId);
+    const targetIdx = idx + direction;
+    if (idx < 0 || targetIdx < 0 || targetIdx >= displayedExams.length) return;
+
+    const reorderedSlice = [...displayedExams];
+    const [moved] = reorderedSlice.splice(idx, 1);
+    reorderedSlice.splice(targetIdx, 0, moved);
+    const orderedIds = reorderedSlice.map(e => e.id);
+
+    // Update UI immediately
+    if (stateFilter === 'all') {
+      setExams(reorderedSlice.map((e, i) => ({ ...e, sortOrder: i + 1 })));
+    } else {
+      const orderMap = new Map(orderedIds.map((idVal, i) => [idVal, i + 1]));
+      setExams(prev =>
+        prev
+          .map(e => (orderMap.has(e.id) ? { ...e, sortOrder: orderMap.get(e.id)! } : e))
+          .sort((a, b) => {
+            const ao = a.sortOrder > 0 ? a.sortOrder : 999999;
+            const bo = b.sortOrder > 0 ? b.sortOrder : 999999;
+            return ao !== bo ? ao - bo : b.id - a.id;
+          })
+      );
+    }
+
+    setBusyMsg('Saving exam position...');
+    setOkMsg('');
+    setErrMsg('');
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reorder_exams', orderedIds }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !json.ok) {
+        setErrMsg(json.error || 'Could not save new exam order.');
+        await loadExamList();
+        return;
+      }
+      setOkMsg('Exam display order updated!');
+      await loadExamList();
+    } catch {
+      setErrMsg('Network error while saving exam order.');
+      await loadExamList();
+    } finally {
+      setBusyMsg('');
+    }
   };
 
   const handleSaveExam = async (e: React.FormEvent) => {
@@ -195,6 +255,7 @@ export default function ResultsManager({ base }: { base: string }) {
           stateName: examState,
           boardName: examBoard,
           resultDate: examDate,
+          sortOrder: examSortOrder ? parseInt(examSortOrder, 10) || 0 : 0,
           status: examStatus,
           isLatest: examLatest,
         }),
@@ -538,10 +599,24 @@ export default function ResultsManager({ base }: { base: string }) {
                 </select>
               </div>
             </div>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, marginBottom: 14 }}>
-              <input type="checkbox" checked={examLatest} onChange={e => setExamLatest(e.target.checked)} />
-              Show &ldquo;Latest&rdquo; badge
-            </label>
+            <div className="res-adm-row-2">
+              <div className="res-adm-field">
+                <label>Display Position (optional, 1 = top)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={examSortOrder}
+                  onChange={e => setExamSortOrder(e.target.value)}
+                  placeholder="Auto (bottom)"
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', paddingTop: 18 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                  <input type="checkbox" checked={examLatest} onChange={e => setExamLatest(e.target.checked)} />
+                  Show &ldquo;Latest&rdquo; badge
+                </label>
+              </div>
+            </div>
             <div className="res-adm-actions">
               <button type="submit" className="btn btn-primary" disabled={Boolean(busyMsg)}>
                 {editingExamId ? 'Update Exam' : 'Create Exam'}
@@ -557,33 +632,76 @@ export default function ResultsManager({ base }: { base: string }) {
       <div className="res-adm-grid">
         {/* Left: State-Wise Exams List */}
         <aside className="res-adm-card">
-          <h3>Added Result Exams ({exams.length})</h3>
+          <h3>Added Result Exams ({displayedExams.length})</h3>
+          {availableStates.length > 0 && (
+            <div className="res-adm-field">
+              <label htmlFor="res-adm-state-filter">Filter by State (to reorder)</label>
+              <select
+                id="res-adm-state-filter"
+                value={stateFilter}
+                onChange={e => setStateFilter(e.target.value)}
+              >
+                <option value="all">All States ({exams.length})</option>
+                {availableStates.map(st => (
+                  <option key={st} value={st}>
+                    {st} ({exams.filter(e => e.stateName === st).length})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {loading ? (
             <div style={{ fontSize: 13, color: '#64748b' }}>Loading exams...</div>
-          ) : exams.length === 0 ? (
+          ) : displayedExams.length === 0 ? (
             <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
               No result exams added yet. Click <strong>+ Add Result Exam</strong> to create your first state-wise exam.
             </div>
           ) : (
-            exams.map(ex => (
-              <button
-                key={ex.id}
-                type="button"
-                className={`res-adm-exam-item${selectedExamId === ex.id ? ' active' : ''}`}
-                onClick={() => {
-                  setSelectedExamId(ex.id);
-                  setPage(1);
-                  setRecordSearch('');
-                  setRecordDraft(null);
-                  setOkMsg('');
-                  setErrMsg('');
-                }}
-              >
-                <strong>{ex.title}</strong>
-                <small>
-                  {ex.stateName} • {ex.pdfCount} PDF{ex.pdfCount === 1 ? '' : 's'} • {ex.recordCount} row{ex.recordCount === 1 ? '' : 's'} • {ex.status}
-                </small>
-              </button>
+            displayedExams.map((ex, idx) => (
+              <div key={ex.id} className="res-adm-exam-wrap">
+                <button
+                  type="button"
+                  className={`res-adm-exam-item${selectedExamId === ex.id ? ' active' : ''}`}
+                  onClick={() => {
+                    setSelectedExamId(ex.id);
+                    setPage(1);
+                    setRecordSearch('');
+                    setRecordDraft(null);
+                    setOkMsg('');
+                    setErrMsg('');
+                  }}
+                >
+                  <strong>
+                    <span className="res-adm-pos-badge">#{idx + 1}</span>
+                    {ex.title}
+                  </strong>
+                  <small>
+                    {ex.stateName} • {ex.pdfCount} PDF{ex.pdfCount === 1 ? '' : 's'} • {ex.recordCount} row{ex.recordCount === 1 ? '' : 's'} • {ex.status}
+                  </small>
+                </button>
+                <div className="res-adm-order-btns">
+                  <button
+                    type="button"
+                    className="res-adm-order-btn"
+                    title="Move up"
+                    aria-label={`Move ${ex.title} up`}
+                    disabled={idx === 0 || Boolean(busyMsg)}
+                    onClick={() => handleMoveExam(ex.id, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="res-adm-order-btn"
+                    title="Move down"
+                    aria-label={`Move ${ex.title} down`}
+                    disabled={idx === displayedExams.length - 1 || Boolean(busyMsg)}
+                    onClick={() => handleMoveExam(ex.id, 1)}
+                  >
+                    ↓
+                  </button>
+                </div>
+              </div>
             ))
           )}
         </aside>
