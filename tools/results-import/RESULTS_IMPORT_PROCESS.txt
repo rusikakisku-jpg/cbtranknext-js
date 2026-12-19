@@ -1,0 +1,365 @@
+================================================================================
+ CBTRANK.COM — RESULT PDF  ->  SEARCHABLE RESULT WITH PDF HIGHLIGHT
+ Complete, tested process (written 2026-12-19, after BSSC 2327 and SSC MTS 2025 List-I went live)
+================================================================================
+
+HINGLISH SAAR: Ye file batati hai ki kisi bhi sarkari result PDF ko cbtrank.com par
+"roll number daalo -> details + asli PDF page par peeli highlight" kaise banaya jaata hai.
+Har step ki command, jaanch aur "kab rukna hai" yahan likha hai. Saari scripts isi folder
+(tools/results-import/) mein hain aur har ek ko asli PDF par chala kar test kiya gaya hai.
+Password / token KABHI is file ya repo mein mat likhna — ye repo PUBLIC hai.
+
+--------------------------------------------------------------------------------
+0. GOLDEN RULES (never skip)
+--------------------------------------------------------------------------------
+ R1. Only data that is PRINTED in the official PDF goes in. Never invent, never guess.
+     Codes (e.g. SSC "6") may be decoded ONLY with the legend printed in the same PDF.
+ R2. Never guess an official PDF URL. If the user did not give it, leave it empty
+     (the site then links the R2 copy) and ask the user for it.
+ R3. Every import is verified BEFORE publishing: counts, raw-text cross-check,
+     highlight overlay inspected by eye, database read-back.
+ R4. New exams are created as DRAFT; publish only after verification passes.
+ R5. The repo is PUBLIC: no passwords, tokens, candidate data or work files in git.
+     Credentials only in environment variables. work/ is git-ignored.
+ R6. Do not change existing site code for an import. Imports use the admin APIs only.
+ R7. When testing the live site, block Google ad/analytics scripts (the scripts here do)
+     so tests never create invalid ad traffic.
+ R8. Report real numbers to the user (rows, missing, mismatches). If something failed,
+     say so — do not publish.
+
+--------------------------------------------------------------------------------
+1. HOW THE FEATURE WORKS (what you are feeding)
+--------------------------------------------------------------------------------
+Code (Next.js on Cloudflare Pages, D1 binding "DB", R2 binding "R2"):
+  app/admin/_lib/pdf-table-parse.ts      the table parser (also used by these tools)
+  app/admin/_components/ResultsPdfParser.tsx   admin card "2b. Free PDF Parser"
+  app/admin/api/results/route.ts          admin API: create/update exam, upload PDF, ...
+  app/admin/api/results-parse/route.ts    admin API: GET PDF bytes, POST import_parsed
+  app/api/results/search/route.ts         public search (roll number only)
+  app/api/results/pdf/[id]/route.ts       public PDF bytes from R2, HTTP Range support
+  app/results/[slug]/_components/ResultPdfHighlight.tsx   pdf.js viewer + yellow box + Download
+  app/results/_lib/db.ts, geo.ts          D1 schema helpers
+
+D1 tables:
+  result_exams   one row per exam: id, title, slug (URL), state_name/state_slug, board_name,
+                 result_date, description, status ('draft'|'published'), is_latest,
+                 sort_order, pdf_count, record_count, created_at, updated_at
+  result_pdfs    one row per PDF: result_exam_id, label, official_pdf_url, stored_pdf_url,
+                 file_name (R2 key), file_size, extraction_status, extracted_count,
+                 extraction_note, ai_provider
+  result_records one row per candidate: result_exam_id, result_pdf_id, roll_number,
+                 roll_number_norm, candidate_name, dob, dob_norm, category, gender,
+                 rank_or_merit, marks, status_text, post_name, remarks, page_number,
+                 row_or_serial, source_line_snippet, extra_json, bbox_json, created_at
+  bbox_json = the candidate's row on its page as fractions of page size (0..1):
+              {"x":0.118,"y":0.679,"w":0.855,"h":0.015}   (x,y = top-left corner)
+  extra_json = any other printed column, keyed by a readable label, e.g.
+              {"Father's Name":"SURESH KUMAR","Age Group":"18-25"}
+Public behaviour:
+  - Only fields with a value are shown. extra_json entries show with their label.
+  - DOB is stored if printed but NEVER returned by the public search API.
+  - Nothing is pre-rendered: the browser fetches only the needed bytes of the PDF from
+    /api/results/pdf/<pdfId>, renders the page with pdf.js and draws the box from bbox_json.
+  - Search: 30 searches/minute per IP, and identical searches are cached for 120 seconds.
+  - Draft exams are not searchable and do not appear in lists or the sitemap.
+
+Limits that matter:
+  - R2 upload: max 25 MB per PDF (app/admin/_lib/r2.ts). Split bigger PDFs.
+  - import_parsed: max 2000 rows per request (tools send 1500).
+  - The old admin "Bulk Import CSV/JSON" (action import_records) does NOT store bbox — never
+    use it for highlight data. Use import_parsed (20-live-import.mjs).
+  - update_exam REWRITES EVERY FIELD of the exam. Always send all current values.
+
+--------------------------------------------------------------------------------
+2. ONE-TIME SETUP (on the machine doing the work)
+--------------------------------------------------------------------------------
+  Node.js 20+ is required.
+  cd tools/results-import
+  npm install                                  # esbuild, pdfjs-dist 4.10.38, playwright-core, tesseract.js
+  npx -y playwright@1.57.0 install chromium    # only if Chromium is not already in ~/.cache/ms-playwright
+  (or set CHROME_PATH=/path/to/chrome)
+  mkdir -p work/<job>                          # all job files go in work/ (git-ignored)
+
+All commands below are run from tools/results-import/.
+
+Local test site (optional but recommended before touching live):
+  sh local-server.sh /tmp/cbt-state 8811       # builds the site, runs it with local D1/R2
+  -> http://localhost:8811/results , admin at http://localhost:8811/admin/login
+     (local test login: admin / testpass123 — test-only, set inside local-server.sh)
+  Stop it by killing its process (pgrep -f "port 8811").
+
+--------------------------------------------------------------------------------
+3. WHAT TO GET FROM THE USER
+--------------------------------------------------------------------------------
+  a) The PDF (link or file). Govt sites often block this server (timeouts / connection
+     reset, e.g. ssc.gov.in, bssc.bihar.gov.in). Then ask the user to download it and put it
+     on their own server (they use upload.rrbgroupdanswerkey.com/<file>.pdf).
+     gofile.io folder links cannot be downloaded from here (API needs premium) — ask for a
+     direct link instead.
+  b) The official PDF URL on the board's website (for the "Open Official PDF" button).
+  c) Admin login for the live site, ONLY when importing (never store it anywhere).
+
+--------------------------------------------------------------------------------
+4. STEP 1 — DOWNLOAD AND CLASSIFY
+--------------------------------------------------------------------------------
+  curl -sS -L -m 180 -A "Mozilla/5.0" -o work/<job>/<file>.pdf "<url>"
+  head -c 8 work/<job>/<file>.pdf              # must print %PDF-1.x (else it is an HTML error page)
+  node 01-pdf-info.mjs work/<job>/<file>.pdf
+
+  01 prints: pages, page size, PORTRAIT/LANDSCAPE, selectable text count, the start of
+  page 1 and the end of the last pages (legends like "0=EWS, 1=SC ..." live there).
+  Verdict:
+    TEXT PDF  -> section 5 (text route)
+    SCAN PDF  -> section 6 (scan route)
+  Also read from the output: exam name, list name, date, which post, total count if printed.
+
+--------------------------------------------------------------------------------
+5. TEXT ROUTE (PDF has selectable text)  — examples: SSC lists, most board lists
+--------------------------------------------------------------------------------
+ 5.1 Parse with the website's own parser:
+       node 02-parse-text.mjs work/<job>/<file>.pdf work/<job>/parsed.json
+     Options: --roll "<regex>"  if roll numbers have an unusual shape (default needs 5+ digits,
+              letters / - allowed, one token, e.g. '^\d{12}$' for SSC 12-digit rolls)
+              --pages "1-40"     to limit pages
+     Read the output:
+       mode       "table" (a header row with Roll No was found) or "roll-list" (rolls only)
+       columns    every header and the field it maps to. Header -> field rules
+                  (from pdf-table-parse.ts HEADER_RULES, first match wins):
+                    Sl / S.No / Sr / Serial / #  -> row_or_serial
+                    Roll / Reg No / Registration / Application / Admit / Ticket / Enrol -> roll_number
+                    Father / Mother / Husband / Guardian / S/O / D/O / W/O  -> extra (keeps header text)
+                    DOB / Birth          -> dob (never shown publicly)
+                    Name                 -> candidate_name
+                    Category/Caste/Cat/Community -> category ("CAT1" does NOT match: it goes to extra)
+                    Gender / Sex         -> gender
+                    Rank / Merit / Position -> rank_or_merit
+                    Remark               -> remarks
+                    Marks/Score/Total/%/Aggregate -> marks
+                    Status/Result/Qualif/Selected/Recommend -> status_text
+                    Post/Service/Cadre/Designation/Department -> post_name
+                    anything else        -> extra (label = the PDF header)
+                  Hindi/Odia headers are not recognised -> they land in extra; fix in step 5.3.
+       warnings   read every warning. "repeated rolls" can be normal (multi-post lists) but check.
+       FIRST/LAST rows: compare with the PDF by eye.
+     What the parser already handles (tested): multi-line headers ("Sl." over "No."),
+     side-by-side lists (Sl|Roll|Name || Sl|Roll|Name), names wrapped over 2–4 lines
+     (top-aligned or vertically centred), roll-number-only grids, fixed-width SSC reports
+     (header run "CAT1 CAT2 CAT3 RANK" split at data columns; cells separated by ONE space
+     split back at column borders).
+
+ 5.2 Verify against the raw PDF text (independent of the parser):
+       node 03-verify-text.mjs work/<job>/<file>.pdf work/<job>/parsed.json --roll '<regex>' --serial '<field or extra key>'
+       e.g. SSC MTS: --roll '^\d{12}$' --serial 'Record#'
+     PASS only when:
+       missingFromRecords = 0   (every roll printed in the PDF was parsed)
+       notInPdfText       = 0
+       wrongPage          = 0
+       duplicateRolls     = 0   (or explained)
+       serial             = OK 1..N  (N = last serial printed in the PDF)
+       emptyNames         = 0   (if the PDF has names)
+       missingHighlightBox= 0
+     If missingFromRecords > 0: open those rolls in the PDF. If they are real candidates,
+     the parse is wrong -> do not continue; adjust --roll or fix the parser and re-test the
+     sample PDFs (section 11). If they are not candidates (dates, codes), note it.
+
+ 5.3 Make the final records (labels, decoding, post/status):
+     Write a small transform like examples/transform-ssc-codes.mjs:
+       - copy the code legend EXACTLY from the PDF (re-read it for every new PDF)
+       - category = decoded value, e.g. "OBC (6)" (keep the code in brackets)
+       - readable labels for extra columns ("Father's Name", "Mother's Name", ...)
+       - post_name / status_text from the PDF title (e.g. "Provisionally Shortlisted")
+       - row_or_serial = the printed serial (e.g. Record#)
+       - keep values exactly as printed (even printing errors such as "SL\SL\8497")
+     SSC example (used for MTS 2025 List-I):
+       node examples/transform-ssc-codes.mjs work/mts/parsed.json work/mts/records.json "Multi Tasking (Non-Technical) Staff" "Provisionally Shortlisted"
+     If no transform is needed, records.json = parsed.json.
+
+ 5.4 Visual check of highlight boxes (section 7) on: first page, last page, a middle page,
+     and any page mentioned in warnings.
+
+--------------------------------------------------------------------------------
+6. SCAN ROUTE (no selectable text)  — example: BSSC 2327 (7 pages, 195 rows)
+--------------------------------------------------------------------------------
+ Free OCR alone is NOT reliable on scanned tables (on BSSC it found 114/195 rows and misread
+ 9->0 and 4->1). The source of truth is a careful visual transcription; OCR only cross-checks
+ and anchors positions.
+
+ 6.1 Render pages at scale 3 and split into strips for reading:
+       node 04-render-pages.mjs work/<job>/<file>.pdf work/<job>/hi 3
+       node 06-crop.mjs work/<job>/hi 3
+     Read every page-<n>-part<k>.png (zoomed strips) and every page at normal size.
+ 6.2 Transcribe every row into work/<job>/manual.tsv (TAB separated, one row per candidate).
+     Format used for BSSC (adapt the columns to the PDF):
+       post(I|S)  category  serial  roll  NAME  merit  GENDER  remarks
+     Category/post come from the table headings ("Unreserved", "Backward Class", ...) when the
+     PDF has no category column.
+     Check counts against any summary table in the PDF (BSSC page 1: 7 + 188 = 195,
+     per category UR 32, EWS 8, BC 39, EBC 65, SC 29, ST 2, WBC 13). Serials must run 1..n
+     inside each table without gaps.
+ 6.3 OCR cross-check:
+       node 07-ocr.mjs work/<job>/hi 3              # -> work/<job>/hi/ocr.json
+     Compare every OCR roll token with the transcription. Where they differ, look at the row
+     again at high zoom (render that page at scale 4–5 or crop the strip) and decide by eye.
+     (BSSC: 12 disagreements, all were OCR errors.)
+ 6.4 Row positions for the highlight:
+       node 08-rulings.mjs work/<job>/hi work/<job>/rulings.json          # table ruling lines
+       node 09-ink-blobs.mjs work/<job>/hi work/<job>/blobs.json <x1> <x2> # text rows in one column strip
+     <x1> <x2> = a numeric column (PDF units, page width ~596 for A4 portrait); BSSC used the
+     "Merit Serial" column: 335 378. Each table gives a cluster = [header blob, one blob per row].
+     Copy examples/scan-place-bssc-2327.mjs, edit TABLES (page, post, category, first serial,
+     last serial — in page order) and, where blobs are unreliable (tall rows, paragraphs in the
+     strip), set row bands from rulings by hand (P2 in the example), then run:
+       node <your-place-script>.mjs work/<job>/manual.tsv work/<job>/blobs.json work/<job>/hi/ocr.json work/<job>/records.json
+     PASS only when: placed = total, ocrDisagree = 0, no PROBLEM lines.
+     bbox x/w = the table's left/right border (measure on the page image; BSSC x 0.118, w 0.855).
+ 6.5 Visual check of EVERY page (section 7). For scans this is mandatory.
+
+--------------------------------------------------------------------------------
+7. VISUAL CHECK OF HIGHLIGHT BOXES (both routes)
+--------------------------------------------------------------------------------
+  node 04-render-pages.mjs work/<job>/<file>.pdf work/<job>/pages 1.5 "<pages>"
+  node 05-overlay.mjs work/<job>/pages work/<job>/records.json work/<job>/overlay "<pages>"
+  Open each overlay-<n>.png: every candidate row must be covered by exactly one box, the box
+  must span the full row (Sl to last column), and the red roll number next to each box must be
+  the roll printed in that row. Any mismatch = stop and fix.
+
+--------------------------------------------------------------------------------
+8. EXAM DETAILS (decide before importing)
+--------------------------------------------------------------------------------
+  title        e.g. "SSC MTS (Non-Technical) & Havaldar 2025 Result – List-I (MTS Shortlisted)"
+  slug (URL)   rule agreed with the user: <state>-<board>-<post>-<result type>-<year>,
+               short, lowercase, hyphens. Central exams may drop the state.
+               e.g. bihar-bssc-stenographer-final-result-2024, ssc-mts-havaldar-2025-result-list-1
+               Decide it now — changing it later breaks shared links (old URL -> 404).
+  stateName    must be EXACTLY one name of ALL_RESULT_STATES in app/results/_lib/states.ts
+               ("All India", "Bihar", "Odisha", "Delhi", "Jammu & Kashmir", ...)
+  boardName    e.g. "Staff Selection Commission (SSC)"
+  resultDate   YYYY-MM-DD as printed on the PDF (or in its file name)
+  description  one factual sentence (what list, which exam, how many candidates)
+  pdfLabel     short label shown on the result page
+  pdfUploadName  R2 file name, lowercase-hyphen, ends with .pdf
+  officialPdfUrl the board's URL or "" (never guessed)
+  Write them into work/<job>/import.json (copy examples/import-config.example.json;
+  pdfFile and recordsFile paths are relative to tools/results-import/).
+
+--------------------------------------------------------------------------------
+9. IMPORT AS DRAFT -> VERIFY -> PUBLISH -> PUBLIC TEST
+--------------------------------------------------------------------------------
+  Environment (never in files):
+    export ADMIN_ORIGIN=<admin origin>   # live: the admin sub-domain (see app/admin/_lib/host.ts)
+                                         # local: http://localhost:8811
+    export ADMIN_PREFIX=                 # live: empty ;  local: /admin
+    export CBT_USER=<login> CBT_PASS=<password>
+
+  Strongly recommended: run 9.1–9.4 against the LOCAL site first, then against live.
+
+  9.1 Draft import:
+        node 20-live-import.mjs work/<job>/import.json
+      Creates the exam as DRAFT (or reuses the exam with the same title), uploads the PDF once,
+      imports rows in chunks of 1500 (the first chunk replaces old rows of that PDF).
+      Must end with: FINAL ... "status":"draft" ... recordCount = number of records.
+      If it prints a slug WARNING, the slug was taken — fix before publishing.
+  9.2 Database read-back:
+        node 21-live-verify.mjs work/<job>/import.json
+      Must print: sample rows matching: N/N (no DIFF lines).
+  9.3 Publish (only after 9.1–9.2 pass):
+        PUBLISH=1 SKIP_IMPORT=1 node 20-live-import.mjs work/<job>/import.json
+      Must end with "status":"published".
+  9.4 Public test like a student (ads blocked):
+        node 22-public-check.mjs <site> <slug> work/<job>/records.json work/<job>/shots <roll1> <roll2> <roll3>
+      site = https://cbtrank.com (live) or http://localhost:8811
+      Use first, middle and last roll + any special row (remarks, codes, printing errors).
+      Must show OK for every roll, unknown roll -> 0 matches, mobile + desktop viewer OK.
+      Open the screenshots and check the yellow box is on the right row.
+      Also open https://cbtrank.com/results/<state-slug> and check the exam is listed.
+  9.5 Optional: node 23-responsive-audit.mjs <site> <slug> <roll> work/<job>/resp
+      (pageScrollWidth must equal the screen width at every size; 0 overflowing elements).
+  9.6 Optional: highlighted-page PNG for the user (same as the site's Download button):
+        node 04-render-pages.mjs work/<job>/<file>.pdf work/<job>/hi 3 "<page>"
+        node 24-mark-page.mjs work/<job>/hi/page-<page>.png work/<job>/records.json <roll> work/<job>/mark-<roll>.png "<label>" <totalPages>
+
+--------------------------------------------------------------------------------
+10. REPORT TO THE USER (always)
+--------------------------------------------------------------------------------
+  - public URL, 3 test roll numbers with name/page
+  - PDF facts: exam, list, pages, text or scan, total rows
+  - verification numbers: rows = last serial, missing 0, wrong page 0, DB sample N/N,
+    overlay checked, public test OK
+  - anything unusual (printing errors kept as printed, unknown codes, missing official URL)
+  - reminder to change any credential shared in chat
+
+--------------------------------------------------------------------------------
+11. CHANGING / FIXING LATER
+--------------------------------------------------------------------------------
+  Re-import a PUBLISHED exam (wrong rows, new version):
+    1) set it to DRAFT first (update_exam with all current fields, status 'draft'),
+    2) run 20 (it replaces the rows), 21, then publish again, then 22.
+    Why: while rows are being replaced, a search can return "not found" and that answer is
+    cached for 120 s. Doing it in draft keeps users from seeing that.
+  Change the URL (slug): update_exam with ALL current fields and only the new slug
+    (done this way for BSSC on 2026-12-19). The old URL becomes 404 — do it only before the
+    link is shared.
+  Set the official PDF URL later: there is no edit action for result_pdfs; delete_pdf removes
+    the PDF AND its rows. So: delete_pdf, upload again with officialPdfUrl, re-import (draft first).
+  Parser changes: after ANY change to app/admin/_lib/pdf-table-parse.ts re-test on:
+    a normal table (multi-line header, wrapped names), a side-by-side list, a roll-only grid,
+    an SSC fixed-width list — every row must still match, then run tsc and the site build.
+
+--------------------------------------------------------------------------------
+12. KNOWN PROBLEMS AND THEIR FIXES (all met in practice)
+--------------------------------------------------------------------------------
+  - Govt site blocks download from this server       -> user mirrors the PDF (section 3a)
+  - gofile.io link cannot be fetched                   -> ask for a direct link
+  - Scanned PDF + free OCR misreads digits             -> visual transcription (section 6)
+  - Table rows found by OCR only = wrong order         -> place rows from ink blobs / rulings
+  - Fuzzy roll match (2 digits) gave false anchors     -> only exact or 1-digit with a unique match
+  - SSC header "CAT1 CAT2 CAT3 RANK" in one text run   -> parser splits at data columns (fixed)
+  - SSC ROLL and NAME separated by one space           -> parser re-splits at column borders (fixed)
+  - Landscape PDFs tiny on phones                      -> viewer auto-zoom by page width (fixed)
+  - Browser test typed before page hydration           -> scripts wait for 'load' + 800 ms
+  - First PDF load can take 5–15 s on a cold cache     -> scripts wait up to 120 s
+  - "not found" cached for 2 min after re-import       -> re-import only in draft (section 11)
+  - Local wrangler "EMFILE: too many open files"       -> polling watcher (local-server.sh)
+  - Bulk CSV import loses highlight boxes              -> always import_parsed (20-live-import)
+  - Rate limit: 30 searches/min/IP (429)               -> keep public tests small
+
+--------------------------------------------------------------------------------
+13. FILES IN THIS FOLDER
+--------------------------------------------------------------------------------
+  RESULTS_IMPORT_PROCESS.txt  this guide
+  package.json                tool dependencies (not part of the website)
+  lib.mjs                     shared helpers (Chromium path, pdf.js, repo parser bundling)
+  lib-admin.mjs               admin login + API helpers (credentials from env only)
+  local-server.sh             build + run the site locally with D1/R2 (test login admin/testpass123)
+  01-pdf-info.mjs             classify a PDF
+  02-parse-text.mjs           parse a text PDF with the site's parser
+  03-verify-text.mjs          independent raw-text verification
+  04-render-pages.mjs         render pages to PNG
+  05-overlay.mjs              draw all highlight boxes for visual checking
+  06-crop.mjs                 split page images into readable strips (scans)
+  07-ocr.mjs                  free OCR word boxes (scans; cross-check only)
+  08-rulings.mjs              table ruling lines (scans)
+  09-ink-blobs.mjs            text rows in one column strip (scans)
+  20-live-import.mjs          create draft exam, upload PDF, import rows, publish (PUBLISH=1)
+  21-live-verify.mjs          read rows back from the database and compare
+  22-public-check.mjs         public search + viewer test on mobile/desktop (ads blocked)
+  23-responsive-audit.mjs     layout check at 13 screen widths
+  24-mark-page.mjs            highlighted page PNG for one roll
+  examples/import-config.example.json   real config used for SSC MTS 2025 List-I
+  examples/transform-ssc-codes.mjs      SSC code decoding used for MTS 2025 List-I
+  examples/scan-place-bssc-2327.mjs     scan placement used for BSSC 2327
+  work/                       job files (PDFs, JSON, images) — git-ignored, never commit
+
+--------------------------------------------------------------------------------
+14. RESULTS ALREADY LIVE (reference)
+--------------------------------------------------------------------------------
+  2026-12-19  BSSC Stenographer & Instructor (Advt. 01/23) Final Result 2024
+              /results/bihar-bssc-stenographer-final-result-2024
+              scan, 7 pages, 195 rows; visual transcription + OCR cross-check (102/102 agree)
+  2026-12-19  SSC MTS (Non-Technical) & Havaldar 2025 Result – List-I (MTS Shortlisted)
+              /results/ssc-mts-havaldar-2025-result-list-1
+              text (fixed-width, landscape), 145 pages, 7149 rows; raw-text check 7149/7149;
+              official ssc.gov.in URL not yet provided (button links the R2 copy)
+  Re-running this folder's tools on both PDFs on 2026-12-19 reproduced the live data
+  exactly (MTS: identical records; BSSC: 0 of 195 rows different).
+================================================================================

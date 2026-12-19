@@ -1,0 +1,12 @@
+{
+  "name": "cbtrank-results-import-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline tools used to turn a Govt result PDF into verified cbtrank.com /results data. Not part of the website build.",
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "pdfjs-dist": "4.10.38",
+    "playwright-core": "1.57.0",
+    "tesseract.js": "^5.1.1"
+  }
+}
