@@ -6,7 +6,6 @@ import {
   getResultsD1,
   mapResultCandidate,
   mapResultPdf,
-  normDob,
   normLookupKey,
 } from '../../../results/_lib/db';
 
@@ -21,10 +20,7 @@ export async function POST(req: Request) {
 
   let body: {
     examSlug?: string;
-    mode?: 'roll' | 'name';
     rollNumber?: string;
-    dob?: string;
-    name?: string;
   } = {};
   try {
     body = await req.json();
@@ -33,19 +29,13 @@ export async function POST(req: Request) {
   }
 
   const examSlug = String(body.examSlug || '').trim();
-  const mode = body.mode === 'name' ? 'name' : 'roll';
   const rollRaw = String(body.rollNumber || '').trim();
-  const dobRaw = String(body.dob || '').trim();
-  const nameRaw = String(body.name || '').trim();
 
   if (!examSlug) {
     return NextResponse.json({ ok: false, error: 'Exam slug is required.' }, { status: 400 });
   }
-  if (mode === 'roll' && !rollRaw) {
+  if (!rollRaw) {
     return NextResponse.json({ ok: false, error: 'Please enter your Roll Number / Registration ID.' }, { status: 400 });
-  }
-  if (mode === 'name' && nameRaw.length < 3) {
-    return NextResponse.json({ ok: false, error: 'Please enter at least 3 characters of your name.' }, { status: 400 });
   }
 
   try {
@@ -89,46 +79,18 @@ export async function POST(req: Request) {
       );
     }
 
-    let rowsRes: { results?: Record<string, unknown>[] };
-    if (mode === 'name') {
-      const likeName = `%${nameRaw}%`;
-      rowsRes = await db
-        .prepare(
-          `SELECT r.*, p.label AS pdf_label, p.official_pdf_url, p.stored_pdf_url
-           FROM result_records r
-           LEFT JOIN result_pdfs p ON p.id = r.result_pdf_id
-           WHERE r.result_exam_id = ? AND LOWER(r.candidate_name) LIKE LOWER(?)
-           ORDER BY r.page_number ASC, r.id ASC
-           LIMIT 25`
-        )
-        .bind(resultExamId, likeName)
-        .all();
-    } else {
-      const rollNorm = normLookupKey(rollRaw);
-      const dobNormVal = normDob(dobRaw);
-
-      rowsRes = await db
-        .prepare(
-          `SELECT r.*, p.label AS pdf_label, p.official_pdf_url, p.stored_pdf_url
-           FROM result_records r
-           LEFT JOIN result_pdfs p ON p.id = r.result_pdf_id
-           WHERE r.result_exam_id = ? AND r.roll_number_norm = ?
-           ORDER BY r.page_number ASC, r.id ASC
-           LIMIT 25`
-        )
-        .bind(resultExamId, rollNorm)
-        .all();
-
-      // If DOB provided by user AND record stores a DOB, verify exact DOB match
-      if (dobNormVal && rowsRes.results && rowsRes.results.length > 0) {
-        const hasAnyStoredDob = rowsRes.results.some(r => String(r.dob_norm || '').trim() !== '');
-        if (hasAnyStoredDob) {
-          rowsRes = {
-            results: rowsRes.results.filter(r => String(r.dob_norm || '') === dobNormVal),
-          };
-        }
-      }
-    }
+    const rollNorm = normLookupKey(rollRaw);
+    const rowsRes = await db
+      .prepare(
+        `SELECT r.*, p.label AS pdf_label, p.official_pdf_url, p.stored_pdf_url
+         FROM result_records r
+         LEFT JOIN result_pdfs p ON p.id = r.result_pdf_id
+         WHERE r.result_exam_id = ? AND r.roll_number_norm = ?
+         ORDER BY r.page_number ASC, r.id ASC
+         LIMIT 25`
+      )
+      .bind(resultExamId, rollNorm)
+      .all();
 
     const matches = (rowsRes.results || []).map(r => {
       const rec = mapResultCandidate(r);

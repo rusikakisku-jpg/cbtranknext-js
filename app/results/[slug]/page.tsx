@@ -62,9 +62,9 @@ export async function generateMetadata({ params }: ExamOrStateResultPageProps): 
   return {
     title,
     description: adminResult
-      ? `Search ${adminResult.exam.title} result online with exact official PDF verification proof on CBTRank.`
+      ? `Search ${adminResult.exam.title} result online using your Roll Number with exact official PDF verification proof on CBTRank.`
       : exam
-        ? `Check ${exam.title} result online using your Roll Number and Date of Birth on CBTRank.`
+        ? `Check ${exam.title} result online using your Roll Number on CBTRank.`
         : 'Check your government exam result online on CBTRank.',
     alternates: {
       canonical: `https://cbtrank.com/results/${encodeURIComponent(decodedSlug)}`,

@@ -51,10 +51,7 @@ export default function ResultCredentialClient({
   hasStoredRecords?: boolean;
   isAnswerkeyExam?: boolean;
 }) {
-  const [mode, setMode] = useState<'roll' | 'name'>('roll');
   const [rollNumber, setRollNumber] = useState('');
-  const [dob, setDob] = useState('');
-  const [candidateName, setCandidateName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
@@ -70,12 +67,8 @@ export default function ResultCredentialClient({
     setMatches([]);
     setSearched(false);
 
-    if (mode === 'roll' && !rollNumber.trim()) {
+    if (!rollNumber.trim()) {
       setError('Please enter your Roll Number / Registration ID.');
-      return;
-    }
-    if (mode === 'name' && candidateName.trim().length < 3) {
-      setError('Please enter at least 3 characters of your name.');
       return;
     }
 
@@ -86,10 +79,7 @@ export default function ResultCredentialClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           examSlug,
-          mode,
           rollNumber: rollNumber.trim(),
-          dob: dob.trim(),
-          name: candidateName.trim(),
         }),
       });
       const json = (await res.json()) as {
@@ -147,86 +137,23 @@ export default function ResultCredentialClient({
         <section className="cbt-cred-body">
           <h2 className="cbt-cred-card-title">Check Your Exam Result</h2>
           <p className="cbt-cred-card-sub">
-            {mode === 'roll'
-              ? 'Enter your Roll Number / Registration ID (and Date of Birth if listed in the PDF) to search your result.'
-              : 'Search by candidate name (at least 3 characters) to locate matching entries in the published PDFs.'}
+            Enter your Roll Number / Registration ID below to search your result.
           </p>
 
-          <div className="cbt-cred-mode-tabs" role="tablist" aria-label="Search method">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'roll'}
-              className={`cbt-cred-mode-tab${mode === 'roll' ? ' active' : ''}`}
-              onClick={() => {
-                setMode('roll');
-                setError('');
-                setInfoMsg('');
-                setSearched(false);
-              }}
-            >
-              By Roll Number
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'name'}
-              className={`cbt-cred-mode-tab${mode === 'name' ? ' active' : ''}`}
-              onClick={() => {
-                setMode('name');
-                setError('');
-                setInfoMsg('');
-                setSearched(false);
-              }}
-            >
-              By Name
-            </button>
-          </div>
-
           <form className="cbt-cred-form" onSubmit={handleSubmit}>
-            {mode === 'roll' ? (
-              <>
-                <div className="cbt-cred-field">
-                  <label htmlFor="cbt-res-roll">Roll Number / Registration ID</label>
-                  <input
-                    id="cbt-res-roll"
-                    type="text"
-                    className="cbt-cred-input"
-                    placeholder="Enter your roll number or registration ID"
-                    value={rollNumber}
-                    onChange={e => setRollNumber(e.target.value)}
-                    autoComplete="off"
-                    required
-                  />
-                </div>
-
-                <div className="cbt-cred-field">
-                  <label htmlFor="cbt-res-dob">Date of Birth <span style={{ fontWeight: 500, color: '#64748b' }}>(Optional)</span></label>
-                  <input
-                    id="cbt-res-dob"
-                    type="date"
-                    className="cbt-cred-input"
-                    value={dob}
-                    onChange={e => setDob(e.target.value)}
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="cbt-cred-field">
-                <label htmlFor="cbt-res-name">Candidate Name</label>
-                <input
-                  id="cbt-res-name"
-                  type="text"
-                  className="cbt-cred-input"
-                  placeholder="Enter candidate name (min 3 letters)"
-                  value={candidateName}
-                  onChange={e => setCandidateName(e.target.value)}
-                  minLength={3}
-                  autoComplete="off"
-                  required
-                />
-              </div>
-            )}
+            <div className="cbt-cred-field">
+              <label htmlFor="cbt-res-roll">Roll Number / Registration ID</label>
+              <input
+                id="cbt-res-roll"
+                type="text"
+                className="cbt-cred-input"
+                placeholder="Enter your roll number or registration ID"
+                value={rollNumber}
+                onChange={e => setRollNumber(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </div>
 
             <button type="submit" className="cbt-cred-submit" disabled={busy}>
               {busy ? 'Searching Result...' : 'Check Result →'}
@@ -256,7 +183,6 @@ export default function ResultCredentialClient({
                   </div>
 
                   <div className="cbt-match-grid">
-                    {m.dob && <div><span>Date of Birth</span><strong>{m.dob}</strong></div>}
                     {m.category && <div><span>Category</span><strong>{m.category}</strong></div>}
                     {m.gender && <div><span>Gender</span><strong>{m.gender}</strong></div>}
                     {m.rankOrMerit && <div><span>Rank / Merit</span><strong>{m.rankOrMerit}</strong></div>}
@@ -318,7 +244,7 @@ export default function ResultCredentialClient({
 
           {searched && matches.length === 0 && !infoMsg && (
             <div className="cbt-cred-notice" role="status">
-              No matching record found for your search in the extracted PDF data. Please double-check your Roll Number / spelling, or verify directly in the official PDF below.
+              No matching record found for this Roll Number in the extracted PDF data. Please double-check your Roll Number, or verify directly in the official PDF below.
               {!hasStoredRecords && ' (If PDFs are still being processed, check back soon.)'}
             </div>
           )}
