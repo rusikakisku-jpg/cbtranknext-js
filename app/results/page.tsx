@@ -3,7 +3,8 @@ export const runtime = 'edge';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import ResultsExplorerClient from './_components/ResultsExplorerClient';
-import { fetchResultsBackendExams, getStateByName } from './_lib/states';
+import { fetchResultsBackendExams } from './_lib/server-exams';
+import { getStateByName } from './_lib/states';
 import './results.css';
 
 interface ResultsPageProps {

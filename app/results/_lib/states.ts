@@ -1,5 +1,3 @@
-import { ALL_EXAMS_FALLBACK } from '../../data/exams';
-
 /**
  * Complete list of India's 28 States, 8 Union Territories, plus Central Govt / All India.
  * Each region includes a clean SEO slug used for /results/<state-slug>.
@@ -137,25 +135,4 @@ export function getPrimaryLocationLabel(exam: ResultsExamItem): string {
   if (locs.length === 1) return locs[0];
   if (locs.length > 1) return `${locs[0]} +${locs.length - 1}`;
   return 'All India';
-}
-
-export async function fetchResultsBackendExams(): Promise<ResultsExamItem[]> {
-  const endpoints = [
-    'https://api.cbtrank.com/exams',
-    'https://cbtrank.rusikakisku.workers.dev/exams',
-  ];
-  for (const ep of endpoints) {
-    try {
-      const res = await fetch(ep, {
-        headers: { 'User-Agent': 'CBTRank-Results/1.0' },
-        next: { revalidate: 60 },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
-        if (rows.length > 0) return rows as ResultsExamItem[];
-      }
-    } catch { /* fallback to next endpoint */ }
-  }
-  return ALL_EXAMS_FALLBACK as ResultsExamItem[];
 }

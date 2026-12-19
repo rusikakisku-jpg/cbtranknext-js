@@ -4,9 +4,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getExamBySlug } from '../../data/exams';
 import StateExamsListClient from '../_components/StateExamsListClient';
+import { getPublishedResultExamWithPdfs } from '../_lib/db';
+import { fetchResultsBackendExams } from '../_lib/server-exams';
 import {
   examMatchesState,
-  fetchResultsBackendExams,
   getPrimaryLocationLabel,
   getStateByName,
   getStateBySlug,
@@ -50,14 +51,21 @@ export async function generateMetadata({ params }: ExamOrStateResultPageProps): 
     };
   }
 
-  const exam = await getExamBySlug(decodedSlug);
-  const title = exam ? `${exam.title} Result | CBT RANK` : 'Exam Result | CBT RANK';
+  const adminResult = await getPublishedResultExamWithPdfs(decodedSlug);
+  const exam = adminResult ? null : await getExamBySlug(decodedSlug);
+  const title = adminResult
+    ? `${adminResult.exam.title} Result | CBT RANK`
+    : exam
+      ? `${exam.title} Result | CBT RANK`
+      : 'Exam Result | CBT RANK';
 
   return {
     title,
-    description: exam
-      ? `Check ${exam.title} result online using your Roll Number and Date of Birth on CBTRank.`
-      : 'Check your government exam result online on CBTRank.',
+    description: adminResult
+      ? `Search ${adminResult.exam.title} result online with exact official PDF verification proof on CBTRank.`
+      : exam
+        ? `Check ${exam.title} result online using your Roll Number and Date of Birth on CBTRank.`
+        : 'Check your government exam result online on CBTRank.',
     alternates: {
       canonical: `https://cbtrank.com/results/${encodeURIComponent(decodedSlug)}`,
     },
@@ -120,7 +128,27 @@ export default async function ExamOrStateResultPage({ params }: ExamOrStateResul
     );
   }
 
-  // 2. Individual Exam Credential Check Route (/results/<exam-slug>)
+  // 2. Individual Exam Result Search Route (/results/<exam-slug>)
+  const adminResult = await getPublishedResultExamWithPdfs(decodedSlug);
+  if (adminResult) {
+    return (
+      <ResultCredentialClient
+        examTitle={adminResult.exam.title}
+        examSlug={adminResult.exam.slug}
+        locationLabel={adminResult.exam.stateName}
+        stateSlug={adminResult.exam.stateSlug}
+        pdfs={adminResult.pdfs.map(p => ({
+          id: p.id,
+          label: p.label,
+          officialPdfUrl: p.officialPdfUrl,
+          storedPdfUrl: p.storedPdfUrl,
+        }))}
+        hasStoredRecords={adminResult.exam.recordCount > 0}
+        isAnswerkeyExam={false}
+      />
+    );
+  }
+
   const exam = await getExamBySlug(decodedSlug);
   if (!exam) {
     notFound();
@@ -136,6 +164,9 @@ export default async function ExamOrStateResultPage({ params }: ExamOrStateResul
       examSlug={exam.slug}
       locationLabel={locationLabel}
       stateSlug={stateSlug}
+      pdfs={[]}
+      hasStoredRecords={false}
+      isAnswerkeyExam={true}
     />
   );
 }

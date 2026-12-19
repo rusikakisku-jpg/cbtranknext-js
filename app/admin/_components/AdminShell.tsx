@@ -7,13 +7,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AdminShellClient from './AdminShellClient';
 
-export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions' | 'analytics' | 'recalc' | 'shifts';
+export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'results' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions' | 'analytics' | 'recalc' | 'shifts';
 
 const CRUMBS: Record<AdminSection, string> = {
   dashboard: 'Dashboard Overview',
   exams: 'All Exams (Answer Keys)',
   'exams-new': 'Create Exam',
   'exams-edit': 'Edit Exam',
+  results: 'Exam Results & PDFs',
   blogs: 'All Blog Articles',
   'blogs-new': 'Create Blog Article',
   'blogs-edit': 'Edit Blog Article',
@@ -30,6 +31,7 @@ function sectionFor(rawPath: string): AdminSection {
   if (path.startsWith('/admin/exams/new')) return 'exams-new';
   if (/^\/admin\/exams\/\d+/.test(path)) return 'exams-edit';
   if (path.startsWith('/admin/exams')) return 'exams';
+  if (path.startsWith('/admin/results')) return 'results';
   if (path.startsWith('/admin/blogs/new')) return 'blogs-new';
   if (/^\/admin\/blogs\/\d+/.test(path)) return 'blogs-edit';
   if (path.startsWith('/admin/blogs')) return 'blogs';
@@ -75,6 +77,9 @@ export default function AdminShell({ children, base, pub }: { children: React.Re
               </Link>
               <Link href={a('/exams/new')} className={`nav-item ${is('exams-new')}`}>
                 <span className="nav-icon">➕</span><span className="nav-text">Create Exam</span><span className="nav-badge new">New</span>
+              </Link>
+              <Link href={a('/results')} className={`nav-item ${is('results')}`}>
+                <span className="nav-icon">📋</span><span className="nav-text">Exam Results PDFs</span><span className="nav-badge new">AI</span>
               </Link>
             </nav>
 
