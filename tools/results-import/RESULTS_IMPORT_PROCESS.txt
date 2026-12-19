@@ -26,6 +26,10 @@ Password / token KABHI is file ya repo mein mat likhna — ye repo PUBLIC hai.
      so tests never create invalid ad traffic.
  R8. Report real numbers to the user (rows, missing, mismatches). If something failed,
      say so — do not publish.
+ R9. Only ONE Claude session may work on an import (or on this folder) at a time. Before
+     starting, check for other running sessions on the same task (ListAgents); two sessions
+     once wrote this folder at the same time and overwrote each other's files. Only one of
+     them may commit/push.
 
 --------------------------------------------------------------------------------
 1. HOW THE FEATURE WORKS (what you are feeding)
@@ -322,6 +326,11 @@ Local test site (optional but recommended before touching live):
   - Local wrangler "EMFILE: too many open files"       -> polling watcher (local-server.sh)
   - Bulk CSV import loses highlight boxes              -> always import_parsed (20-live-import)
   - Rate limit: 30 searches/min/IP (429)               -> keep public tests small
+  - On a LOCAL server every test shares ONE IP, so after ~30 searches in a minute the API
+    answers 429 and 22-public-check prints "BAD ... page undefined" for rolls that ARE in
+    the list                                           -> wait 60 s and re-run before concluding
+  - 07-ocr.mjs (tesseract.js) downloads eng.traineddata into the current folder on first run
+                                                       -> it is git-ignored; never commit it
 
 --------------------------------------------------------------------------------
 13. FILES IN THIS FOLDER
