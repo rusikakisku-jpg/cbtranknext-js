@@ -573,16 +573,16 @@
   align-self: center;
 }
 
-/* Policy-compliant AdSense shell for /results, /results/[state], /results/[exam] */
+/* Policy-compliant responsive AdSense shell for /results, /results/[state], /results/[exam] */
 .cbt-res-ad-shell {
   width: 100%;
-  max-width: 1560px;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 16px;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) 180px;
-  gap: 18px;
+  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  gap: 22px;
   align-items: start;
   overflow-x: clip;
 }
@@ -599,6 +599,30 @@
   box-sizing: border-box;
 }
 
+.cbt-res-disclaimer-wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto 20px;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.cbt-res-disclaimer {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #64748b;
+  color: #475569;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.cbt-res-disclaimer strong {
+  color: #0f172a;
+}
+
 .cbt-res-ad-bottom {
   width: 100%;
   max-width: 1180px;
@@ -612,26 +636,58 @@
 }
 
 .cbt-res-rail {
-  width: 180px;
+  width: 100%;
   min-width: 0;
+  max-width: 300px;
   padding-top: 22px;
+  box-sizing: border-box;
 }
 
 .cbt-res-rail-sticky {
   position: sticky;
   top: 86px;
+  width: 100%;
+  min-width: 0;
 }
 
 .cbt-res-adslot-rail {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .cbt-res-adslot-rail .cbt-adslot-box {
-  min-height: 600px;
+  width: 100%;
+  max-width: 100%;
+  min-height: 250px;
+}
+
+@media (max-width: 1539px) {
+  .cbt-res-ad-shell {
+    grid-template-columns: 160px minmax(0, 1fr) 160px;
+    gap: 16px;
+    padding: 0 12px;
+  }
+
+  .cbt-res-rail {
+    max-width: 160px;
+  }
 }
 
 @media (max-width: 1279px) {
+  .cbt-res-ad-shell {
+    grid-template-columns: 120px minmax(0, 1fr) 120px;
+    gap: 12px;
+    padding: 0 10px;
+  }
+
+  .cbt-res-rail {
+    max-width: 120px;
+  }
+}
+
+@media (max-width: 1023px) {
   .cbt-res-ad-shell {
     display: block;
     padding: 0;
@@ -643,6 +699,10 @@
 
   .cbt-res-ad-top,
   .cbt-res-ad-bottom {
+    padding: 0 12px;
+  }
+
+  .cbt-res-disclaimer-wrap {
     padding: 0 12px;
   }
 }

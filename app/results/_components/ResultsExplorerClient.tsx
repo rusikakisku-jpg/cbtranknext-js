@@ -51,9 +51,9 @@ export default function ResultsExplorerClient({
       {/* Executive Hero + Instant Exam Search */}
       <section className="cbt-res-hero">
         <div className="cbt-res-hero-inner">
-          <h1>Check Govt Exam Results by State</h1>
+          <h1>Check Your Exam Results</h1>
           <p>
-            Select your State or Union Territory to open its dedicated exam results list, or search directly for any SSC, RRB, or State recruitment exam.
+            Select your State or Union Territory to open its dedicated exam results list, or search directly by exam name.
           </p>
           <div className="cbt-res-search-box" role="search">
             <svg
@@ -98,7 +98,7 @@ export default function ResultsExplorerClient({
             <div>
               <h2>Search Results for &ldquo;{searchQuery.trim()}&rdquo;</h2>
               <p className="cbt-res-sec-sub">
-                Click any exam below to open its result verification page.
+                Click any exam below to open its result page.
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>

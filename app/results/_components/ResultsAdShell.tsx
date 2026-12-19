@@ -32,6 +32,12 @@ export default function ResultsAdShell({
 
         {children}
 
+        <section className="cbt-res-disclaimer-wrap" aria-label="Disclaimer">
+          <div className="cbt-res-disclaimer">
+            <strong>Disclaimer:</strong> CBTRank is an independent platform and is not directly connected or affiliated with any official government website or recruitment board. The results shown here are sourced strictly from the results publicly published by the respective recruitment boards, organized to make searching easier and faster for candidates. Candidates should always cross-check final details on the official recruitment board website.
+          </div>
+        </section>
+
         <div className="cbt-res-ad-bottom no-print">
           <AdSlot placement={bottomPlacement} format="auto" className="cbt-res-adslot-banner" />
         </div>

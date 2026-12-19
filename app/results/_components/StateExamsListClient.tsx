@@ -44,7 +44,7 @@ export default function StateExamsListClient({
             <h1>{stateInfo.name} Exam Results</h1>
             <p>
               {exams.length > 0
-                ? `Select any exam below for ${stateInfo.name} to open its result page.`
+                ? `Select any exam below for ${stateInfo.name} to open its results.`
                 : `Official exams added for ${stateInfo.name} will be listed here automatically.`}
             </p>
           </div>
@@ -95,7 +95,7 @@ export default function StateExamsListClient({
                 : `Available Exams in ${stateInfo.name}`}
             </h2>
             <p className="cbt-res-sec-sub">
-              Click any exam from the list to open the result verification page.
+              Click any exam from the list to open the result page.
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -144,7 +144,7 @@ export default function StateExamsListClient({
                 : 'Once exams are added for this state from the admin panel, they will appear automatically in this list.'}
             </p>
             <div className="cbt-res-empty-actions">
-              {qLower ? (
+              {qLower && (
                 <button
                   type="button"
                   className="cbt-res-primary-btn"
@@ -152,12 +152,6 @@ export default function StateExamsListClient({
                 >
                   Clear Search
                 </button>
-              ) : (
-                stateInfo.slug !== 'all-india' && (
-                  <Link href="/results/all-india" className="cbt-res-primary-btn">
-                    View All India Exams
-                  </Link>
-                )
               )}
               <Link href="/results" className="cbt-res-back-btn">
                 Browse All States

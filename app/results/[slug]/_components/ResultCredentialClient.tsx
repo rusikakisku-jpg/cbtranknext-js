@@ -36,15 +36,17 @@ export default function ResultCredentialClient({
       <nav className="cbt-cred-breadcrumb" aria-label="Breadcrumb">
         <Link href="/results">Results</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/results/${stateSlug}`}>{locationLabel}</Link>
-        <span aria-hidden="true">/</span>
+        {stateSlug !== 'all-india' && (
+          <>
+            <Link href={`/results/${stateSlug}`}>{locationLabel}</Link>
+            <span aria-hidden="true">/</span>
+          </>
+        )}
         <span style={{ color: '#0f172a' }}>{examTitle}</span>
       </nav>
 
       <section className="cbt-cred-header">
-        <div className="cbt-res-pill">{locationLabel}</div>
-        <h1>{examTitle}</h1>
-        <p>Candidate Result Verification Portal</p>
+        <h1 style={{ margin: 0 }}>{examTitle}</h1>
       </section>
 
       <section className="cbt-cred-body">
