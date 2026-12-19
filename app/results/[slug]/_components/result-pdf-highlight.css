@@ -93,3 +93,43 @@
   background: #fffbeb;
   border-top: 1px solid #fde68a;
 }
+
+.cbt-pdfhl-hint {
+  padding: 6px 10px;
+  font-size: 12px;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border-bottom: 1px solid #dbeafe;
+  text-align: center;
+}
+
+/* Phones: title on one line, tool buttons in their own full-width row, finger-sized */
+@media (max-width: 720px) {
+  .cbt-pdfhl-bar {
+    padding: 8px;
+    font-size: 13.5px;
+  }
+  .cbt-pdfhl-tools {
+    width: 100%;
+    gap: 6px;
+  }
+  .cbt-pdfhl-tools button {
+    min-height: 40px;
+    min-width: 44px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+  .cbt-pdfhl-tools button:last-child {
+    flex: 1 1 auto;
+  }
+  .cbt-pdfhl-scroll {
+    max-height: 62vh;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 420px) {
+  .cbt-pdfhl-wide {
+    display: none;
+  }
+}

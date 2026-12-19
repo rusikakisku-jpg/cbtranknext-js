@@ -1,0 +1,99 @@
+/*
+ * Responsive refinements for the result MATCH card (search result + PDF proof) only.
+ * Additive overrides: every rule is scoped to the match card's own classes and sits inside a
+ * media query, so the rest of /results (and the desktop layout) is unchanged.
+ */
+
+/* Tablets and phones */
+@media (max-width: 720px) {
+  /* use the card's side padding for content instead of stacking 4 paddings */
+  .cbt-cred-body .cbt-match-list {
+    margin-left: -6px;
+    margin-right: -6px;
+  }
+
+  .cbt-match-list .cbt-match-card {
+    padding: 14px 12px;
+    border-radius: 12px;
+  }
+
+  .cbt-match-list .cbt-match-name {
+    font-size: 1.08rem;
+    line-height: 1.3;
+  }
+
+  /* details: compact 2-column tiles instead of one tall tile per line */
+  .cbt-match-list .cbt-match-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cbt-match-list .cbt-match-grid > div {
+    padding: 8px 10px;
+    min-width: 0;
+  }
+
+  .cbt-match-list .cbt-proof-box {
+    padding: 12px 10px;
+    border-left-width: 3px;
+  }
+
+  .cbt-match-list .cbt-proof-head {
+    align-items: flex-start;
+  }
+
+  /* the PDF page uses the full width of the proof box */
+  .cbt-match-list .cbt-pdfhl {
+    width: calc(100% + 20px);
+    max-width: none;
+    margin-left: -10px;
+    margin-right: -10px;
+    border-radius: 8px;
+  }
+
+  /* finger-friendly actions */
+  .cbt-match-list .cbt-proof-actions > a {
+    flex: 1 1 200px;
+    min-height: 44px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .cbt-match-list ~ .cbt-pdf-links-box .cbt-pdf-link-row {
+    min-height: 44px;
+  }
+}
+
+/* Small phones */
+@media (max-width: 420px) {
+  .cbt-match-list .cbt-proof-actions > a {
+    flex-basis: 100%;
+  }
+
+  .cbt-match-list .cbt-proof-snippet {
+    font-size: 0.74rem;
+  }
+}
+
+/* Very narrow phones (≤ 340px, e.g. iPhone SE 1st gen, small Androids) */
+@media (max-width: 340px) {
+  .cbt-cred-body .cbt-match-list {
+    margin-left: -10px;
+    margin-right: -10px;
+  }
+
+  .cbt-match-list .cbt-match-grid {
+    gap: 6px;
+  }
+
+  .cbt-match-list .cbt-match-grid > div {
+    padding: 7px 8px;
+  }
+
+  .cbt-match-list .cbt-match-grid strong {
+    font-size: 0.82rem;
+  }
+}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ResultsAdShell from '../../_components/ResultsAdShell';
 import ResultPdfHighlight from './ResultPdfHighlight';
+import './result-responsive.css';
 
 interface PublicPdfSummary {
   id: number;
