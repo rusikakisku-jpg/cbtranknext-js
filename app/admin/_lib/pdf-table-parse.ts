@@ -66,6 +66,13 @@ export interface Cell {
   x1: number;
   y0: number;
   y1: number;
+  /** the original text runs merged into this cell (to re-split at column borders) */
+  parts?: Array<{ text: string; x0: number; x1: number; y0: number; y1: number }>;
+}
+
+/** true if the cell, or any text run merged into it, matches */
+function cellHas(c: Cell, test: (s: string) => boolean): boolean {
+  return test(c.text) || (c.parts?.some(p => test(p.text)) ?? false);
 }
 
 interface Line {
@@ -181,6 +188,18 @@ function buildLines(page: RawPage, splitSingleSpaces: boolean): Line[] {
   return lines;
 }
 
+/** word-level pieces of a text run (positions estimated per character) */
+function wordParts(it: RawItem): NonNullable<Cell['parts']> {
+  const cw = it.str.length > 0 ? it.w / it.str.length : 0;
+  const out: NonNullable<Cell['parts']> = [];
+  const re = /\S+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(it.str))) {
+    out.push({ text: m[0], x0: it.x + m.index * cw, x1: it.x + (m.index + m[0].length) * cw, y0: it.y, y1: it.y + it.h });
+  }
+  return out.length ? out : [{ text: it.str, x0: it.x, x1: it.x + it.w, y0: it.y, y1: it.y + it.h }];
+}
+
 function finishLine(pageNumber: number, items: RawItem[], splitSingleSpaces: boolean): Line {
   items.sort((a, b) => a.x - b.x);
   const cells: Cell[] = [];
@@ -194,8 +213,10 @@ function finishLine(pageNumber: number, items: RawItem[], splitSingleSpaces: boo
       prev.x1 = Math.max(prev.x1, it.x + it.w);
       prev.y0 = Math.min(prev.y0, it.y);
       prev.y1 = Math.max(prev.y1, it.y + it.h);
+      prev.parts?.push({ text: it.str, x0: it.x, x1: it.x + it.w, y0: it.y, y1: it.y + it.h });
     } else {
-      cells.push({ text: it.str, x0: it.x, x1: it.x + it.w, y0: it.y, y1: it.y + it.h });
+      const part = { text: it.str, x0: it.x, x1: it.x + it.w, y0: it.y, y1: it.y + it.h };
+      cells.push({ ...part, parts: [part] });
     }
   }
   const y0 = Math.min(...cells.map(c => c.y0));
@@ -242,7 +263,7 @@ function columnFor(cell: Cell, cols: Column[]): Column | null {
 
 /** The header row(s): the line with "Roll No" plus adjacent lines of a multi-line header cell. */
 function findHeaderBlock(lines: Line[], rollRe: RegExp): Line[] | null {
-  const hasRoll = (l: Line) => l.cells.some(c => rollRe.test(c.text.replace(/\s+/g, '')));
+  const hasRoll = (l: Line) => l.cells.some(c => cellHas(c, t => rollRe.test(t.replace(/\s+/g, ''))));
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
     if (ln.cells.length < 2 || hasRoll(ln)) continue;
@@ -332,6 +353,94 @@ function buildColumns(block: Line[], mainLine: Line): Column[] {
   return out;
 }
 
+/**
+ * Fixed-width reports (SSC lists) print several headers in one text run — "CAT1 CAT2 CAT3 RANK" —
+ * while the data below sits in separate columns. Split such a header cell at every word whose
+ * x-position is where data cells regularly start (≥ 3 rows and ≥ 1% of rows). Ordinary multi-word
+ * headers ("Name of the Candidate") are untouched because no data starts under "of"/"the".
+ */
+function splitHeaderByDataStarts(header: Line, dataLines: Line[]): Line {
+  if (dataLines.length === 0) return header;
+  const starts: number[] = [];
+  for (const l of dataLines) for (const c of l.cells) for (const p of c.parts || [c]) starts.push(p.x0);
+  const need = Math.max(3, Math.ceil(dataLines.length * 0.01));
+  const countNear = (x: number) => {
+    let n = 0;
+    for (const s of starts) if (Math.abs(s - x) <= 1.5) n++;
+    return n;
+  };
+  let changed = false;
+  const cells: Cell[] = [];
+  for (const c of header.cells) {
+    const words: Array<{ t: string; i: number }> = [];
+    const re = /\S+/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(c.text))) words.push({ t: m[0], i: m.index });
+    if (words.length < 2) {
+      cells.push(c);
+      continue;
+    }
+    const cw = (c.x1 - c.x0) / c.text.length;
+    const xs = words.map(w => c.x0 + w.i * cw);
+    const cut = words.map((w, k) => k === 0 || countNear(xs[k]) >= need);
+    if (!cut.some((v, k) => k > 0 && v)) {
+      cells.push(c);
+      continue;
+    }
+    changed = true;
+    let cur: Cell | null = null;
+    words.forEach((w, k) => {
+      const x0 = xs[k];
+      const x1 = x0 + w.t.length * cw;
+      if (cut[k] || !cur) {
+        if (cur) cells.push(cur);
+        cur = { text: w.t, x0, x1, y0: c.y0, y1: c.y1 };
+      } else {
+        cur.text = `${cur.text} ${w.t}`;
+        cur.x1 = x1;
+      }
+    });
+    if (cur) cells.push(cur);
+  }
+  if (!changed) return header;
+  return { ...header, cells, text: cells.map(x => x.text).join('  ') };
+}
+
+function splitCellsAtColumns(cells: Cell[], cols: Column[]): Cell[] {
+  const out: Cell[] = [];
+  // a single text run that itself crosses a column border ("SL\\8497 3") is cut into words
+  const crosses = (p: { x0: number; x1: number }) =>
+    cols.filter(k => overlap(p.x0, p.x1, k.x0, k.x1) > Math.min(2, (p.x1 - p.x0) * 0.25)).length > 1;
+  for (const c of cells) {
+    const parts = (c.parts || []).flatMap(p => (crosses(p) && /\s/.test(p.text.trim()) ? wordParts({ str: p.text, x: p.x0, y: p.y0, w: p.x1 - p.x0, h: p.y1 - p.y0 }) : [p]));
+    if (parts.length < 2) {
+      out.push(c);
+      continue;
+    }
+    const colOf = parts.map(p => columnFor({ text: p.text, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1 }, cols)?.index ?? -1);
+    if (colOf.every(v => v === colOf[0])) {
+      out.push(c);
+      continue;
+    }
+    let cur: Cell | null = null;
+    let curCol = -2;
+    parts.forEach((p, k) => {
+      if (!cur || colOf[k] !== curCol) {
+        if (cur) out.push(cur);
+        cur = { text: p.text, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, parts: [p] };
+        curCol = colOf[k];
+      } else {
+        const gap = p.x0 - cur.x1;
+        cur.text = gap > 0.1 * (p.y1 - p.y0) ? `${cur.text} ${p.text}` : `${cur.text}${p.text}`;
+        cur.x1 = Math.max(cur.x1, p.x1);
+        cur.parts?.push(p);
+      }
+    });
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+
 export function parseResultPages(
   pages: RawPage[],
   opts: { rollPattern?: string } = {}
@@ -359,8 +468,16 @@ export function parseResultPages(
   const rows: ParsedRow[] = [];
 
   if (block) {
-    const mainLine = block.find(l => l.cells.some(c => ROLL_HEADER_RE.test(c.text))) || block[0];
+    const mainLine0 = block.find(l => l.cells.some(c => ROLL_HEADER_RE.test(c.text))) || block[0];
+    const mainLine = splitHeaderByDataStarts(mainLine0, allLines.filter(l => l.cells.some(c => cellHas(c, isRoll))));
+    if (mainLine !== mainLine0) block.splice(block.indexOf(mainLine0), 1, mainLine);
     const cols = buildColumns(block, mainLine);
+    // Cells merged across a column border (fixed-width reports separate columns by ONE space)
+    // are split back at the border, using the original text runs.
+    for (const ln of allLines) {
+      if (block.includes(ln) || ln === mainLine0) continue;
+      ln.cells = splitCellsAtColumns(ln.cells, cols);
+    }
     const headerTexts = new Set(block.map(l => norm(l.text).toLowerCase()));
     const groups = Array.from(new Set(cols.map(c => c.group)));
     const noAppend = new Set<FieldKey>(['roll_number', 'row_or_serial', 'ignore']);
@@ -460,7 +577,7 @@ export function parseResultPages(
       }
     }
     for (const ln of orphans) {
-      if (ln.cells.some(c => isRoll(c.text))) continue;
+      if (ln.cells.some(c => cellHas(c, isRoll))) continue;
       for (const cell of ln.cells) {
         const col = columnFor(cell, cols);
         if (!col || noAppend.has(col.field)) continue;

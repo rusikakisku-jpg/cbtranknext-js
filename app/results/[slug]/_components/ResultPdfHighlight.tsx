@@ -65,9 +65,12 @@ export default function ResultPdfHighlight({
       const page = await doc.getPage(Math.min(Math.max(1, pageNumber), doc.numPages));
       const base = page.getViewport({ scale: 1 });
       const fitWidth = Math.max(200, wrap.clientWidth - 2);
-      // auto-zoom only on phone-sized screens; desktops/tablets show the full page width
+      // Automatic zoom so the printed text is readable: about 1.1 CSS px per PDF point on phones
+      // and 0.9 on larger screens. A4 portrait pages fit the viewer on desktop (no zoom); wide
+      // landscape lists (SSC) open zoomed and scroll sideways.
       const phone = window.innerWidth < 720;
-      const auto = phone && fitWidth < 560 ? Math.min(3, Math.round((640 / fitWidth) * 4) / 4) : 1;
+      const target = (phone ? 1.1 : 0.9) * base.width;
+      const auto = Math.min(4, Math.max(1, Math.round((target / fitWidth) * 4) / 4));
       if (zoom === null) setAutoZoom(auto);
       const cssWidth = fitWidth * (zoom ?? auto);
       const scale = cssWidth / base.width;
@@ -201,7 +204,7 @@ export default function ResultPdfHighlight({
         </span>
         <span className="cbt-pdfhl-tools">
           <button type="button" onClick={() => setZoom(Math.max(1, +(effZoom - 0.5).toFixed(2)))} disabled={effZoom <= 1} aria-label="Zoom out">−</button>
-          <button type="button" onClick={() => setZoom(Math.min(3, +(effZoom + 0.5).toFixed(2)))} disabled={effZoom >= 3} aria-label="Zoom in">+</button>
+          <button type="button" onClick={() => setZoom(Math.min(4, +(effZoom + 0.5).toFixed(2)))} disabled={effZoom >= 4} aria-label="Zoom in">+</button>
           {effZoom > 1 && (
             <button type="button" onClick={() => setZoom(1)} aria-label="Fit full page width">Fit</button>
           )}
