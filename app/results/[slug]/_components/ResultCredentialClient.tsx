@@ -7,10 +7,12 @@ export default function ResultCredentialClient({
   examTitle,
   examSlug,
   locationLabel,
+  stateSlug,
 }: {
   examTitle: string;
   examSlug: string;
   locationLabel: string;
+  stateSlug: string;
 }) {
   const [rollNumber, setRollNumber] = useState('');
   const [dob, setDob] = useState('');
@@ -27,7 +29,7 @@ export default function ResultCredentialClient({
       <nav className="cbt-cred-breadcrumb" aria-label="Breadcrumb">
         <Link href="/results">Results</Link>
         <span aria-hidden="true">/</span>
-        <Link href={`/results?state=${encodeURIComponent(locationLabel)}`}>{locationLabel}</Link>
+        <Link href={`/results/${stateSlug}`}>{locationLabel}</Link>
         <span aria-hidden="true">/</span>
         <span style={{ color: '#0f172a' }}>{examTitle}</span>
       </nav>

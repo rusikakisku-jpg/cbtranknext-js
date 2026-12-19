@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ALL_RESULT_STATES,
   examMatchesState,
@@ -13,17 +13,13 @@ type RegionFilter = 'all' | 'state' | 'ut';
 
 export default function ResultsExplorerClient({
   exams,
-  initialState = '',
   initialQuery = '',
 }: {
   exams: ResultsExamItem[];
-  initialState?: string;
   initialQuery?: string;
 }) {
-  const [selectedState, setSelectedState] = useState<string>(initialState);
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
-  const examsSectionRef = useRef<HTMLElement | null>(null);
 
   const visibleExams = useMemo(
     () => exams.filter(e => e && e.slug && e.title && e.is_visible !== 0 && e.is_visible !== false),
@@ -46,58 +42,21 @@ export default function ResultsExplorerClient({
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
-  const filteredExams = useMemo(() => {
-    if (trimmedQuery) {
-      return visibleExams.filter(ex => {
-        const hay = [
-          ex.title,
-          ex.subtitle || '',
-          ex.slug,
-          ex.location_type_id || '',
-          Array.isArray(ex.location_id) ? ex.location_id.join(' ') : String(ex.location_id || ''),
-        ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(trimmedQuery);
-      });
-    }
-    if (selectedState) {
-      return visibleExams.filter(ex => examMatchesState(ex, selectedState));
-    }
-    return visibleExams;
-  }, [visibleExams, selectedState, trimmedQuery]);
-
-  // Keep clean query params in sync without full reload
-  useEffect(() => {
-    try {
-      const url = new URL(window.location.href);
-      if (selectedState) url.searchParams.set('state', selectedState);
-      else url.searchParams.delete('state');
-      if (searchQuery.trim()) url.searchParams.set('q', searchQuery.trim());
-      else url.searchParams.delete('q');
-      window.history.replaceState({}, '', url.pathname + url.search);
-    } catch { /* ignore */ }
-  }, [selectedState, searchQuery]);
-
-  const handleSelectState = (stateName: string) => {
-    setSearchQuery('');
-    setSelectedState(prev => (prev === stateName ? '' : stateName));
-    setTimeout(() => {
-      examsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
-  };
-
-  const panelHeading = trimmedQuery
-    ? `Search Results for "${searchQuery.trim()}"`
-    : selectedState
-      ? `${selectedState} Exam Results`
-      : 'All Available Exams';
-
-  const panelSubtext = trimmedQuery
-    ? 'Click any exam below to open its credential result check page.'
-    : selectedState
-      ? `Showing backend exams added for ${selectedState}. Click any exam to continue.`
-      : 'Select a state above to filter exams, or choose an exam directly below.';
+  const searchedExams = useMemo(() => {
+    if (!trimmedQuery) return [];
+    return visibleExams.filter(ex => {
+      const hay = [
+        ex.title,
+        ex.subtitle || '',
+        ex.slug,
+        ex.location_type_id || '',
+        Array.isArray(ex.location_id) ? ex.location_id.join(' ') : String(ex.location_id || ''),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(trimmedQuery);
+    });
+  }, [visibleExams, trimmedQuery]);
 
   return (
     <main className="cbt-res-wrap">
@@ -106,7 +65,7 @@ export default function ResultsExplorerClient({
         <div className="cbt-res-hero-inner">
           <h1>Check Govt Exam Results by State</h1>
           <p>
-            Select your State or Union Territory to view available exams, or search directly for any SSC, RRB, or State recruitment exam.
+            Select your State or Union Territory to open its dedicated exam results list, or search directly for any SSC, RRB, or State recruitment exam.
           </p>
           <div className="cbt-res-search-box" role="search">
             <svg
@@ -144,13 +103,86 @@ export default function ResultsExplorerClient({
         </div>
       </section>
 
-      {/* All Indian States & Union Territories */}
+      {/* Instant Search Results (List-Wise) */}
+      {trimmedQuery && (
+        <section className="cbt-res-section" aria-label="Search Results List">
+          <div className="cbt-res-sec-head">
+            <div>
+              <h2>Search Results for &ldquo;{searchQuery.trim()}&rdquo;</h2>
+              <p className="cbt-res-sec-sub">
+                Click any exam below to open its result verification page.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span className="cbt-res-count-badge">
+                {searchedExams.length} {searchedExams.length === 1 ? 'Exam' : 'Exams'}
+              </span>
+              <button
+                type="button"
+                className="cbt-res-back-btn"
+                onClick={() => setSearchQuery('')}
+              >
+                Clear Search
+              </button>
+            </div>
+          </div>
+
+          {searchedExams.length > 0 ? (
+            <div className="cbt-list-wrap">
+              {searchedExams.map((exam, idx) => {
+                const locLabel = getPrimaryLocationLabel(exam);
+                const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
+                return (
+                  <Link
+                    key={exam.slug}
+                    href={`/results/${encodeURIComponent(exam.slug)}`}
+                    className="cbt-list-row"
+                  >
+                    <div className="cbt-list-num" aria-hidden="true">
+                      {String(idx + 1).padStart(2, '0')}
+                    </div>
+                    <div className="cbt-list-main">
+                      <h3>{exam.title}</h3>
+                      <div className="cbt-list-meta">
+                        <span className="cbt-ebadge cbt-ebadge-loc">{locLabel}</span>
+                        {Number(exam.is_latest) === 1 && (
+                          <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
+                        )}
+                        {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
+                      </div>
+                    </div>
+                    <div className="cbt-list-action">
+                      <span className="cbt-list-cta">Check Result →</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="cbt-res-empty">
+              <h3>No exams found matching &ldquo;{searchQuery.trim()}&rdquo;</h3>
+              <p>Try searching with a shorter keyword like SSC, RRB, OSSC, or OSSSC.</p>
+              <div className="cbt-res-empty-actions">
+                <button
+                  type="button"
+                  className="cbt-res-primary-btn"
+                  onClick={() => setSearchQuery('')}
+                >
+                  Browse All States
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* All Indian States & Union Territories — Clean SEO Links */}
       <section className="cbt-res-section" aria-label="Select State or Union Territory">
         <div className="cbt-res-sec-head">
           <div>
             <h2>Select State / Union Territory</h2>
             <p className="cbt-res-sec-sub">
-              Choose a state to view exams added from the backend for that region.
+              Choose a state to open its full exam results list on a dedicated page.
             </p>
           </div>
           <div className="cbt-res-filter-tabs" role="tablist" aria-label="Filter regions">
@@ -187,14 +219,12 @@ export default function ResultsExplorerClient({
         <div className="cbt-res-states-grid">
           {displayedStates.map(st => {
             const count = stateCounts[st.name] || 0;
-            const isActive = !trimmedQuery && selectedState === st.name;
             return (
-              <button
-                key={st.name}
-                type="button"
-                className={`cbt-state-card${isActive ? ' active' : ''}${st.regionType === 'central' && !isActive ? ' central' : ''}`}
-                onClick={() => handleSelectState(st.name)}
-                aria-pressed={isActive}
+              <Link
+                key={st.slug}
+                href={`/results/${st.slug}`}
+                className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
+                style={{ textDecoration: 'none' }}
               >
                 <span className="cbt-state-code" aria-hidden="true">{st.shortCode}</span>
                 <span className="cbt-state-info">
@@ -203,109 +233,10 @@ export default function ResultsExplorerClient({
                     {count > 0 ? `${count} ${count === 1 ? 'Exam' : 'Exams'}` : 'No exams yet'}
                   </span>
                 </span>
-              </button>
+              </Link>
             );
           })}
         </div>
-      </section>
-
-      {/* Filtered Exams List */}
-      <section
-        ref={examsSectionRef}
-        className="cbt-res-section cbt-res-exams-anchor"
-        aria-label="Exam Results List"
-      >
-        <div className="cbt-res-sec-head">
-          <div>
-            <h2>{panelHeading}</h2>
-            <p className="cbt-res-sec-sub">{panelSubtext}</p>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="cbt-res-count-badge">
-              {filteredExams.length} {filteredExams.length === 1 ? 'Exam' : 'Exams'}
-            </span>
-            {(selectedState || trimmedQuery) && (
-              <button
-                type="button"
-                className="cbt-res-back-btn"
-                onClick={() => {
-                  setSelectedState('');
-                  setSearchQuery('');
-                }}
-              >
-                Show All Exams
-              </button>
-            )}
-          </div>
-        </div>
-
-        {filteredExams.length > 0 ? (
-          <div className="cbt-res-exams-grid">
-            {filteredExams.map(exam => {
-              const locLabel = getPrimaryLocationLabel(exam);
-              const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
-              return (
-                <Link
-                  key={exam.slug}
-                  href={`/results/${encodeURIComponent(exam.slug)}`}
-                  className="cbt-exam-card"
-                >
-                  <div>
-                    <div className="cbt-exam-badges">
-                      <span className="cbt-ebadge cbt-ebadge-loc">{locLabel}</span>
-                      {Number(exam.is_latest) === 1 && (
-                        <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
-                      )}
-                    </div>
-                    <h3>{exam.title}</h3>
-                    <p>
-                      {exam.subtitle || 'Open this exam page to check your result using your candidate credentials.'}
-                    </p>
-                  </div>
-                  <div className="cbt-exam-card-foot">
-                    <span className="cbt-exam-date">{dateLabel || 'Result Portal'}</span>
-                    <span className="cbt-exam-cta">Check Result →</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="cbt-res-empty">
-            <h3>
-              {trimmedQuery
-                ? `No exams found matching "${searchQuery.trim()}"`
-                : `No exams added for ${selectedState} yet`}
-            </h3>
-            <p>
-              {trimmedQuery
-                ? 'Try searching with a shorter keyword like SSC, RRB, OSSC, or OSSSC.'
-                : 'Once an exam is added for this state in the admin panel, it will automatically appear here.'}
-            </p>
-            <div className="cbt-res-empty-actions">
-              <button
-                type="button"
-                className="cbt-res-primary-btn"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedState('All India');
-                }}
-              >
-                View All India Exams
-              </button>
-              <button
-                type="button"
-                className="cbt-res-back-btn"
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedState('');
-                }}
-              >
-                Show All Exams
-              </button>
-            </div>
-          </div>
-        )}
       </section>
     </main>
   );

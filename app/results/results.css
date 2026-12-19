@@ -483,6 +483,169 @@
   background: #1d4ed8;
 }
 
+/* Dedicated State Exams List Page (/results/[state-slug]) */
+.cbt-state-hero {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #2563eb 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: 32px 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.14);
+}
+
+.cbt-state-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: left;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.cbt-state-hero-emblem {
+  width: 58px;
+  height: 58px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cbt-state-hero-text {
+  min-width: 0;
+}
+
+.cbt-state-hero-text h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.cbt-state-hero-text p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #dbeafe;
+}
+
+.cbt-list-wrap {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.cbt-list-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  text-decoration: none;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.cbt-list-row:last-child {
+  border-bottom: none;
+}
+
+.cbt-list-row:hover {
+  background: #f8fafc;
+}
+
+.cbt-list-num {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cbt-list-row:hover .cbt-list-num {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.cbt-list-main {
+  min-width: 0;
+}
+
+.cbt-list-main h3 {
+  margin: 0 0 6px;
+  font-size: 0.99rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.cbt-list-row:hover .cbt-list-main h3 {
+  color: #1d4ed8;
+}
+
+.cbt-list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cbt-list-action {
+  flex-shrink: 0;
+}
+
+.cbt-list-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  border-radius: 9px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cbt-list-row:hover .cbt-list-cta {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
 /* Individual Exam Result Credential Page (/results/[slug]) */
 .cbt-cred-wrap {
   width: 100%;
@@ -649,6 +812,45 @@
 @media (max-width: 720px) {
   .cbt-res-wrap {
     padding: 16px 12px 54px;
+  }
+
+  .cbt-state-hero {
+    padding: 24px 16px;
+    border-radius: 16px;
+  }
+
+  .cbt-state-hero-top {
+    flex-direction: column;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .cbt-state-hero-emblem {
+    width: 50px;
+    height: 50px;
+    font-size: 1rem;
+  }
+
+  .cbt-list-row {
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .cbt-list-num {
+    width: 34px;
+    height: 34px;
+    font-size: 0.74rem;
+  }
+
+  .cbt-list-action {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .cbt-list-cta {
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .cbt-res-hero {

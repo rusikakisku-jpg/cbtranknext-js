@@ -1,9 +1,9 @@
 export const runtime = 'edge';
 
 import type { Metadata } from 'next';
-import { ALL_EXAMS_FALLBACK } from '../data/exams';
+import { redirect } from 'next/navigation';
 import ResultsExplorerClient from './_components/ResultsExplorerClient';
-import { type ResultsExamItem } from './_lib/states';
+import { fetchResultsBackendExams, getStateByName } from './_lib/states';
 import './results.css';
 
 interface ResultsPageProps {
@@ -38,33 +38,20 @@ export const metadata: Metadata = {
   },
 };
 
-async function fetchBackendExams(): Promise<ResultsExamItem[]> {
-  const endpoints = [
-    'https://api.cbtrank.com/exams',
-    'https://cbtrank.rusikakisku.workers.dev/exams',
-  ];
-  for (const ep of endpoints) {
-    try {
-      const res = await fetch(ep, {
-        headers: { 'User-Agent': 'CBTRank-Results/1.0' },
-        next: { revalidate: 60 },
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const rows = Array.isArray(json) ? json : Array.isArray(json?.data) ? json.data : [];
-        if (rows.length > 0) return rows as ResultsExamItem[];
-      }
-    } catch { /* fallback to next endpoint */ }
-  }
-  return ALL_EXAMS_FALLBACK as ResultsExamItem[];
-}
-
 export default async function ResultsPage({ searchParams }: ResultsPageProps) {
   const resolved = searchParams ? await Promise.resolve(searchParams) : {};
   const initialState = String(resolved?.state || '').trim();
   const initialQuery = String(resolved?.q || '').trim();
 
-  const exams = await fetchBackendExams();
+  // Redirect legacy ?state=... links to clean SEO URL /results/<state-slug>
+  if (initialState) {
+    const matchedState = getStateByName(initialState);
+    if (matchedState) {
+      redirect(`/results/${matchedState.slug}`);
+    }
+  }
+
+  const exams = await fetchResultsBackendExams();
 
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -83,7 +70,6 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
       />
       <ResultsExplorerClient
         exams={exams}
-        initialState={initialState}
         initialQuery={initialQuery}
       />
     </>
