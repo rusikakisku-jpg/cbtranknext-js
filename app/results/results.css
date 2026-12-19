@@ -4,6 +4,7 @@
   margin: 0 auto;
   padding: 28px 16px 72px;
   box-sizing: border-box;
+  overflow-x: clip;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #0f172a;
 }
@@ -12,6 +13,8 @@
 .cbt-res-hero {
   position: relative;
   overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
   background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #2563eb 100%);
   color: #ffffff;
   border-radius: 20px;
@@ -69,7 +72,9 @@
 }
 
 .cbt-res-search-box {
+  width: 100%;
   max-width: 600px;
+  box-sizing: border-box;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -120,6 +125,9 @@
 
 /* Section Surface */
 .cbt-res-section {
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 18px;
@@ -135,6 +143,12 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 18px;
+  min-width: 0;
+}
+
+.cbt-res-sec-head > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cbt-res-sec-head h2 {
@@ -143,6 +157,7 @@
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
 }
 
 .cbt-res-sec-sub {
@@ -153,8 +168,11 @@
 
 .cbt-res-filter-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #f1f5f9;
   padding: 4px;
   border-radius: 10px;
@@ -182,8 +200,10 @@
 /* States Grid */
 .cbt-res-states-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
   gap: 11px;
+  width: 100%;
+  min-width: 0;
 }
 
 .cbt-state-card {
@@ -198,6 +218,9 @@
   text-align: left;
   cursor: pointer;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   box-sizing: border-box;
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
@@ -310,8 +333,10 @@
 
 .cbt-res-exams-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
   gap: 16px;
+  width: 100%;
+  min-width: 0;
 }
 
 .cbt-exam-card {
@@ -325,6 +350,10 @@
   background: #ffffff;
   text-decoration: none;
   color: inherit;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
 }
 
@@ -370,6 +399,7 @@
   font-weight: 800;
   color: #0f172a;
   line-height: 1.38;
+  overflow-wrap: anywhere;
 }
 
 .cbt-exam-card p {
@@ -377,10 +407,12 @@
   font-size: 0.83rem;
   line-height: 1.5;
   color: #64748b;
+  overflow-wrap: anywhere;
 }
 
 .cbt-exam-card-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -458,6 +490,7 @@
   margin: 0 auto;
   padding: 28px 16px 76px;
   box-sizing: border-box;
+  overflow-x: clip;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: #0f172a;
 }
@@ -471,6 +504,7 @@
   font-weight: 600;
   color: #64748b;
   margin-bottom: 18px;
+  overflow-wrap: anywhere;
 }
 
 .cbt-cred-breadcrumb a {
@@ -628,8 +662,13 @@
   }
 
   .cbt-res-states-grid {
-    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .cbt-res-filter-tabs {
+    width: 100%;
+    justify-content: center;
   }
 
   .cbt-state-card {
@@ -644,7 +683,7 @@
   }
 
   .cbt-res-exams-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cbt-cred-wrap {
@@ -669,10 +708,16 @@
   }
 
   .cbt-res-states-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cbt-state-name {
-    font-size: 0.81rem;
+    font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .cbt-res-states-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

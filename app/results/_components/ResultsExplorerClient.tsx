@@ -104,7 +104,6 @@ export default function ResultsExplorerClient({
       {/* Executive Hero + Instant Exam Search */}
       <section className="cbt-res-hero">
         <div className="cbt-res-hero-inner">
-          <div className="cbt-res-pill">State-Wise Result Portal</div>
           <h1>Check Govt Exam Results by State</h1>
           <p>
             Select your State or Union Territory to view available exams, or search directly for any SSC, RRB, or State recruitment exam.
