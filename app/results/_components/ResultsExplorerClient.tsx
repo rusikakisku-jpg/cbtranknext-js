@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ALL_RESULT_STATES,
-  examMatchesState,
   getPrimaryLocationLabel,
   type ResultsExamItem,
 } from '../_lib/states';
@@ -25,15 +24,6 @@ export default function ResultsExplorerClient({
     () => exams.filter(e => e && e.slug && e.title && e.is_visible !== 0 && e.is_visible !== false),
     [exams]
   );
-
-  // Precompute real backend exam counts per state / UT / All India
-  const stateCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const st of ALL_RESULT_STATES) {
-      map[st.name] = visibleExams.filter(ex => examMatchesState(ex, st.name)).length;
-    }
-    return map;
-  }, [visibleExams]);
 
   const displayedStates = useMemo(() => {
     if (regionFilter === 'all') return ALL_RESULT_STATES;
@@ -129,7 +119,7 @@ export default function ResultsExplorerClient({
 
           {searchedExams.length > 0 ? (
             <div className="cbt-list-wrap">
-              {searchedExams.map((exam, idx) => {
+              {searchedExams.map(exam => {
                 const locLabel = getPrimaryLocationLabel(exam);
                 const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
                 return (
@@ -138,9 +128,6 @@ export default function ResultsExplorerClient({
                     href={`/results/${encodeURIComponent(exam.slug)}`}
                     className="cbt-list-row"
                   >
-                    <div className="cbt-list-num" aria-hidden="true">
-                      {String(idx + 1).padStart(2, '0')}
-                    </div>
                     <div className="cbt-list-main">
                       <h3>{exam.title}</h3>
                       <div className="cbt-list-meta">
@@ -217,25 +204,19 @@ export default function ResultsExplorerClient({
         </div>
 
         <div className="cbt-res-states-grid">
-          {displayedStates.map(st => {
-            const count = stateCounts[st.name] || 0;
-            return (
-              <Link
-                key={st.slug}
-                href={`/results/${st.slug}`}
-                className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
-                style={{ textDecoration: 'none' }}
-              >
-                <span className="cbt-state-code" aria-hidden="true">{st.shortCode}</span>
-                <span className="cbt-state-info">
-                  <span className="cbt-state-name">{st.name}</span>
-                  <span className={`cbt-state-count${count > 0 ? ' has-exams' : ''}`}>
-                    {count > 0 ? `${count} ${count === 1 ? 'Exam' : 'Exams'}` : 'No exams yet'}
-                  </span>
-                </span>
-              </Link>
-            );
-          })}
+          {displayedStates.map(st => (
+            <Link
+              key={st.slug}
+              href={`/results/${st.slug}`}
+              className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
+              style={{ textDecoration: 'none' }}
+            >
+              <span className="cbt-state-code" aria-hidden="true">{st.shortCode}</span>
+              <span className="cbt-state-info">
+                <span className="cbt-state-name">{st.name}</span>
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
     </main>

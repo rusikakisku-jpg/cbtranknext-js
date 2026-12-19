@@ -40,7 +40,7 @@ export default function StateExamsListClient({
             <h1>{stateInfo.name} Exam Results</h1>
             <p>
               {exams.length > 0
-                ? `Browse ${exams.length} available ${exams.length === 1 ? 'exam' : 'exams'} for ${stateInfo.name}. Select any exam below to open its result page.`
+                ? `Select any exam below for ${stateInfo.name} to open its result page.`
                 : `Official exams added for ${stateInfo.name} will be listed here automatically.`}
             </p>
           </div>
@@ -95,9 +95,6 @@ export default function StateExamsListClient({
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span className="cbt-res-count-badge">
-              {filteredExams.length} {filteredExams.length === 1 ? 'Exam' : 'Exams'}
-            </span>
             <Link href="/results" className="cbt-res-back-btn">
               All States
             </Link>
@@ -106,7 +103,7 @@ export default function StateExamsListClient({
 
         {filteredExams.length > 0 ? (
           <div className="cbt-list-wrap">
-            {filteredExams.map((exam, idx) => {
+            {filteredExams.map(exam => {
               const locLabel = getPrimaryLocationLabel(exam);
               const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
               return (
@@ -115,9 +112,6 @@ export default function StateExamsListClient({
                   href={`/results/${encodeURIComponent(exam.slug)}`}
                   className="cbt-list-row"
                 >
-                  <div className="cbt-list-num" aria-hidden="true">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
                   <div className="cbt-list-main">
                     <h3>{exam.title}</h3>
                     <div className="cbt-list-meta">
