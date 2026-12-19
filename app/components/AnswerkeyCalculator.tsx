@@ -718,7 +718,7 @@ export default function AnswerkeyCalculator({
       gender: gender || '',
     });
 
-    router.push('/result');
+    router.push('/scorecard');
   }
 
   return (

@@ -622,7 +622,7 @@ export default function ResultPage() {
       <main style={{ width: '100%', maxWidth: '100%', overflowX: 'clip', boxSizing: 'border-box' }}>
         <style>{`
           /* ============================================================
-             DEDICATED FULL-BLEED SCORECARD DESIGN SYSTEM FOR /result
+             DEDICATED FULL-BLEED SCORECARD DESIGN SYSTEM FOR /scorecard
              Matches the authentic official scorecard UI 1:1 with download template
              ============================================================ */
           .result-main {

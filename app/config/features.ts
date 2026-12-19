@@ -2,9 +2,9 @@
  * Application Feature Flags & UI Configuration
  * 
  * Set any flag to true or false to control button visibility across the app:
- * - SHOW_REVIEW_ANSWERKEY: Controls the "Review Answerkey" button on /result page
- * - SHOW_VIEW_RANK: Controls the "View Your Rank" button on /result page & /review-answerkey page
- * - SHOW_DOWNLOAD_SCORECARD: Controls the "Download Scorecard" button on /result page
+ * - SHOW_REVIEW_ANSWERKEY: Controls the "Review Answerkey" button on /scorecard page
+ * - SHOW_VIEW_RANK: Controls the "View Your Rank" button on /scorecard page & /review-answerkey page
+ * - SHOW_DOWNLOAD_SCORECARD: Controls the "Download Scorecard" button on /scorecard page
  */
 
 export const APP_FEATURE_FLAGS = {

@@ -731,7 +731,7 @@ export default function RankPage() {
             {/* Sidebar Card 2: Back to Scorecard CTA */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <Link
-                href="/result"
+                href="/scorecard"
                 style={{
                   display: 'flex',
                   alignItems: 'center',

@@ -2170,7 +2170,7 @@ export default function ReviewAnswerkeyPage() {
 
                 {!isFullscreen && (
                   <Link
-                    href="/result"
+                    href="/scorecard"
                     style={{
                       display: 'flex',
                       alignItems: 'center',

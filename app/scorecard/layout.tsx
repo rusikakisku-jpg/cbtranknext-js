@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Exam Marks Calculation Result | CBT RANK',
+  title: 'Exam Marks Scorecard | CBT RANK',
   robots: {
     index: false,
     follow: false,

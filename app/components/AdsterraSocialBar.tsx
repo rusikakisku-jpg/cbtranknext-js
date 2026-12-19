@@ -12,7 +12,7 @@ import { ADSTERRA_CONFIG } from '../config/adsterra';
  * Does NOT match:
  * - / (homepage)
  * - /blog, /blog/[slug]
- * - /result, /rank
+ * - /scorecard, /rank
  * - /review-answerkey
  */
 export function isAnswerKeyRoute(pathname: string | null): boolean {

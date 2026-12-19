@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: '/result',
+        destination: '/scorecard',
+        permanent: true,
+      },
+      {
         source: '/answerkey/:slug',
         destination: '/:slug/answerkey',
         permanent: true,
