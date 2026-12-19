@@ -108,21 +108,33 @@ export function parseExamLocations(raw?: string[] | string): string[] {
   return parts.length > 0 ? parts : ['All India'];
 }
 
-export function examMatchesState(exam: ResultsExamItem, stateName: string): boolean {
-  const target = normLoc(stateName);
+export function isAllIndiaExam(exam: ResultsExamItem): boolean {
   const locType = normLoc(String(exam.location_type_id || ''));
   const locs = parseExamLocations(exam.location_id).map(normLoc);
+  return (
+    locType.includes('rrb') ||
+    locType.includes('central') ||
+    locType.includes('all india') ||
+    locs.some(l => l === 'all india' || l === 'central' || l === 'india') ||
+    locs.length >= 10
+  );
+}
 
-  if (target === 'all india') {
-    return (
-      locType.includes('rrb') ||
-      locType.includes('central') ||
-      locType.includes('all india') ||
-      locs.some(l => l === 'all india' || l === 'central' || l === 'india') ||
-      locs.length >= 10
-    );
+export function examMatchesState(exam: ResultsExamItem, stateName: string): boolean {
+  const target = normLoc(stateName);
+  const allIndia = isAllIndiaExam(exam);
+
+  // All India exams appear on /results/all-india AND on every State/UT page
+  if (allIndia) {
+    return true;
   }
 
+  // State/UT-specific exams appear ONLY on their matching State/UT page (never on All India)
+  if (target === 'all india') {
+    return false;
+  }
+
+  const locs = parseExamLocations(exam.location_id).map(normLoc);
   return locs.some(l => l === target);
 }
 

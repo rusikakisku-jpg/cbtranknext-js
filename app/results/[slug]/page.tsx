@@ -11,6 +11,7 @@ import {
   getPrimaryLocationLabel,
   getStateByName,
   getStateBySlug,
+  isAllIndiaExam,
   type ResultsExamItem,
 } from '../_lib/states';
 import ResultCredentialClient from './_components/ResultCredentialClient';
@@ -80,15 +81,25 @@ export default async function ExamOrStateResultPage({ params }: ExamOrStateResul
   const matchedState = getStateBySlug(decodedSlug);
   if (matchedState) {
     const allExams = await fetchResultsBackendExams();
-    const stateExams = allExams.filter(
-      e =>
-        e &&
-        e.slug &&
-        e.title &&
-        e.is_visible !== 0 &&
-        e.is_visible !== false &&
-        examMatchesState(e, matchedState.name)
-    );
+    const stateExams = allExams
+      .filter(
+        e =>
+          e &&
+          e.slug &&
+          e.title &&
+          e.is_visible !== 0 &&
+          e.is_visible !== false &&
+          examMatchesState(e, matchedState.name)
+      )
+      .sort((a, b) => {
+        // On state/UT pages, show state-specific exams first and All India exams right after
+        if (matchedState.slug !== 'all-india') {
+          const aAll = isAllIndiaExam(a) ? 1 : 0;
+          const bAll = isAllIndiaExam(b) ? 1 : 0;
+          if (aAll !== bAll) return aAll - bAll;
+        }
+        return 0;
+      });
 
     const collectionSchema = {
       '@context': 'https://schema.org',
