@@ -4,11 +4,8 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ALL_RESULT_STATES,
-  getPrimaryLocationLabel,
   type ResultsExamItem,
 } from '../_lib/states';
-
-type RegionFilter = 'all' | 'state' | 'ut';
 
 export default function ResultsExplorerClient({
   exams,
@@ -18,17 +15,11 @@ export default function ResultsExplorerClient({
   initialQuery?: string;
 }) {
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
-  const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
 
   const visibleExams = useMemo(
     () => exams.filter(e => e && e.slug && e.title && e.is_visible !== 0 && e.is_visible !== false),
     [exams]
   );
-
-  const displayedStates = useMemo(() => {
-    if (regionFilter === 'all') return ALL_RESULT_STATES;
-    return ALL_RESULT_STATES.filter(s => s.regionType === regionFilter);
-  }, [regionFilter]);
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
@@ -120,8 +111,8 @@ export default function ResultsExplorerClient({
           {searchedExams.length > 0 ? (
             <div className="cbt-list-wrap">
               {searchedExams.map(exam => {
-                const locLabel = getPrimaryLocationLabel(exam);
                 const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
+                const isLatest = Number(exam.is_latest) === 1;
                 return (
                   <Link
                     key={exam.slug}
@@ -130,16 +121,14 @@ export default function ResultsExplorerClient({
                   >
                     <div className="cbt-list-main">
                       <h3>{exam.title}</h3>
-                      <div className="cbt-list-meta">
-                        <span className="cbt-ebadge cbt-ebadge-loc">{locLabel}</span>
-                        {Number(exam.is_latest) === 1 && (
-                          <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
-                        )}
-                        {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
-                      </div>
-                    </div>
-                    <div className="cbt-list-action">
-                      <span className="cbt-list-cta">Check Result →</span>
+                      {(isLatest || dateLabel) && (
+                        <div className="cbt-list-meta" style={{ marginTop: '6px' }}>
+                          {isLatest && (
+                            <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
+                          )}
+                          {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
+                        </div>
+                      )}
                     </div>
                   </Link>
                 );
@@ -172,46 +161,16 @@ export default function ResultsExplorerClient({
               Choose a state to open its full exam results list on a dedicated page.
             </p>
           </div>
-          <div className="cbt-res-filter-tabs" role="tablist" aria-label="Filter regions">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={regionFilter === 'all'}
-              className={`cbt-res-tab${regionFilter === 'all' ? ' active' : ''}`}
-              onClick={() => setRegionFilter('all')}
-            >
-              All ({ALL_RESULT_STATES.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={regionFilter === 'state'}
-              className={`cbt-res-tab${regionFilter === 'state' ? ' active' : ''}`}
-              onClick={() => setRegionFilter('state')}
-            >
-              States (28)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={regionFilter === 'ut'}
-              className={`cbt-res-tab${regionFilter === 'ut' ? ' active' : ''}`}
-              onClick={() => setRegionFilter('ut')}
-            >
-              UTs (8)
-            </button>
-          </div>
         </div>
 
         <div className="cbt-res-states-grid">
-          {displayedStates.map(st => (
+          {ALL_RESULT_STATES.map(st => (
             <Link
               key={st.slug}
               href={`/results/${st.slug}`}
               className={`cbt-state-card${st.regionType === 'central' ? ' central' : ''}`}
               style={{ textDecoration: 'none' }}
             >
-              <span className="cbt-state-code" aria-hidden="true">{st.shortCode}</span>
               <span className="cbt-state-info">
                 <span className="cbt-state-name">{st.name}</span>
               </span>

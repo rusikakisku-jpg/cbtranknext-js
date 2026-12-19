@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { getPrimaryLocationLabel, type ResultsExamItem, type ResultStateOption } from '../_lib/states';
+import { type ResultsExamItem, type ResultStateOption } from '../_lib/states';
 
 export default function StateExamsListClient({
   stateInfo,
@@ -33,9 +33,6 @@ export default function StateExamsListClient({
       {/* Executive State Hero Header */}
       <section className="cbt-state-hero">
         <div className="cbt-state-hero-top">
-          <div className="cbt-state-hero-emblem" aria-hidden="true">
-            {stateInfo.shortCode}
-          </div>
           <div className="cbt-state-hero-text">
             <h1>{stateInfo.name} Exam Results</h1>
             <p>
@@ -104,8 +101,8 @@ export default function StateExamsListClient({
         {filteredExams.length > 0 ? (
           <div className="cbt-list-wrap">
             {filteredExams.map(exam => {
-              const locLabel = getPrimaryLocationLabel(exam);
               const dateLabel = exam.last_exam_date || exam.answerkey_publish_date || '';
+              const isLatest = Number(exam.is_latest) === 1;
               return (
                 <Link
                   key={exam.slug}
@@ -114,16 +111,14 @@ export default function StateExamsListClient({
                 >
                   <div className="cbt-list-main">
                     <h3>{exam.title}</h3>
-                    <div className="cbt-list-meta">
-                      <span className="cbt-ebadge cbt-ebadge-loc">{locLabel}</span>
-                      {Number(exam.is_latest) === 1 && (
-                        <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
-                      )}
-                      {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
-                    </div>
-                  </div>
-                  <div className="cbt-list-action">
-                    <span className="cbt-list-cta">Check Result →</span>
+                    {(isLatest || dateLabel) && (
+                      <div className="cbt-list-meta" style={{ marginTop: '6px' }}>
+                        {isLatest && (
+                          <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
+                        )}
+                        {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );
