@@ -6,6 +6,7 @@ import {
   ALL_RESULT_STATES,
   type ResultsExamItem,
 } from '../_lib/states';
+import ResultsAdShell from './ResultsAdShell';
 
 export default function ResultsExplorerClient({
   exams,
@@ -40,6 +41,12 @@ export default function ResultsExplorerClient({
   }, [visibleExams, trimmedQuery]);
 
   return (
+    <ResultsAdShell
+      topPlacement="results_top"
+      bottomPlacement="results_bottom"
+      leftPlacement="results_left_rail"
+      rightPlacement="results_right_rail"
+    >
     <main className="cbt-res-wrap">
       {/* Executive Hero + Instant Exam Search */}
       <section className="cbt-res-hero">
@@ -121,15 +128,15 @@ export default function ResultsExplorerClient({
                   >
                     <div className="cbt-list-main">
                       <h3>{exam.title}</h3>
-                      {(isLatest || dateLabel) && (
+                      {dateLabel && (
                         <div className="cbt-list-meta" style={{ marginTop: '6px' }}>
-                          {isLatest && (
-                            <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
-                          )}
-                          {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
+                          <span className="cbt-exam-date">{dateLabel}</span>
                         </div>
                       )}
                     </div>
+                    {isLatest && (
+                      <span className="cbt-ebadge cbt-ebadge-live cbt-list-latest">Latest</span>
+                    )}
                   </Link>
                 );
               })}
@@ -179,5 +186,6 @@ export default function ResultsExplorerClient({
         </div>
       </section>
     </main>
+    </ResultsAdShell>
   );
 }

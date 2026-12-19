@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import ResultsAdShell from '../../_components/ResultsAdShell';
 
 export default function ResultCredentialClient({
   examTitle,
@@ -25,6 +26,12 @@ export default function ResultCredentialClient({
   };
 
   return (
+    <ResultsAdShell
+      topPlacement="results_detail_top"
+      bottomPlacement="results_detail_bottom"
+      leftPlacement="results_detail_left_rail"
+      rightPlacement="results_detail_right_rail"
+    >
     <main className="cbt-cred-wrap">
       <nav className="cbt-cred-breadcrumb" aria-label="Breadcrumb">
         <Link href="/results">Results</Link>
@@ -100,5 +107,6 @@ export default function ResultCredentialClient({
         </div>
       </section>
     </main>
+    </ResultsAdShell>
   );
 }

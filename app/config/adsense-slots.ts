@@ -52,6 +52,18 @@ export const ADSENSE_SLOTS_CONFIG = {
     blog_list_infeed: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_INFEED || '2800558075', // horizontal (between posts)
     blog_list_sidebar: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_SIDEBAR || '4303457411', // square (blog index sidebar)
     blog_list_sidebar_sticky: process.env.NEXT_PUBLIC_ADSENSE_SLOT_BLOG_LIST_SIDEBAR_STICKY || '8138760649', // vertical (blog index sidebar sticky)
+    results_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_TOP || '2800558075', // horizontal (/results top)
+    results_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_BOTTOM || '4303457411', // square (/results bottom)
+    results_left_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_LEFT || '8138760649', // vertical (/results desktop left rail)
+    results_right_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_RIGHT || '8138760649', // vertical (/results desktop right rail)
+    results_state_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_STATE_TOP || '2800558075', // horizontal (/results/[state] top)
+    results_state_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_STATE_BOTTOM || '4303457411', // square (/results/[state] bottom)
+    results_state_left_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_STATE_LEFT || '8138760649', // vertical (/results/[state] desktop left rail)
+    results_state_right_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_STATE_RIGHT || '8138760649', // vertical (/results/[state] desktop right rail)
+    results_detail_top: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_DETAIL_TOP || '2800558075', // horizontal (/results/[exam] top)
+    results_detail_bottom: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_DETAIL_BOTTOM || '4303457411', // square (/results/[exam] bottom)
+    results_detail_left_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_DETAIL_LEFT || '8138760649', // vertical (/results/[exam] desktop left rail)
+    results_detail_right_rail: process.env.NEXT_PUBLIC_ADSENSE_SLOT_RESULTS_DETAIL_RIGHT || '8138760649', // vertical (/results/[exam] desktop right rail)
   },
 };
 

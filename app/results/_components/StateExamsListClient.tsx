@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { type ResultsExamItem, type ResultStateOption } from '../_lib/states';
+import ResultsAdShell from './ResultsAdShell';
 
 export default function StateExamsListClient({
   stateInfo,
@@ -23,6 +24,12 @@ export default function StateExamsListClient({
   }, [exams, qLower]);
 
   return (
+    <ResultsAdShell
+      topPlacement="results_state_top"
+      bottomPlacement="results_state_bottom"
+      leftPlacement="results_state_left_rail"
+      rightPlacement="results_state_right_rail"
+    >
     <main className="cbt-res-wrap">
       <nav className="cbt-cred-breadcrumb" aria-label="Breadcrumb">
         <Link href="/results">Results</Link>
@@ -111,15 +118,15 @@ export default function StateExamsListClient({
                 >
                   <div className="cbt-list-main">
                     <h3>{exam.title}</h3>
-                    {(isLatest || dateLabel) && (
+                    {dateLabel && (
                       <div className="cbt-list-meta" style={{ marginTop: '6px' }}>
-                        {isLatest && (
-                          <span className="cbt-ebadge cbt-ebadge-live">Latest</span>
-                        )}
-                        {dateLabel && <span className="cbt-exam-date">{dateLabel}</span>}
+                        <span className="cbt-exam-date">{dateLabel}</span>
                       </div>
                     )}
                   </div>
+                  {isLatest && (
+                    <span className="cbt-ebadge cbt-ebadge-live cbt-list-latest">Latest</span>
+                  )}
                 </Link>
               );
             })}
@@ -160,5 +167,6 @@ export default function StateExamsListClient({
         )}
       </section>
     </main>
+    </ResultsAdShell>
   );
 }
