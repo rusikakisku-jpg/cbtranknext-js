@@ -8,6 +8,7 @@ import type {
   ResultPdfRecord,
 } from '../../results/_lib/db';
 import './results-admin.css';
+import ResultsPdfParser from './ResultsPdfParser';
 
 interface RecordDraft {
   id?: number;
@@ -857,6 +858,17 @@ export default function ResultsManager({ base }: { base: string }) {
                   ))
                 )}
               </div>
+
+              {/* Free pdf.js parser: exact rows + row position for the public highlight */}
+              <ResultsPdfParser
+                key={selectedExamId}
+                base={base}
+                pdfs={pdfs}
+                onImported={async () => {
+                  await loadExamList();
+                  if (selectedExamId) await loadExamDetail(selectedExamId, recordSearch, 1);
+                }}
+              />
 
               {/* Bulk CSV / JSON Import (great for huge 100+ page merit lists) */}
               {pdfs.length > 0 && (

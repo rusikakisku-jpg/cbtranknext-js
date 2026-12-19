@@ -1,0 +1,95 @@
+/* Original-PDF page viewer with the candidate's row highlighted (scoped to .cbt-pdfhl). */
+.cbt-pdfhl {
+  margin-top: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+.cbt-pdfhl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cbt-pdfhl-tools {
+  display: inline-flex;
+  gap: 6px;
+}
+.cbt-pdfhl-tools button {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.cbt-pdfhl-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cbt-pdfhl-scroll {
+  max-height: 70vh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #e2e8f0;
+}
+.cbt-pdfhl-page {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  min-width: 100%;
+  min-height: 160px;
+  background: #fff;
+}
+.cbt-pdfhl-page canvas {
+  display: block;
+}
+.cbt-pdfhl-box {
+  position: absolute;
+  background: rgba(255, 221, 0, 0.42);
+  outline: 2px solid rgba(234, 88, 12, 0.95);
+  border-radius: 2px;
+  pointer-events: none;
+  animation: cbt-pdfhl-pulse 1.6s ease-in-out 3;
+}
+@keyframes cbt-pdfhl-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.45); }
+  50% { box-shadow: 0 0 0 6px rgba(234, 88, 12, 0); }
+}
+.cbt-pdfhl-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #475569;
+  background: rgba(248, 250, 252, 0.9);
+}
+.cbt-pdfhl-msg button {
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: #fff;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.cbt-pdfhl-note {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: #334155;
+  background: #fffbeb;
+  border-top: 1px solid #fde68a;
+}

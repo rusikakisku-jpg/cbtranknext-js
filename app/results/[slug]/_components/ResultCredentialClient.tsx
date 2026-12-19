@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import ResultsAdShell from '../../_components/ResultsAdShell';
+import ResultPdfHighlight from './ResultPdfHighlight';
 
 interface PublicPdfSummary {
   id: number;
@@ -32,6 +33,8 @@ interface SearchMatch {
   storedPdfUrl?: string;
   pdfViewerUrl?: string;
   backupViewerUrl?: string;
+  highlightPdfUrl?: string;
+  rowBox?: { x: number; y: number; w: number; h: number } | null;
 }
 
 export default function ResultCredentialClient({
@@ -208,6 +211,15 @@ export default function ResultCredentialClient({
                     )}
                     {m.sourceLineSnippet && (
                       <div className="cbt-proof-snippet">{m.sourceLineSnippet}</div>
+                    )}
+                    {m.highlightPdfUrl && m.pageNumber > 0 && (
+                      <ResultPdfHighlight
+                        pdfUrl={m.highlightPdfUrl}
+                        pageNumber={m.pageNumber}
+                        rowBox={m.rowBox || null}
+                        rollNumber={m.rollNumber}
+                        pdfLabel={m.pdfLabel}
+                      />
                     )}
                     <div className="cbt-proof-actions">
                       {m.pdfViewerUrl && (
