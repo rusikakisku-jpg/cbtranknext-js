@@ -12,6 +12,10 @@ import { d1All, d1Batch, getTableColumns, hasColumn, nextId, resolveColumnName, 
 export const SITE_SETTING_DEFAULTS = {
   cbt_ads_enabled: '1',
   cbt_typing_ads_enabled: '0',
+  /** Master switch for the whole website: '0' = no ads anywhere (main, /results, /typing). */
+  cbt_site_ads_master: '1',
+  /** Ads on the /results pages (before this key existed they followed cbt_ads_enabled = ON). */
+  cbt_results_ads_enabled: '1',
 } as const;
 
 export type SiteSettingKey = keyof typeof SITE_SETTING_DEFAULTS;
@@ -39,6 +43,8 @@ export function cleanSiteSettings(input: Partial<Record<SiteSettingKey, string>>
   return {
     cbt_ads_enabled: input.cbt_ads_enabled === '0' ? '0' : '1',
     cbt_typing_ads_enabled: input.cbt_typing_ads_enabled === '1' ? '1' : '0',
+    cbt_site_ads_master: input.cbt_site_ads_master === '0' ? '0' : '1',
+    cbt_results_ads_enabled: input.cbt_results_ads_enabled === '0' ? '0' : '1',
   };
 }
 

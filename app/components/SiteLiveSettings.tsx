@@ -15,7 +15,14 @@ const API = 'https://api.cbtrank.com/settings';
 const CACHE_KEY = 'cbt_live_settings_v3';
 const CACHE_TTL_MS = 30 * 1000;
 
-interface LiveSettings { adsOn: boolean; typingAdsOn: boolean }
+interface LiveSettings {
+  adsOn: boolean;
+  typingAdsOn: boolean;
+  /** /results pages; undefined until the key is first saved → results follow adsOn, as before */
+  resultsAdsOn?: boolean;
+  /** whole-website master switch (missing = ON) */
+  masterOn?: boolean;
+}
 
 interface LiveWin {
   __cbtAdsChecked?: boolean;
@@ -27,6 +34,8 @@ function parse(raw: Record<string, unknown>): LiveSettings {
   return {
     adsOn: raw.cbt_ads_enabled !== '0',
     typingAdsOn: raw.cbt_typing_ads_enabled === '1',
+    resultsAdsOn: raw.cbt_results_ads_enabled === undefined ? undefined : raw.cbt_results_ads_enabled !== '0',
+    masterOn: raw.cbt_site_ads_master !== '0',
   };
 }
 
@@ -77,6 +86,7 @@ function isTypingProSession(): boolean {
 export default function SiteLiveSettings() {
   const pathname = usePathname();
   const isTypingRoute = pathname === '/typing' || (pathname?.startsWith('/typing/') ?? false);
+  const isResultsRoute = pathname === '/results' || (pathname?.startsWith('/results/') ?? false);
   const [s, setS] = useState<LiveSettings | null>(null);
   const [typingPro, setTypingPro] = useState(false);
 
@@ -117,9 +127,15 @@ export default function SiteLiveSettings() {
 
   useEffect(() => {
     if (!s) return;
-    const effectiveAdsOn = isTypingRoute ? (Boolean(s.typingAdsOn) && !typingPro) : s.adsOn;
+    // Master switch OFF = no ads anywhere; ON = each section follows its own switch.
+    const sectionAdsOn = isTypingRoute
+      ? (Boolean(s.typingAdsOn) && !typingPro)
+      : isResultsRoute
+        ? (s.resultsAdsOn ?? s.adsOn)
+        : s.adsOn;
+    const effectiveAdsOn = s.masterOn !== false && sectionAdsOn;
     return applyAdsSwitch(effectiveAdsOn);
-  }, [s, isTypingRoute, typingPro]);
+  }, [s, isTypingRoute, isResultsRoute, typingPro]);
 
   return null;
 }
