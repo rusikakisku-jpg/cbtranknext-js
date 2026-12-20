@@ -115,16 +115,6 @@ export default function AdminShell({ children, base, pub }: { children: React.Re
                 <span className="nav-icon">⚙️</span><span className="nav-text">Global Settings</span>
               </Link>
             </nav>
-
-            <div className="nav-section-title">LIVE WEBSITE</div>
-            <nav className="sidebar-nav">
-              <a href={`${pub}/`} target="_blank" rel="noopener" className="nav-item">
-                <span className="nav-icon">🌐</span><span className="nav-text">View Public Site ↗</span>
-              </a>
-              <a href={`${pub}/answerkey`} target="_blank" rel="noopener" className="nav-item">
-                <span className="nav-icon">🧮</span><span className="nav-text">Answer Key Calculator ↗</span>
-              </a>
-            </nav>
           </div>
 
           <div className="sidebar-footer">
