@@ -266,10 +266,11 @@
   font-size: 13px;
   outline: none;
 }
+/* full-width LIST: one exam per row (title + details left, pills right, ↑↓ at the end) */
 .res-pro .res-pro-list-scroll {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-height: 560px;
   overflow-y: auto;
   padding: 2px 6px 6px 2px;
@@ -278,9 +279,35 @@
 }
 .res-pro .res-adm-exam-wrap {
   min-width: 0;
+  margin: 0;
+  align-items: center;
 }
 .res-pro .res-adm-exam-item {
-  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 18px;
+  align-items: center;
+  padding: 12px 16px;
+}
+.res-pro .res-adm-exam-item > strong { grid-column: 1; grid-row: 1; }
+.res-pro .res-adm-exam-item > small { grid-column: 1; grid-row: 2; }
+.res-pro .res-adm-exam-item > .res-pro-pills {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.res-pro .res-adm-order-btns {
+  flex-direction: row;
+  align-self: center;
+}
+.res-pro .res-adm-order-btn {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  font-size: 13px;
 }
 .res-pro .res-pro-back {
   white-space: nowrap;
@@ -495,7 +522,7 @@
   .res-pro .res-pro-list > .res-adm-field { grid-column: 1 / -1; }
   .res-pro .res-pro-list > h3 { margin-bottom: 10px; }
   .res-pro .res-pro-list > .res-pro-search { margin-bottom: 10px; }
-  .res-pro .res-pro-list-scroll { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); max-height: 440px; }
+  .res-pro .res-pro-list-scroll { max-height: 480px; }
 }
 @media (max-width: 640px) {
   .cbt-admin-root .res-pro .res-pro-hero { padding: 18px 16px; border-radius: 16px; }
@@ -512,4 +539,9 @@
   .res-pro .res-pro-steps button { flex-shrink: 0; }
   .res-pro .res-pro-record-search { min-width: 0; width: 100%; }
   .res-pro .res-pro-table-wrap { max-height: 520px; }
+  /* phones: pills move under the title; ↑↓ stay stacked at the right */
+  .res-pro .res-adm-exam-item { grid-template-columns: minmax(0, 1fr); padding: 11px 12px; }
+  .res-pro .res-adm-exam-item > .res-pro-pills { grid-column: 1; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
+  .res-pro .res-adm-order-btns { flex-direction: column; }
+  .res-pro .res-adm-order-btn { width: 32px; height: 32px; }
 }
