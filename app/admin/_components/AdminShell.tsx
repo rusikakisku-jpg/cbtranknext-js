@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import AdminShellClient from './AdminShellClient';
 
-export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'results' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions' | 'analytics' | 'recalc' | 'shifts';
+export type AdminSection = 'dashboard' | 'exams' | 'exams-new' | 'exams-edit' | 'results' | 'blogs' | 'blogs-new' | 'blogs-edit' | 'settings' | 'submissions' | 'analytics' | 'recalc' | 'shifts' | 'messages';
 
 const CRUMBS: Record<AdminSection, string> = {
   dashboard: 'Dashboard Overview',
@@ -23,6 +23,7 @@ const CRUMBS: Record<AdminSection, string> = {
   analytics: 'Exam Deep Analytics',
   recalc: 'Bulk Re-calculator',
   shifts: 'Exam Shifts & URLs',
+  messages: 'Contact Messages',
 };
 
 function sectionFor(rawPath: string): AdminSection {
@@ -40,6 +41,7 @@ function sectionFor(rawPath: string): AdminSection {
   if (path.startsWith('/admin/analytics')) return 'analytics';
   if (path.startsWith('/admin/recalc')) return 'recalc';
   if (path.startsWith('/admin/shifts')) return 'shifts';
+  if (path.startsWith('/admin/messages')) return 'messages';
   return 'dashboard';
 }
 
@@ -106,6 +108,13 @@ export default function AdminShell({ children, base, pub }: { children: React.Re
               </Link>
               <Link href={a('/shifts')} className={`nav-item ${is('shifts')}`}>
                 <span className="nav-icon">🗓️</span><span className="nav-text">Exam Shifts</span>
+              </Link>
+            </nav>
+
+            <div className="nav-section-title">INBOX</div>
+            <nav className="sidebar-nav">
+              <Link href={a('/messages')} className={`nav-item ${is('messages')}`}>
+                <span className="nav-icon">📩</span><span className="nav-text">Contact Messages</span>
               </Link>
             </nav>
 

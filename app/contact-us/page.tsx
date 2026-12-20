@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { submitContactMessageAction } from '../actions/calculate';
 
 export default function ContactPage() {
   const [formState, setFormState] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [alertMsg, setAlertMsg] = useState('');
+  // Honeypot: hidden from people, bots fill it → message is dropped by /api/contact
+  const [website, setWebsite] = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -27,20 +28,27 @@ export default function ContactPage() {
     setStatus('sending');
 
     try {
-      const res = await submitContactMessageAction({
-        name: formState.name,
-        email: formState.email,
-        subject: 'Contact Form Submission',
-        message: formState.message
+      // Saved in our own database (D1) by /api/contact; success is shown only after it is stored.
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formState.name,
+          email: formState.email,
+          message: formState.message,
+          page: typeof document !== 'undefined' && document.referrer ? document.referrer.slice(0, 300) : '/contact-us',
+          website,
+        }),
       });
+      const res = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string };
 
-      if (res && res.success) {
+      if (response.ok && res.ok) {
         setStatus('success');
         setAlertMsg('✅ Message sent successfully! We will contact you within 24 hours.');
         setFormState({ name: '', email: '', message: '' });
       } else {
         setStatus('error');
-        setAlertMsg('❌ Failed to send message. Please try again or email us directly at contact.cbtrank@gmail.com.');
+        setAlertMsg(`❌ ${res.error || 'Failed to send message.'} You can also email us directly at contact.cbtrank@gmail.com.`);
       }
     } catch (err) {
       // Fallback: open mailto
@@ -103,6 +111,10 @@ export default function ContactPage() {
           )}
 
           <form id="contact-form" autoComplete="off" noValidate onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+              <label htmlFor="cbt-website">Leave this field empty</label>
+              <input type="text" id="cbt-website" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} />
+            </div>
             <div className="form-group">
               <label htmlFor="name">Name *</label>
               <input
