@@ -8,6 +8,7 @@ import type {
   ResultPdfRecord,
 } from '../../results/_lib/db';
 import './results-admin.css';
+import './results-admin-pro.css';
 import ResultsPdfParser from './ResultsPdfParser';
 
 interface RecordDraft {
@@ -187,6 +188,26 @@ export default function ResultsManager({ base }: { base: string }) {
     a === 'All India' ? -1 : b === 'All India' ? 1 : a.localeCompare(b)
   );
   const displayedExams = stateFilter === 'all' ? exams : exams.filter(e => e.stateName === stateFilter);
+  // Premium UI helpers (display only): quick name search over the visible list + headline stats.
+  const [examQuery, setExamQuery] = useState('');
+  const examQueryNorm = examQuery.trim().toLowerCase();
+  const listedExams = examQueryNorm
+    ? displayedExams.filter(e => `${e.title} ${e.stateName} ${e.boardName} ${e.slug}`.toLowerCase().includes(examQueryNorm))
+    : displayedExams;
+  const stats = {
+    exams: exams.length,
+    published: exams.filter(e => e.status === 'published').length,
+    drafts: exams.filter(e => e.status === 'draft').length,
+    pdfs: exams.reduce((n, e) => n + (e.pdfCount || 0), 0),
+    records: exams.reduce((n, e) => n + (e.recordCount || 0), 0),
+  };
+  // Public result pages live on the main site (the admin may run on its own subdomain).
+  const publicOrigin =
+    typeof window !== 'undefined' && /^setup\./i.test(window.location.hostname) ? 'https://cbtrank.com' : '';
+  const jumpTo = (id: string) => {
+    if (typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handleMoveExam = async (examId: number, direction: -1 | 1) => {
     const idx = displayedExams.findIndex(e => e.id === examId);
@@ -515,12 +536,13 @@ export default function ResultsManager({ base }: { base: string }) {
   };
 
   return (
-    <>
-      <div className="admin-card" style={{ paddingBottom: 16, marginBottom: 18 }}>
+    <div className="res-pro">
+      <div className="admin-card res-pro-hero" style={{ paddingBottom: 16, marginBottom: 18 }}>
         <div className="admin-card-header" style={{ marginBottom: 0, borderBottom: 'none', paddingBottom: 0 }}>
           <div>
+            <div className="res-pro-eyebrow">Results Console</div>
             <h2>📋 Exam Results &amp; AI PDF Manager</h2>
-            <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
+            <div className="res-pro-sub" style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
               Add state-wise exams, upload single/multiple result PDFs, extract candidate data with AI (with exact PDF page &amp; row proof), and manage verified records.
             </div>
             <div className="res-adm-status-bar">
@@ -532,9 +554,16 @@ export default function ResultsManager({ base }: { base: string }) {
               </span>
             </div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={openNewExam}>
+          <button type="button" className="btn btn-primary res-pro-cta" onClick={openNewExam}>
             + Add Result Exam
           </button>
+        </div>
+        <div className="res-pro-stats" aria-label="Results overview">
+          <div className="res-pro-stat"><span>Total Exams</span><strong>{stats.exams.toLocaleString('en-IN')}</strong></div>
+          <div className="res-pro-stat ok"><span>Published</span><strong>{stats.published.toLocaleString('en-IN')}</strong></div>
+          <div className="res-pro-stat muted"><span>Drafts</span><strong>{stats.drafts.toLocaleString('en-IN')}</strong></div>
+          <div className="res-pro-stat"><span>Result PDFs</span><strong>{stats.pdfs.toLocaleString('en-IN')}</strong></div>
+          <div className="res-pro-stat accent"><span>Searchable Records</span><strong>{stats.records.toLocaleString('en-IN')}</strong></div>
         </div>
       </div>
 
@@ -543,8 +572,8 @@ export default function ResultsManager({ base }: { base: string }) {
       {errMsg && <div className="res-adm-alert err">⚠ {errMsg}</div>}
 
       {showExamForm && (
-        <div className="res-adm-card" style={{ marginBottom: 18 }}>
-          <h3>{editingExamId ? 'Edit Result Exam' : 'Add New State-Wise Result Exam'}</h3>
+        <div className="res-adm-card res-pro-form-card" style={{ marginBottom: 18 }}>
+          <h3>{editingExamId ? '✏️ Edit Result Exam' : '➕ Add New State-Wise Result Exam'}</h3>
           <form onSubmit={handleSaveExam}>
             <div className="res-adm-row-2">
               <div className="res-adm-field">
@@ -632,8 +661,18 @@ export default function ResultsManager({ base }: { base: string }) {
 
       <div className="res-adm-grid">
         {/* Left: State-Wise Exams List */}
-        <aside className="res-adm-card">
-          <h3>Added Result Exams ({displayedExams.length})</h3>
+        <aside className="res-adm-card res-pro-list">
+          <h3>Added Result Exams <span className="res-pro-count">{displayedExams.length}</span></h3>
+          <div className="res-pro-search">
+            <span aria-hidden>🔍</span>
+            <input
+              type="search"
+              value={examQuery}
+              onChange={e => setExamQuery(e.target.value)}
+              placeholder="Search exam, state, board…"
+              aria-label="Search exams"
+            />
+          </div>
           {availableStates.length > 0 && (
             <div className="res-adm-field">
               <label htmlFor="res-adm-state-filter">Filter by State (to reorder)</label>
@@ -657,8 +696,14 @@ export default function ResultsManager({ base }: { base: string }) {
             <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
               No result exams added yet. Click <strong>+ Add Result Exam</strong> to create your first state-wise exam.
             </div>
+          ) : listedExams.length === 0 ? (
+            <div className="res-pro-empty">No exam matches “{examQuery}”.</div>
           ) : (
-            displayedExams.map((ex, idx) => (
+            <div className="res-pro-list-scroll">
+            {listedExams.map(ex => {
+              // position + reorder always use the real (state-filtered) order, never the search result
+              const idx = displayedExams.findIndex(e => e.id === ex.id);
+              return (
               <div key={ex.id} className="res-adm-exam-wrap">
                 <button
                   type="button"
@@ -679,7 +724,13 @@ export default function ResultsManager({ base }: { base: string }) {
                   <small>
                     {ex.stateName} • {ex.pdfCount} PDF{ex.pdfCount === 1 ? '' : 's'} • {ex.recordCount} row{ex.recordCount === 1 ? '' : 's'} • {ex.status}
                   </small>
+                  <span className="res-pro-pills">
+                    <span className={`res-pro-pill ${ex.status === 'published' ? 'ok' : 'muted'}`}>{ex.status === 'published' ? '● Published' : '○ Draft'}</span>
+                    {ex.isLatest && <span className="res-pro-pill new">Latest</span>}
+                    <span className="res-pro-pill">{ex.recordCount.toLocaleString('en-IN')} rows</span>
+                  </span>
                 </button>
+                {!examQueryNorm && (
                 <div className="res-adm-order-btns">
                   <button
                     type="button"
@@ -702,44 +753,69 @@ export default function ResultsManager({ base }: { base: string }) {
                     ↓
                   </button>
                 </div>
+                )}
               </div>
-            ))
+              );
+            })}
+            </div>
           )}
         </aside>
 
         {/* Right: Selected Exam PDFs + AI Extraction + Candidate Records */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
           {!selectedExam ? (
-            <div className="res-adm-card" style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>
+            <div className="res-adm-card res-pro-placeholder" style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>
+              <div className="res-pro-placeholder-icon" aria-hidden>📄</div>
               Select an exam on the left (or create a new one) to upload single/multiple PDFs, run AI extraction, and manage candidate records.
             </div>
           ) : (
             <>
-              <div className="res-adm-card">
+              <div className="res-adm-card res-pro-exam-head">
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="res-pro-chips">
+                      <span className={`res-pro-pill ${selectedExam.status === 'published' ? 'ok' : 'muted'}`}>{selectedExam.status === 'published' ? '● Published' : '○ Draft'}</span>
+                      {selectedExam.isLatest && <span className="res-pro-pill new">Latest</span>}
+                      <span className="res-pro-pill">📍 {selectedExam.stateName}</span>
+                      {selectedExam.boardName && <span className="res-pro-pill">🏛️ {selectedExam.boardName}</span>}
+                      {selectedExam.resultDate && <span className="res-pro-pill">📅 {selectedExam.resultDate}</span>}
+                    </div>
                     <h3 style={{ marginBottom: 4 }}>{selectedExam.title}</h3>
                     <div style={{ fontSize: 12.5, color: '#64748b' }}>
                       State: <strong>{selectedExam.stateName}</strong> • Public URL:{' '}
-                      <a href={`/results/${selectedExam.slug}`} target="_blank" rel="noopener" style={{ color: '#2563eb' }}>
+                      <a href={`${publicOrigin}/results/${selectedExam.slug}`} target="_blank" rel="noopener" style={{ color: '#2563eb' }}>
                         /results/{selectedExam.slug} ↗
                       </a>
                     </div>
+                    <div className="res-pro-mini-stats">
+                      <span><strong>{selectedExam.pdfCount}</strong> PDF{selectedExam.pdfCount === 1 ? '' : 's'}</span>
+                      <span><strong>{selectedExam.recordCount.toLocaleString('en-IN')}</strong> searchable rows</span>
+                    </div>
                   </div>
                   <div className="res-adm-actions">
+                    <a className="btn btn-primary" href={`${publicOrigin}/results/${selectedExam.slug}`} target="_blank" rel="noopener">
+                      View Live Page ↗
+                    </a>
                     <button type="button" className="btn btn-secondary" onClick={() => openEditExam(selectedExam)}>
                       Edit Exam
                     </button>
-                    <button type="button" className="btn btn-secondary" onClick={() => handleDeleteExam(selectedExam)}>
+                    <button type="button" className="btn btn-secondary res-pro-danger" onClick={() => handleDeleteExam(selectedExam)}>
                       Delete Exam
                     </button>
                   </div>
                 </div>
+                <nav className="res-pro-steps" aria-label="Sections">
+                  <button type="button" onClick={() => jumpTo('res-step-upload')}><b>1</b> Upload PDFs</button>
+                  <button type="button" onClick={() => jumpTo('res-step-pdfs')}><b>2</b> Attached PDFs</button>
+                  <button type="button" onClick={() => jumpTo('res-step-parser')}><b>2b</b> Free Parser</button>
+                  {pdfs.length > 0 && <button type="button" onClick={() => jumpTo('res-step-import')}><b>3</b> CSV / JSON</button>}
+                  <button type="button" onClick={() => jumpTo('res-step-records')}><b>4</b> Records</button>
+                </nav>
               </div>
 
               {/* Upload Multiple PDFs to R2 */}
-              <div className="res-adm-card">
-                <h3>1. Upload Single or Multiple Result PDFs (Cloudflare R2)</h3>
+              <div className="res-adm-card res-pro-section" id="res-step-upload">
+                <h3><span className="res-pro-step">1</span> Upload Single or Multiple Result PDFs (Cloudflare R2)</h3>
                 <form onSubmit={handleUploadPdfs}>
                   <div className="res-adm-row-2">
                     <div className="res-adm-field">
@@ -806,8 +882,8 @@ export default function ResultsManager({ base }: { base: string }) {
               </div>
 
               {/* Attached PDFs + AI Extraction Trigger */}
-              <div className="res-adm-card">
-                <h3>2. Attached Result PDFs &amp; AI Extraction ({pdfs.length})</h3>
+              <div className="res-adm-card res-pro-section" id="res-step-pdfs">
+                <h3><span className="res-pro-step">2</span> Attached Result PDFs &amp; AI Extraction <span className="res-pro-count">{pdfs.length}</span></h3>
                 {pdfs.length === 0 ? (
                   <div style={{ fontSize: 13, color: '#64748b' }}>
                     No PDFs attached yet. Upload PDF file(s) or add official PDF URL(s) above.
@@ -860,6 +936,7 @@ export default function ResultsManager({ base }: { base: string }) {
               </div>
 
               {/* Free pdf.js parser: exact rows + row position for the public highlight */}
+              <div id="res-step-parser" className="res-pro-anchor" />
               <ResultsPdfParser
                 key={selectedExamId}
                 base={base}
@@ -872,8 +949,8 @@ export default function ResultsManager({ base }: { base: string }) {
 
               {/* Bulk CSV / JSON Import (great for huge 100+ page merit lists) */}
               {pdfs.length > 0 && (
-                <div className="res-adm-card">
-                  <h3>3. Bulk Import CSV / JSON Rows (For Large PDFs)</h3>
+                <div className="res-adm-card res-pro-section" id="res-step-import">
+                  <h3><span className="res-pro-step">3</span> Bulk Import CSV / JSON Rows (For Large PDFs)</h3>
                   <form onSubmit={handleImportRecords}>
                     <div className="res-adm-row-2">
                       <div className="res-adm-field">
@@ -908,9 +985,9 @@ export default function ResultsManager({ base }: { base: string }) {
               )}
 
               {/* Candidate Records Viewer & Mistake Fix Editor */}
-              <div className="res-adm-card">
+              <div className="res-adm-card res-pro-section" id="res-step-records">
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center', marginBottom: 12 }}>
-                  <h3 style={{ margin: 0 }}>4. Stored Result Records ({totalRecords})</h3>
+                  <h3 style={{ margin: 0 }}><span className="res-pro-step">4</span> Stored Result Records <span className="res-pro-count">{totalRecords.toLocaleString('en-IN')}</span></h3>
                   <div className="res-adm-actions">
                     <input
                       type="search"
@@ -920,6 +997,7 @@ export default function ResultsManager({ base }: { base: string }) {
                         setPage(1);
                       }}
                       placeholder="Search roll no / name..."
+                      className="res-pro-record-search"
                       style={{ padding: '6px 10px', fontSize: 12.5, borderRadius: 7, border: '1px solid #cbd5e1' }}
                     />
                     {pdfs.length > 0 && (
@@ -1007,7 +1085,7 @@ export default function ResultsManager({ base }: { base: string }) {
                   </form>
                 )}
 
-                <div className="res-adm-table-wrap">
+                <div className="res-adm-table-wrap res-pro-table-wrap">
                   <table className="res-adm-table">
                     <thead>
                       <tr>
@@ -1076,7 +1154,7 @@ export default function ResultsManager({ base }: { base: string }) {
                                   style={{ padding: '4px 8px', fontSize: 11 }}
                                   onClick={() => handleDeleteRecord(r)}
                                 >
-                                  Del
+                                  Delete
                                 </button>
                               </div>
                             </td>
@@ -1103,6 +1181,6 @@ export default function ResultsManager({ base }: { base: string }) {
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -169,8 +169,8 @@ export default function ResultsPdfParser({
     : [];
 
   return (
-    <div className="res-adm-card">
-      <h3>2b. Free PDF Parser — exact text + row highlight (recommended for text PDFs)</h3>
+    <div className="res-adm-card res-pro-section">
+      <h3><span className="res-pro-step">2b</span> Free PDF Parser — exact text + row highlight (recommended for text PDFs)</h3>
       <p style={{ fontSize: 12.5, color: '#475569', margin: '0 0 10px' }}>
         Reads the PDF&apos;s own text in your browser (no AI, no cost, works for 1 lakh+ rows). Imports only what is printed in
         the PDF, plus each row&apos;s page and position so candidates see their row highlighted on the original page. For

@@ -1,0 +1,483 @@
+/*
+ * Premium look for Admin → Exam Results & PDFs.
+ * Every rule is scoped to .res-pro (the wrapper of ResultsManager), so no other admin page changes.
+ * Only visual rules — no element is hidden, so every existing control stays reachable.
+ */
+
+.res-pro {
+  --rp-ink: #0f172a;
+  --rp-muted: #64748b;
+  --rp-line: #e2e8f0;
+  --rp-blue: #2563eb;
+  --rp-blue-soft: #eff6ff;
+  --rp-green: #16a34a;
+  --rp-radius: 16px;
+  --rp-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+/* ── Hero ─────────────────────────────────────────────── */
+.cbt-admin-root .res-pro .res-pro-hero {
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  padding: 24px 26px 22px;
+  background: radial-gradient(1200px 400px at 100% -50%, rgba(99, 102, 241, 0.35), transparent 60%),
+    linear-gradient(135deg, #0b1220 0%, #13224a 55%, #1d3d8f 100%);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+  color: #e2e8f0;
+}
+.cbt-admin-root .res-pro .res-pro-hero h2 {
+  color: #ffffff;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.cbt-admin-root .res-pro .res-pro-hero .res-pro-sub {
+  color: #cbd5e1 !important;
+  max-width: 760px;
+  line-height: 1.55;
+}
+.res-pro .res-pro-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #c7d2fe;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.cbt-admin-root .res-pro .res-pro-hero .res-adm-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e2e8f0;
+}
+.cbt-admin-root .res-pro .res-pro-hero .res-adm-chip.ok {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+.cbt-admin-root .res-pro .res-pro-hero .res-adm-chip.warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+.cbt-admin-root .res-pro .res-pro-cta {
+  background: #ffffff;
+  color: #1e3a8a;
+  border: 0;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+.cbt-admin-root .res-pro .res-pro-cta:hover {
+  background: #eef2ff;
+  color: #1e3a8a;
+}
+
+.res-pro .res-pro-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+.res-pro .res-pro-stat {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(4px);
+}
+.res-pro .res-pro-stat span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a5b4fc;
+}
+.res-pro .res-pro-stat strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.res-pro .res-pro-stat.ok strong { color: #86efac; }
+.res-pro .res-pro-stat.muted strong { color: #cbd5e1; }
+.res-pro .res-pro-stat.accent {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(99, 102, 241, 0.3));
+  border-color: rgba(147, 197, 253, 0.45);
+}
+
+/* ── Alerts ───────────────────────────────────────────── */
+.res-pro .res-adm-alert {
+  border-radius: 12px;
+  box-shadow: var(--rp-shadow);
+  font-weight: 600;
+}
+
+/* ── Cards & sections ─────────────────────────────────── */
+.res-pro .res-adm-card {
+  border-radius: var(--rp-radius);
+  border-color: var(--rp-line);
+  box-shadow: var(--rp-shadow);
+}
+.res-pro .res-adm-grid {
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 20px;
+}
+.res-pro .res-pro-section > h3,
+.res-pro .res-pro-section > div > h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+.res-pro .res-pro-section > h3 {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.res-pro .res-pro-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+  flex-shrink: 0;
+}
+.res-pro .res-pro-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--rp-blue-soft);
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.res-pro .res-pro-anchor {
+  position: relative;
+  top: -80px;
+  height: 0;
+}
+.res-pro .res-pro-section,
+.res-pro #res-step-records {
+  scroll-margin-top: 90px;
+}
+
+/* form controls inside this page */
+.res-pro .res-adm-field input,
+.res-pro .res-adm-field select,
+.res-pro .res-adm-field textarea {
+  border-radius: 10px;
+  border-color: #dbe3ee;
+  background: #fbfdff;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.res-pro .res-adm-field input:focus,
+.res-pro .res-adm-field select:focus,
+.res-pro .res-adm-field textarea:focus {
+  outline: none;
+  border-color: #93c5fd;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+.res-pro .res-adm-field label {
+  font-weight: 700;
+  color: #334155;
+}
+.res-pro input[type='file'] {
+  padding: 10px;
+  border: 1.5px dashed #93c5fd;
+  background: var(--rp-blue-soft);
+  cursor: pointer;
+}
+.res-pro .res-pro-form-card {
+  border: 1.5px solid #bfdbfe;
+  background: linear-gradient(180deg, #f8fbff, #ffffff 120px);
+}
+
+/* ── Exam list (left) ─────────────────────────────────── */
+.res-pro .res-pro-list {
+  position: sticky;
+  top: 84px;
+}
+.res-pro .res-pro-list > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.res-pro .res-pro-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 12px;
+  padding: 0 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.res-pro .res-pro-search:focus-within {
+  border-color: #93c5fd;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+.res-pro .res-pro-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  font-size: 13px;
+  outline: none;
+}
+.res-pro .res-pro-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100vh - 300px);
+  min-height: 160px;
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-right: -4px;
+  scrollbar-width: thin;
+}
+.res-pro .res-adm-exam-wrap {
+  margin: 0;
+}
+.res-pro .res-adm-exam-item {
+  border-radius: 12px;
+  padding: 12px 12px 10px;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.res-pro .res-adm-exam-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+.res-pro .res-adm-exam-item.active {
+  border-color: #60a5fa;
+  background: linear-gradient(180deg, #eff6ff, #ffffff);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), 0 8px 18px rgba(37, 99, 235, 0.12);
+}
+.res-pro .res-adm-exam-item strong {
+  line-height: 1.35;
+}
+.res-pro .res-pro-pills,
+.res-pro .res-pro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.res-pro .res-pro-chips {
+  margin: 0 0 8px;
+}
+.res-pro .res-pro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.res-pro .res-pro-pill.ok { background: #dcfce7; color: #15803d; }
+.res-pro .res-pro-pill.muted { background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; }
+.res-pro .res-pro-pill.new { background: #fef3c7; color: #b45309; }
+.res-pro .res-pro-empty {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--rp-muted);
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+
+/* ── Selected exam header ─────────────────────────────── */
+.res-pro .res-pro-exam-head {
+  border: 1px solid #c7d7fe;
+  background: linear-gradient(135deg, #ffffff 0%, #f5f8ff 100%);
+  position: relative;
+  overflow: hidden;
+}
+.res-pro .res-pro-exam-head::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+  background: linear-gradient(180deg, #2563eb, #7c3aed);
+}
+.res-pro .res-pro-exam-head h3 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: var(--rp-ink);
+}
+.res-pro .res-pro-mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--rp-muted);
+}
+.res-pro .res-pro-mini-stats strong {
+  color: var(--rp-ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.cbt-admin-root .res-pro .res-pro-danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #ffffff;
+}
+.cbt-admin-root .res-pro .res-pro-danger:hover {
+  background: #fef2f2;
+  color: #991b1b;
+}
+.res-pro .res-pro-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e5eaf3;
+}
+.res-pro .res-pro-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px 7px 7px;
+  border: 1px solid #dbe3ee;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #334155;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.res-pro .res-pro-steps button:hover {
+  border-color: #93c5fd;
+  background: var(--rp-blue-soft);
+  color: #1d4ed8;
+}
+.res-pro .res-pro-steps b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 11px;
+}
+
+/* ── PDFs list ────────────────────────────────────────── */
+.res-pro .res-adm-pdf-row {
+  border-radius: 12px;
+  border: 1px solid var(--rp-line);
+  background: #fbfdff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.res-pro .res-adm-pdf-row:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+/* ── Records table ────────────────────────────────────── */
+.res-pro .res-pro-record-search {
+  min-width: 220px;
+  border-radius: 10px !important;
+}
+.res-pro .res-pro-table-wrap {
+  max-height: 640px;
+  overflow: auto;
+  border: 1px solid var(--rp-line);
+  border-radius: 12px;
+}
+.res-pro .res-pro-table-wrap .res-adm-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.res-pro .res-pro-table-wrap .res-adm-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f8fafc;
+  box-shadow: inset 0 -1px 0 var(--rp-line);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #475569;
+}
+.res-pro .res-pro-table-wrap .res-adm-table tbody tr:nth-child(even) td {
+  background: #fcfdff;
+}
+.res-pro .res-pro-table-wrap .res-adm-table tbody tr:hover td {
+  background: #f1f6ff;
+}
+.res-pro .res-pro-table-wrap .res-adm-table td:first-child strong {
+  font-variant-numeric: tabular-nums;
+  color: #1e3a8a;
+}
+
+/* ── Empty state ──────────────────────────────────────── */
+.res-pro .res-pro-placeholder {
+  border-style: dashed;
+  background: linear-gradient(180deg, #fbfdff, #ffffff);
+}
+.res-pro .res-pro-placeholder-icon {
+  font-size: 38px;
+  margin-bottom: 8px;
+}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .res-pro .res-pro-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .res-pro .res-adm-grid { grid-template-columns: 300px minmax(0, 1fr); }
+}
+@media (max-width: 992px) {
+  .res-pro .res-adm-grid { grid-template-columns: minmax(0, 1fr); }
+  .res-pro .res-pro-list { position: static; }
+  .res-pro .res-pro-list-scroll { max-height: 360px; }
+}
+@media (max-width: 640px) {
+  .cbt-admin-root .res-pro .res-pro-hero { padding: 18px 16px; border-radius: 16px; }
+  .cbt-admin-root .res-pro .res-pro-hero h2 { font-size: 18px; }
+  .res-pro .res-pro-hero .admin-card-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .cbt-admin-root .res-pro .res-pro-cta { width: 100%; }
+  .res-pro .res-pro-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .res-pro .res-pro-stat:last-child { grid-column: 1 / -1; }
+  .res-pro .res-pro-stat strong { font-size: 20px; }
+  .res-pro .res-pro-exam-head h3 { font-size: 17px; }
+  .res-pro .res-pro-exam-head .res-adm-actions { width: 100%; }
+  .res-pro .res-pro-exam-head .res-adm-actions > * { flex: 1 1 auto; text-align: center; justify-content: center; }
+  .res-pro .res-pro-steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .res-pro .res-pro-steps button { flex-shrink: 0; }
+  .res-pro .res-pro-record-search { min-width: 0; width: 100%; }
+  .res-pro .res-pro-table-wrap { max-height: 520px; }
+}
