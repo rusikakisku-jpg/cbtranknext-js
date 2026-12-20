@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_RESULT_STATES } from '../../results/_lib/states';
 import type {
   ResultCandidateRecord,
@@ -208,6 +208,14 @@ export default function ResultsManager({ base }: { base: string }) {
     if (typeof document === 'undefined') return;
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  // Full-width list: after an exam is picked, bring its details (rendered below the list) into view.
+  const scrollToDetailRef = useRef(false);
+  useEffect(() => {
+    if (!scrollToDetailRef.current || !selectedExam || selectedExam.id !== selectedExamId) return;
+    scrollToDetailRef.current = false;
+    const t = setTimeout(() => jumpTo('res-exam-detail'), 60);
+    return () => clearTimeout(t);
+  }, [selectedExam, selectedExamId]);
 
   const handleMoveExam = async (examId: number, direction: -1 | 1) => {
     const idx = displayedExams.findIndex(e => e.id === examId);
@@ -661,7 +669,7 @@ export default function ResultsManager({ base }: { base: string }) {
 
       <div className="res-adm-grid">
         {/* Left: State-Wise Exams List */}
-        <aside className="res-adm-card res-pro-list">
+        <aside className="res-adm-card res-pro-list" id="res-exam-list">
           <h3>Added Result Exams <span className="res-pro-count">{displayedExams.length}</span></h3>
           <div className="res-pro-search">
             <span aria-hidden>🔍</span>
@@ -709,6 +717,7 @@ export default function ResultsManager({ base }: { base: string }) {
                   type="button"
                   className={`res-adm-exam-item${selectedExamId === ex.id ? ' active' : ''}`}
                   onClick={() => {
+                    scrollToDetailRef.current = true;
                     setSelectedExamId(ex.id);
                     setPage(1);
                     setRecordSearch('');
@@ -766,11 +775,11 @@ export default function ResultsManager({ base }: { base: string }) {
           {!selectedExam ? (
             <div className="res-adm-card res-pro-placeholder" style={{ textAlign: 'center', padding: 40, color: '#64748b' }}>
               <div className="res-pro-placeholder-icon" aria-hidden>📄</div>
-              Select an exam on the left (or create a new one) to upload single/multiple PDFs, run AI extraction, and manage candidate records.
+              Select an exam above (or create a new one) to upload single/multiple PDFs, run AI extraction, and manage candidate records.
             </div>
           ) : (
             <>
-              <div className="res-adm-card res-pro-exam-head">
+              <div className="res-adm-card res-pro-exam-head" id="res-exam-detail">
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
                   <div style={{ minWidth: 0 }}>
                     <div className="res-pro-chips">
@@ -793,6 +802,9 @@ export default function ResultsManager({ base }: { base: string }) {
                     </div>
                   </div>
                   <div className="res-adm-actions">
+                    <button type="button" className="btn btn-secondary res-pro-back" onClick={() => jumpTo('res-exam-list')}>
+                      ↑ All Exams
+                    </button>
                     <a className="btn btn-primary" href={`${publicOrigin}/results/${selectedExam.slug}`} target="_blank" rel="noopener">
                       View Live Page ↗
                     </a>
