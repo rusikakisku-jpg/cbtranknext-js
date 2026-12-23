@@ -41,7 +41,7 @@ export default function TypingTermsPage() {
 
       <h2>4. Coupon codes</h2>
       <ul>
-        <li>A coupon must be applied on the Pricing page before you confirm the order. It cannot be added to an order later.</li>
+        <li>A coupon must be applied on the checkout page before you confirm the order. It cannot be added to an order later.</li>
         <li>Each coupon can have its own expiry date, eligible plans, usage limit and per-user limit. Only one coupon can be used per order.</li>
         <li>Coupons have no cash value and cannot be exchanged for money. We may stop a coupon at any time; orders already completed are not affected.</li>
         <li>We may cancel an order where a coupon was misused, for example through multiple accounts.</li>

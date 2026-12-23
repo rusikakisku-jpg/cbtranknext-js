@@ -7,10 +7,18 @@ import { applyTypingCoupon, purchaseWithCoupon, type AppliedCoupon } from '../_l
 import CouponBox from './CouponBox';
 import './typing-extra.css';
 
-interface Plan { code: string; name: string; amount: number }
+interface Plan { code: string; name: string; amount: number; days: number }
 interface RazorpayResult { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
 interface RazorpayInstance { open: () => void; on: (e: string, cb: () => void) => void }
 type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayInstance;
+
+const FEATURES = [
+  'Everything included in Free Forever',
+  'Unlocks Passage 3 (High Difficulty) across all 29 exams',
+  '100% Ad-Free workspace across every page',
+  'Complex punctuation, numeric & legal drills',
+  'Dashboard speed trend & attempt history',
+];
 
 const METHODS = [
   { id: 'upi', label: 'UPI', note: 'Google Pay, PhonePe, Paytm and other UPI apps' },
@@ -192,9 +200,8 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
 
   return wrap(
     <>
-      <h1 className="tp-checkout-title">Checkout</h1>
       <div className="tp-checkout">
-        <div>
+        <h1 className="tp-checkout-title">Checkout</h1>
           <section className="tp-card">
             <h2>1. Your plan</h2>
             {plans.map(p => (
@@ -204,7 +211,19 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
                 <strong>₹{p.amount}</strong>
               </label>
             ))}
+            <h3 className="tp-plan-features">What you get in {plan.name}</h3>
+            <ul className="tp-price-list">
+              {[...FEATURES, `Valid for ${plan.days} days from activation`].map(f => (
+                <li key={f} className="tp-price-item"><span className="tp-price-check">✓</span><span>{f}</span></li>
+              ))}
+            </ul>
           </section>
+
+          {user && (
+            <fieldset className="tp-coupon-lock" disabled={locked}>
+              <CouponBox applied={coupon} onChange={c => { setCoupon(c); setError(''); }} />
+            </fieldset>
+          )}
 
           {user && total > 0 && (
             <section className="tp-card">
@@ -221,16 +240,14 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
               <p className="tp-checkout-note">The payment provider{gateway && ` (${gateway})`} needs it for payment updates. We do not save it.</p>
             </section>
           )}
-        </div>
 
-        <aside className="tp-card">
+        <section className="tp-card">
           <h2>Order summary</h2>
           <div className="tp-sum"><span>{plan.name}</span><span>₹{plan.amount}</span></div>
           {quote && <div className="tp-sum save"><span>Coupon {coupon?.code}</span><span>−₹{quote.discountAmount}</span></div>}
-          {coupon && !quote && <p className="tp-coupon-price muted">{coupon.code} does not apply to this plan</p>}
+          {coupon && !quote && <p className="tp-coupon-price">{coupon.code} does not apply to this plan</p>}
           <div className="tp-sum total"><span>Total</span><span>₹{total}</span></div>
 
-          {user && !locked && <CouponBox loggedIn applied={coupon} onChange={c => { setCoupon(c); setError(''); }} />}
           {error && <div className="tp-alert-err" role="alert">{error}</div>}
 
           {!user ? (
@@ -262,7 +279,7 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
             Pro Pass does not renew automatically. By continuing you agree to our <Link href="/typing/terms">Terms</Link> and{' '}
             <Link href="/typing/refund-policy">Refund Policy</Link>.
           </p>
-        </aside>
+        </section>
       </div>
     </>
   );

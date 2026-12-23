@@ -133,7 +133,7 @@ export default function CouponsManager({ base }: { base: string }) {
         <div className="admin-card-header">
           <div>
             <h2>🎟️ {editId ? `Edit Coupon ${editing?.code || ''}` : 'Create Coupon'}</h2>
-            <div className="cp-sub">Coupons work on the <code>/typing/pricing</code> page for Pro Pass plans. Dates are in Indian time.</div>
+            <div className="cp-sub">Students enter the coupon on the checkout page, after choosing a Pro Pass plan. Dates are in Indian time.</div>
           </div>
         </div>
         {error && <div className="cp-err" role="alert">⚠️ {error}</div>}

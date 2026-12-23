@@ -398,11 +398,6 @@ export default function DashboardClient() {
               Activate Pro Pass
             </button>
           )}
-          {user.plan !== 'pro' && (
-            <Link href="/typing/pricing#coupon" className="tp-btn tp-btn-outline">
-              Have a coupon?
-            </Link>
-          )}
           <Link href="/typing/profile" className="tp-btn tp-btn-outline">
             Profile
           </Link>

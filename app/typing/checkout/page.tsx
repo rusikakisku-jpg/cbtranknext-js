@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function TypingCheckoutPage({ searchParams }: { searchParams: Promise<{ plan?: string; coupon?: string; order_id?: string }> }) {
   const sp = await searchParams;
-  const plans = (['pro_quarterly', 'pro_annual'] as const).map(code => ({ code, name: PLAN_CATALOG[code].name, amount: PLAN_CATALOG[code].amountInr }));
+  const plans = (['pro_quarterly', 'pro_annual'] as const).map(code => ({ code, name: PLAN_CATALOG[code].name, amount: PLAN_CATALOG[code].amountInr, days: PLAN_CATALOG[code].daysValid }));
   return (
     <CheckoutClient
       plans={plans}

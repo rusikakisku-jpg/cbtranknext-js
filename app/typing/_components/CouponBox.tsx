@@ -1,17 +1,14 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { applyTypingCoupon, type AppliedCoupon, type CouponQuoteView } from '../_lib/coupon-client';
+import { applyTypingCoupon, type AppliedCoupon } from '../_lib/coupon-client';
 import './typing-extra.css';
 
-/** "Have a coupon?" box on the pricing page. A code can be pre-filled with ?coupon=CODE. */
+/** "Have a coupon?" box on the checkout page (signed-in students only). A code can be pre-filled with ?coupon=CODE. */
 export default function CouponBox({
-  loggedIn,
   applied,
   onChange,
 }: {
-  loggedIn: boolean;
   applied: AppliedCoupon | null;
   onChange: (c: AppliedCoupon | null) => void;
 }) {
@@ -60,27 +57,12 @@ export default function CouponBox({
             placeholder="Enter coupon code"
             onChange={e => { setCode(e.target.value.toUpperCase()); setError(''); }}
           />
-          {loggedIn ? (
-            <button type="submit" className="tp-btn tp-btn-primary" disabled={busy || !code.trim()}>
-              {busy ? 'Checking…' : 'Apply'}
-            </button>
-          ) : (
-            <Link href="/typing/login" className="tp-btn tp-btn-primary">Login to apply</Link>
-          )}
+          <button type="submit" className="tp-btn tp-btn-primary" disabled={busy || !code.trim()}>
+            {busy ? 'Checking…' : 'Apply'}
+          </button>
         </form>
       )}
       {error && <p className="tp-coupon-error" role="alert">{error}</p>}
     </section>
-  );
-}
-
-/** Discounted price line under a plan price. */
-export function CouponPrice({ coupon, quote }: { coupon: AppliedCoupon | null; quote?: CouponQuoteView }) {
-  if (!coupon) return null;
-  if (!quote) return <p className="tp-coupon-price muted">{coupon.code} does not apply to this plan</p>;
-  return (
-    <p className="tp-coupon-price">
-      With coupon: <s>₹{quote.originalAmount}</s> <strong>₹{quote.finalAmount}</strong> (you save ₹{quote.discountAmount})
-    </p>
   );
 }

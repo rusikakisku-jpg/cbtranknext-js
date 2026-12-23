@@ -9,17 +9,13 @@ import {
   TYPING_AUTH_EVENT,
   type TypingUser,
 } from '../_lib/auth';
-import { type AppliedCoupon } from '../_lib/coupon-client';
-import CouponBox, { CouponPrice } from './CouponBox';
 
 export default function PricingClient() {
   const router = useRouter();
   const [user, setUser] = useState<TypingUser | null>(null);
   const [notice, setNotice] = useState<string>('');
   const [busy, setBusy] = useState(false);
-  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [orderError, setOrderError] = useState('');
-  const quoteFor = (planCode: string) => coupon?.quotes.find(q => q.planCode === planCode);
 
   useEffect(() => {
     const sync = () => setUser(getCurrentTypingUser());
@@ -36,7 +32,7 @@ export default function PricingClient() {
     if (busy) return;
     if (planCode !== 'free') {
       // Paid plans go to the checkout page; Pro starts only after payment
-      router.push(`/typing/checkout?plan=${planCode}${coupon && quoteFor(planCode) ? `&coupon=${encodeURIComponent(coupon.code)}` : ''}`);
+      router.push(`/typing/checkout?plan=${planCode}`);
       return;
     }
     setBusy(true);
@@ -79,8 +75,6 @@ export default function PricingClient() {
           {orderError}
         </div>
       )}
-
-      {user?.plan !== 'pro' && <CouponBox loggedIn={Boolean(user)} applied={coupon} onChange={setCoupon} />}
 
       <div className="tp-pricing-grid">
         {/* Free Forever Plan */}
@@ -141,7 +135,6 @@ export default function PricingClient() {
             <div className="tp-price-amount">
               ₹249 <span>/ 3 months</span>
             </div>
-            <CouponPrice coupon={coupon} quote={quoteFor('pro_quarterly')} />
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
               Designed for SSC Tier-II, RRB, CAPF &amp; Court candidates needing tough passages.
             </p>
@@ -182,7 +175,7 @@ export default function PricingClient() {
                 </button>
               )
             ) : (
-              <Link href="/typing/signup" className="tp-btn tp-btn-primary" style={{ width: '100%' }}>
+              <Link href="/typing/checkout?plan=pro_quarterly" className="tp-btn tp-btn-primary" style={{ width: '100%' }}>
                 Get Started with Pro
               </Link>
             )}
@@ -199,7 +192,6 @@ export default function PricingClient() {
             <div className="tp-price-amount">
               ₹499 <span>/ 12 months</span>
             </div>
-            <CouponPrice coupon={coupon} quote={quoteFor('pro_annual')} />
             <span className="tp-price-subtag">Save ₹497 Yearly</span>
             <p style={{ margin: '10px 0 0', fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
               Year-round coverage for aspirants targeting SSC, Railway, and State Court exams.
@@ -237,7 +229,7 @@ export default function PricingClient() {
                 </button>
               )
             ) : (
-              <Link href="/typing/signup" className="tp-btn tp-btn-outline" style={{ width: '100%' }}>
+              <Link href="/typing/checkout?plan=pro_annual" className="tp-btn tp-btn-outline" style={{ width: '100%' }}>
                 Choose Annual Plan
               </Link>
             )}
