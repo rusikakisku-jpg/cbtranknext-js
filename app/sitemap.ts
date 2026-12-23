@@ -197,6 +197,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.4,
     },
     {
+      url: `${baseUrl}/typing/refund-policy`,
+      lastModified: todayDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/typing/delivery-policy`,
+      lastModified: todayDate,
+      changeFrequency: 'yearly' as const,
+      priority: 0.4,
+    },
+    {
       url: `${baseUrl}/typing/disclaimer`,
       lastModified: todayDate,
       changeFrequency: 'yearly' as const,

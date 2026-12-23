@@ -1,0 +1,30 @@
+/* Admin → Typing Coupon Codes (scoped to .cbt-coupons) */
+.cbt-coupons .cp-sub, .cbt-coupons .cp-dim { font-size: 13px; color: #64748b; }
+.cbt-coupons .cp-sub { margin-top: 4px; }
+.cbt-coupons .cp-err, .cbt-coupons .cp-ok { margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; }
+.cbt-coupons .cp-err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.cbt-coupons .cp-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.cbt-coupons .cp-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; }
+.cbt-coupons .cp-form .form-group { margin: 0; }
+.cbt-coupons .cp-form small { display: block; margin-top: 4px; font-size: 12px; color: #64748b; }
+.cbt-coupons .cp-wide { grid-column: 1 / -1; }
+.cbt-coupons .cp-inline { display: flex; gap: 8px; }
+.cbt-coupons .cp-inline .form-control { flex: 1 1 auto; min-width: 0; }
+.cbt-coupons .cp-actions, .cbt-coupons .cp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cbt-coupons .cp-check { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; font-weight: 700; font-size: 14px; }
+.cbt-coupons .cp-empty { padding: 26px 16px; text-align: center; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 10px; }
+.cbt-coupons .cp-item { padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 12px; }
+.cbt-coupons .cp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 4px; }
+.cbt-coupons .cp-code { font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 6px; background: #eff6ff; color: #1d4ed8; overflow-wrap: anywhere; }
+.cbt-coupons .cp-pill { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+.cbt-coupons .cp-pill.ok { background: #dcfce7; color: #166534; }
+.cbt-coupons .cp-pill.off { background: #e2e8f0; color: #475569; }
+.cbt-coupons .cp-pill.bad { background: #fee2e2; color: #b91c1c; }
+.cbt-coupons .cp-pill.wait { background: #fef3c7; color: #92400e; }
+.cbt-coupons .cp-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 10px; font-size: 13px; color: #475569; }
+.cbt-coupons .cp-uses { margin: 12px 0 0; padding: 10px 14px 10px 30px; background: #f8fafc; border-radius: 8px; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+@media (max-width: 992px) { .cbt-coupons .cp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .cbt-coupons .cp-form { grid-template-columns: minmax(0, 1fr); }
+  .cbt-coupons .cp-btns > .btn { flex: 1 1 calc(50% - 10px); justify-content: center; min-height: 40px; }
+}

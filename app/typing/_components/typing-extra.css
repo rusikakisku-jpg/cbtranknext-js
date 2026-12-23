@@ -1,0 +1,34 @@
+/* Coupon box + contact form + policy pages (only new class names; typing.css is untouched) */
+.cbt-typing-root .tp-coupon { max-width: 620px; margin: 0 auto 26px; padding: 14px 16px; background: #fff; border: 1px dashed var(--tp-primary); border-radius: 14px; scroll-margin-top: 90px; }
+.cbt-typing-root .tp-coupon-row { display: flex; align-items: center; gap: 10px; }
+.cbt-typing-root .tp-coupon-row label { font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+.cbt-typing-root .tp-coupon-row .tp-input { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.cbt-typing-root .tp-coupon-row .tp-btn { flex: 0 0 auto; }
+.cbt-typing-root .tp-coupon-applied { flex: 1 1 auto; min-width: 0; color: #166534; font-size: 0.94rem; overflow-wrap: anywhere; }
+.cbt-typing-root .tp-coupon-error { margin: 8px 0 0; color: #b91c1c; font-size: 0.88rem; font-weight: 600; }
+.cbt-typing-root .tp-coupon-price { margin: 0 0 10px; color: #166534; font-size: 0.92rem; }
+.cbt-typing-root .tp-coupon-price strong { font-size: 1.15rem; }
+.cbt-typing-root .tp-coupon-price.muted { color: var(--tp-muted); }
+.cbt-typing-root .tp-policy a:not(.tp-btn) { color: var(--tp-primary); font-weight: 700; }
+.cbt-typing-root .tp-policy li { margin-bottom: 6px; }
+.cbt-typing-root .tp-policy-scroll { overflow-x: auto; }
+.cbt-typing-root .tp-contact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 8px; }
+.cbt-typing-root .tp-contact-form .wide { grid-column: 1 / -1; }
+.cbt-typing-root .tp-contact-form label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 0.88rem; }
+.cbt-typing-root .tp-contact-form .tp-input { width: 100%; }
+.cbt-typing-root .tp-contact-form textarea.tp-input { min-height: 130px; height: auto; padding-top: 10px; resize: vertical; font-family: inherit; }
+.cbt-typing-root .tp-contact-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 600px) {
+  .cbt-typing-root .tp-coupon-row { flex-wrap: wrap; }
+  .cbt-typing-root .tp-coupon-row label { flex: 1 0 100%; }
+  .cbt-typing-root .tp-contact-form { grid-template-columns: 1fr; }
+}
+.cbt-typing-root .tp-policy p { margin: 0 0 10px; line-height: 1.65; }
+.cbt-typing-root .tp-policy ul, .cbt-typing-root .tp-policy ol { margin: 0 0 12px; padding-left: 22px; line-height: 1.6; }
+.cbt-typing-root .tp-policy-scroll { margin-bottom: 12px; }
+@media (max-width: 700px) {
+  .cbt-typing-root .tp-policy .tp-table, .cbt-typing-root .tp-policy .tp-table tbody, .cbt-typing-root .tp-policy .tp-table tr, .cbt-typing-root .tp-policy .tp-table td { display: block; width: 100%; min-width: 0; white-space: normal; }
+  .cbt-typing-root .tp-policy .tp-table thead { display: none; }
+  .cbt-typing-root .tp-policy .tp-table tr { padding: 10px 0; border-bottom: 1px solid var(--tp-border); }
+  .cbt-typing-root .tp-policy .tp-table td { padding: 2px 0; border: 0; }
+}

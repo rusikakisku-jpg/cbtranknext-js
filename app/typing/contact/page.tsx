@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import TypingContactForm from '../_components/TypingContactForm';
 
 export const metadata: Metadata = {
   title: 'Contact Us — CBTRank Typing Platform',
@@ -51,6 +52,18 @@ export default function TypingContactPage() {
             </p>
           </div>
         </div>
+
+        <h2>Send Us a Message</h2>
+        <p>For payment, refund or coupon questions, include the Reference ID from Dashboard → Transactions. Never share your password, OTP or UPI PIN.</p>
+        <TypingContactForm />
+
+        <h2>Policies</h2>
+        <p>
+          <Link href="/typing/refund-policy" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Refund &amp; Cancellation</Link> •{' '}
+          <Link href="/typing/delivery-policy" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Delivery</Link> •{' '}
+          <Link href="/typing/terms" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Terms</Link> •{' '}
+          <Link href="/typing/privacy-policy" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Privacy</Link>
+        </p>
 
         <h2>Quick Links</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>

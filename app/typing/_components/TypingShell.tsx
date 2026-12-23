@@ -310,6 +310,8 @@ export default function TypingShell({ children }: { children: React.ReactNode })
                 <Link href="/typing/contact">Contact Us</Link>
                 <Link href="/typing/privacy-policy">Privacy Policy</Link>
                 <Link href="/typing/terms">Terms of Use</Link>
+                <Link href="/typing/refund-policy">Refund &amp; Cancellation</Link>
+                <Link href="/typing/delivery-policy">Delivery Policy</Link>
                 <Link href="/typing/disclaimer">Disclaimer</Link>
               </div>
             </div>

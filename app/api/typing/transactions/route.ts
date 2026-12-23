@@ -8,6 +8,7 @@ import {
   mapTransactionRow,
   mapUserRow,
 } from '../../../typing/_lib/db';
+import { CouponError, quoteCoupon, redeemCoupon } from '../../../typing/_lib/coupons';
 
 const PLAN_CATALOG = {
   free: {
@@ -31,6 +32,21 @@ const PLAN_CATALOG = {
 };
 
 export type PlanCatalogCode = keyof typeof PLAN_CATALOG;
+
+/* Coupon guessing guard: best-effort per account, per edge instance */
+const COUPON_TRIES_PER_MIN = 15;
+const couponTries = new Map<string, { n: number; reset: number }>();
+function couponLimited(userId: string): boolean {
+  const now = Date.now();
+  if (couponTries.size > 5000) for (const [k, v] of couponTries) if (v.reset < now) couponTries.delete(k);
+  const hit = couponTries.get(userId);
+  if (!hit || hit.reset < now) {
+    couponTries.set(userId, { n: 1, reset: now + 60_000 });
+    return false;
+  }
+  hit.n++;
+  return hit.n > COUPON_TRIES_PER_MIN;
+}
 
 export async function GET() {
   const db = getTypingD1();
@@ -76,11 +92,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'Please login first.' }, { status: 401 });
   }
 
-  let body: { planCode?: string } = {};
+  let body: { planCode?: string; couponCode?: string; quoteOnly?: boolean; expectedAmount?: number } = {};
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ ok: false, error: 'Invalid request payload.' }, { status: 400 });
+  }
+
+  // Coupon price preview (writes nothing)
+  if (body.quoteOnly) {
+    if (couponLimited(user.id)) {
+      return NextResponse.json({ ok: false, error: 'Too many coupon attempts. Please wait a minute.' }, { status: 429 });
+    }
+    try {
+      await ensureTypingSchema(db);
+      return NextResponse.json({ ok: true, coupon: await quoteCoupon(db, user.id, body.couponCode, PLAN_CATALOG) });
+    } catch (err) {
+      if (err instanceof CouponError) return NextResponse.json({ ok: false, error: err.message }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Unable to check this coupon right now.' }, { status: 500 });
+    }
   }
 
   const code = String(body.planCode || '') as PlanCatalogCode;
@@ -97,6 +127,49 @@ export async function POST(req: Request) {
   const txId = `txn_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
   const refId = `CBT${now.getFullYear()}${Math.floor(100000 + Math.random() * 900000)}`;
   const method = spec.amountInr > 0 ? 'Preview Checkout (Trial)' : 'Free Tier Switch';
+
+  // Purchase with a coupon — separate atomic path; purchases without a coupon continue below unchanged
+  if (body.couponCode) {
+    if (couponLimited(user.id)) {
+      return NextResponse.json({ ok: false, error: 'Too many coupon attempts. Please wait a minute.' }, { status: 429 });
+    }
+    if (user.plan === 'pro') {
+      return NextResponse.json({ ok: false, error: 'Your Pro Pass is already active.' }, { status: 409 });
+    }
+    try {
+      await ensureTypingSchema(db);
+      const r = await redeemCoupon(db, {
+        userId: user.id,
+        rawCode: body.couponCode,
+        planCode: code,
+        spec,
+        expectedAmount: typeof body.expectedAmount === 'number' ? body.expectedAmount : undefined,
+        txId,
+        refId,
+        validUntil,
+        nowIso,
+      });
+      return NextResponse.json({
+        ok: true,
+        user: { ...user, plan: spec.planTier },
+        transaction: {
+          id: txId,
+          planCode: code,
+          planName: spec.name,
+          amountInr: r.quote.finalAmount,
+          currency: 'INR',
+          paymentMethod: r.paymentMethod,
+          status: 'completed',
+          referenceId: refId,
+          validUntil,
+          createdAt: nowIso,
+        },
+      });
+    } catch (err) {
+      if (err instanceof CouponError) return NextResponse.json({ ok: false, error: err.message }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Unable to activate the plan right now.' }, { status: 500 });
+    }
+  }
 
   try {
     await ensureTypingSchema(db);

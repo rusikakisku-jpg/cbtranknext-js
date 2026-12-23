@@ -8,11 +8,16 @@ import {
   TYPING_AUTH_EVENT,
   type TypingUser,
 } from '../_lib/auth';
+import { purchaseWithCoupon, type AppliedCoupon } from '../_lib/coupon-client';
+import CouponBox, { CouponPrice } from './CouponBox';
 
 export default function PricingClient() {
   const [user, setUser] = useState<TypingUser | null>(null);
   const [notice, setNotice] = useState<string>('');
   const [busy, setBusy] = useState(false);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [orderError, setOrderError] = useState('');
+  const quoteFor = (planCode: string) => coupon?.quotes.find(q => q.planCode === planCode);
 
   useEffect(() => {
     const sync = () => setUser(getCurrentTypingUser());
@@ -28,7 +33,11 @@ export default function PricingClient() {
   const handlePlanOrder = async (planCode: 'free' | 'pro_quarterly' | 'pro_annual') => {
     if (busy) return;
     setBusy(true);
-    const res = await purchaseTypingPlan(planCode);
+    setOrderError('');
+    const quote = quoteFor(planCode);
+    const res = coupon && quote
+      ? await purchaseWithCoupon(planCode, coupon.code, quote.finalAmount)
+      : await purchaseTypingPlan(planCode);
     setBusy(false);
     if (res.ok) {
       setUser(res.user);
@@ -37,6 +46,10 @@ export default function PricingClient() {
           ? `Switched to Free Forever (Ref: ${res.transaction.referenceId}).`
           : `${res.transaction.planName} activated! Receipt #${res.transaction.referenceId} saved in Transaction History.`
       );
+      setCoupon(null);
+    } else {
+      setOrderError(res.error);
+      if (quote) setCoupon(null);
     }
   };
 
@@ -58,6 +71,14 @@ export default function PricingClient() {
           </Link>
         </div>
       )}
+
+      {orderError && (
+        <div className="tp-alert-err" role="alert" style={{ maxWidth: '780px', margin: '0 auto 24px', textAlign: 'center' }}>
+          {orderError}
+        </div>
+      )}
+
+      {user?.plan !== 'pro' && <CouponBox loggedIn={Boolean(user)} applied={coupon} onChange={setCoupon} />}
 
       <div className="tp-pricing-grid">
         {/* Free Forever Plan */}
@@ -118,6 +139,7 @@ export default function PricingClient() {
             <div className="tp-price-amount">
               ₹249 <span>/ 3 months</span>
             </div>
+            <CouponPrice coupon={coupon} quote={quoteFor('pro_quarterly')} />
             <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
               Designed for SSC Tier-II, RRB, CAPF &amp; Court candidates needing tough passages.
             </p>
@@ -175,6 +197,7 @@ export default function PricingClient() {
             <div className="tp-price-amount">
               ₹499 <span>/ 12 months</span>
             </div>
+            <CouponPrice coupon={coupon} quote={quoteFor('pro_annual')} />
             <span className="tp-price-subtag">Save ₹497 Yearly</span>
             <p style={{ margin: '10px 0 0', fontSize: '0.88rem', color: 'var(--tp-muted)' }}>
               Year-round coverage for aspirants targeting SSC, Railway, and State Court exams.

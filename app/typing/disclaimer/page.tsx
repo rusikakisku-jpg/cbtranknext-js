@@ -16,6 +16,7 @@ export default function TypingDisclaimerPage() {
       <article className="tp-card tp-prose">
         <span className="tp-eyebrow">Official Disclaimer</span>
         <h1 style={{ marginTop: '10px' }}>Disclaimer — CBTRank Typing Platform</h1>
+        <p>Last updated: 23 December 2026</p>
         <p>
           CBTRank Typing Platform (<code>cbtrank.com/typing</code>) is a private educational practice portal designed strictly for competitive exam skill-test preparation.
         </p>
@@ -32,6 +33,16 @@ export default function TypingDisclaimerPage() {
             Rules &amp; Formulas
           </Link>{' '}
           follow widely published SSC (5 key depressions = 1 word, Full + Half error deduction) and RRB norms, conducting agencies occasionally revise backspace policies, error allowances, or Hindi font rules. Always verify the current Skill Test admit card and official notification before appearing for your exam.
+        </p>
+
+        <h2>No Guarantee of Results</h2>
+        <p>
+          Practice scores show your performance on this platform only. They do not predict or guarantee your marks, qualification or selection in any real exam.
+        </p>
+
+        <h2>Ads &amp; External Links</h2>
+        <p>
+          Free pages may show third-party ads, and some pages link to other websites. We do not control or endorse their content. Please check any offer or claim before you act on it.
         </p>
 
         <h2>Feedback &amp; Corrections</h2>

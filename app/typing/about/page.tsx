@@ -35,6 +35,18 @@ export default function TypingAboutPage() {
           </li>
         </ul>
 
+        <h2>Who It Is For</h2>
+        <p>
+          Aspirants preparing for SSC, Railway, DSSSB, High Court and State Government skill tests, in English or Hindi. You can practise free, and an account saves your speed and accuracy history.
+        </p>
+
+        <h2>How We Work</h2>
+        <ul>
+          <li><strong>Independent:</strong> we are a private practice platform and are not connected to any exam board. Always check the official notification. Read our <Link href="/typing/disclaimer" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Disclaimer</Link>.</li>
+          <li><strong>Clear pricing:</strong> Pro Pass is for a fixed period and never renews by itself. See our <Link href="/typing/refund-policy" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Refund Policy</Link>.</li>
+          <li><strong>Open to corrections:</strong> found a wrong rule or a typo? <Link href="/typing/contact" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>Tell us</Link> and we will review it.</li>
+        </ul>
+
         <h2>Explore Platform Sections</h2>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
           <Link href="/typing/exams" className="tp-btn tp-btn-primary">
