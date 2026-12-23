@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   fetchTypingPurchases,
   fetchTypingSession,
@@ -114,20 +114,8 @@ export default function PurchaseHistoryClient() {
   const [user, setUser] = useState<TypingUser | null>(null);
   const [transactions, setTransactions] = useState<TypingTransactionRecord[]>([]);
   const [orders, setOrders] = useState<TypingOrderRecord[]>([]);
-  const [loadingData, setLoadingData] = useState(false);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
-
-  const loadPurchases = useCallback(async () => {
-    setLoadingData(true);
-    try {
-      const data = await fetchTypingPurchases();
-      setTransactions(data.transactions);
-      setOrders(data.orders);
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -171,16 +159,14 @@ export default function PurchaseHistoryClient() {
   const stats = useMemo(() => {
     let successCount = 0;
     let failedCount = 0;
-    let totalSpent = 0;
     for (const item of entries) {
       if (item.kind === 'success') {
         successCount += 1;
-        totalSpent += item.amountInr;
       } else {
         failedCount += 1;
       }
     }
-    return { total: entries.length, successCount, failedCount, totalSpent };
+    return { total: entries.length, successCount, failedCount };
   }, [entries]);
 
   const filtered = useMemo(() => {
@@ -229,81 +215,8 @@ export default function PurchaseHistoryClient() {
     );
   }
 
-  const activeProTx = transactions.find(t => t.planCode !== 'free' && t.validUntil && Date.parse(t.validUntil) > Date.now());
-
   return (
     <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '56px' }}>
-      {/* Header Card */}
-      <section className="tp-card" style={{ marginBottom: '20px' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '14px' }}>
-          <div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <h1 style={{ margin: 0, fontSize: 'clamp(1.35rem, 2.5vw, 1.75rem)', fontWeight: 800 }}>
-                Purchase History
-              </h1>
-              <span className={`tp-status-pill ${user.plan === 'pro' ? 'pro' : 'muted'}`}>
-                {user.plan === 'pro' ? '★ PRO PASS ACTIVE' : 'FREE PLAN'}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--tp-muted)' }}>
-              All your plan purchases, payment attempts, successful receipts, and failed/incomplete orders.
-              {user.plan === 'pro' && activeProTx?.validUntil
-                ? ` • Valid until ${formatDateOnly(activeProTx.validUntil)}`
-                : ''}
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <button
-              type="button"
-              className="tp-btn tp-btn-outline"
-              disabled={loadingData}
-              onClick={() => void loadPurchases()}
-            >
-              {loadingData ? 'Refreshing...' : '↻ Refresh'}
-            </button>
-            <Link href="/typing/pricing" className="tp-btn tp-btn-primary">
-              {user.plan === 'pro' ? 'View Plans' : 'Upgrade to Pro Pass →'}
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Summary KPI Cards */}
-      <section className="tp-grid-4" style={{ marginBottom: '20px' }}>
-        <div className="tp-metric-card">
-          <div className="tp-metric-label">Total Purchases</div>
-          <div className="tp-metric-value">{stats.total}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '4px' }}>
-            All recorded orders &amp; plans
-          </div>
-        </div>
-
-        <div className="tp-metric-card">
-          <div className="tp-metric-label">Success / Completed</div>
-          <div className="tp-metric-value" style={{ color: 'var(--tp-success)' }}>{stats.successCount}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '4px' }}>
-            Activated &amp; confirmed
-          </div>
-        </div>
-
-        <div className="tp-metric-card">
-          <div className="tp-metric-label">Failed / Not Paid</div>
-          <div className="tp-metric-value" style={{ color: '#b91c1c' }}>{stats.failedCount}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '4px' }}>
-            Incomplete or failed attempts
-          </div>
-        </div>
-
-        <div className="tp-metric-card">
-          <div className="tp-metric-label">Total Paid</div>
-          <div className="tp-metric-value" style={{ color: 'var(--tp-primary)' }}>₹{stats.totalSpent}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '4px' }}>
-            Confirmed successful payments
-          </div>
-        </div>
-      </section>
-
       {/* Table Section */}
       <section className="tp-card" style={{ marginBottom: 0 }}>
         <div
@@ -464,7 +377,7 @@ export default function PurchaseHistoryClient() {
         )}
 
         <p style={{ margin: '14px 0 0', fontSize: '0.8rem', color: 'var(--tp-subtle)', lineHeight: 1.55 }}>
-          Note: If money was deducted for an order showing <strong>FAILED / NOT PAID</strong>, it usually updates automatically once your bank confirms the payment. Click <strong>Refresh</strong> or contact us via{' '}
+          Note: If money was deducted for an order showing <strong>FAILED / NOT PAID</strong>, it usually updates automatically once your bank confirms the payment. If it does not update, contact us via{' '}
           <Link href="/typing/contact" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>
             Contact Support
           </Link>{' '}
