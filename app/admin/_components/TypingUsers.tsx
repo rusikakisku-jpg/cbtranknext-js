@@ -1,6 +1,6 @@
 'use client';
 /** Admin → Typing Users: totals, searchable user list and each user's purchases and tests (read only). */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { AdminUserDetail, AdminUserList, AdminUserStats, UserStatus } from '../_lib/typing-users';
 import './coupons-admin.css';
 import './users-admin.css';
@@ -14,10 +14,22 @@ const ist = (iso: string, time = true) => {
 };
 const until = (iso: string) => (iso ? ist(iso) : 'No end date');
 
+/** Date with the time on a small second line, for narrow table columns. */
+function When({ iso }: { iso: string }) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return <>—</>;
+  return (
+    <span className="us-when">
+      {ist(iso, false)}
+      <small>{d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}</small>
+    </span>
+  );
+}
+
 /** What the student really paid. Old free activations were saved with the plan price. */
 function Money({ amount, paid }: { amount: number; paid: boolean }) {
   if (paid) return <span className="cp-pill ok">Paid ₹{amount}</span>;
-  return <span className="cp-pill wait">{amount > 0 ? 'Not paid (free trial)' : 'Free ₹0'}</span>;
+  return <span className="cp-pill wait">{amount > 0 ? <>Not paid<span className="us-long"> (free trial)</span></> : 'Free ₹0'}</span>;
 }
 
 async function get<T>(url: string): Promise<T> {
@@ -149,33 +161,47 @@ export default function TypingUsers({ base }: { base: string }) {
         {!data && !error && <div className="cp-empty">Loading…</div>}
         {data && <div className="cp-dim us-count" role="status">{data.total} user{data.total === 1 ? '' : 's'}{query.q || query.status ? ' found' : ''}</div>}
         {data?.users.length === 0 && <div className="cp-empty">No users found.</div>}
-        <div style={{ opacity: busy && data ? 0.6 : 1 }}>
-          {data?.users.map(u => (
-            <article key={u.id} className="cp-item">
-              <div className="cp-head">
-                <strong className="us-break">{u.name}</strong>
-                <span className={`cp-pill ${PILL[u.status][0]}`}>{PILL[u.status][1]}</span>
-                {!u.verified && <span className="cp-pill wait">Email not verified</span>}
-              </div>
-              <div className="us-break">{u.email}</div>
-              <div className="cp-meta">
-                <span>Registered: {ist(u.registeredAt)}</span>
-                {u.purchase && (
-                  <>
-                    <span>Plan: {u.purchase.plan}</span>
-                    <span>Taken: {ist(u.purchase.boughtAt)}</span>
-                    <span>{u.status === 'expired' ? 'Expired' : u.status === 'free' ? 'Switched to Free; was valid till' : 'Valid till'}: {until(u.purchase.validUntil)}</span>
-                    <Money amount={u.purchase.amount} paid={u.purchase.paid} />
-                  </>
-                )}
-              </div>
-              <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open === u.id} onClick={() => setOpen(open === u.id ? '' : u.id)}>
-                {open === u.id ? 'Hide details' : 'View details'}
-              </button>
-              {open === u.id && <Detail api={api} id={u.id} />}
-            </article>
-          ))}
-        </div>
+        {data && data.users.length > 0 && (
+          <div className="us-scroll" tabIndex={0} role="region" aria-label="Users table" style={{ opacity: busy ? 0.6 : 1 }}>
+            <table className="us-table">
+              <thead>
+                <tr>
+                  {['Name', 'Email', 'Registered', 'Status', 'Plan', 'Plan taken', 'Valid till', 'Payment', 'Details'].map(h => <th key={h} scope="col">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {data.users.map(u => (
+                  <Fragment key={u.id}>
+                    <tr className="us-user">
+                      <td className="us-name"><strong>{u.name}</strong></td>
+                      <td className="us-email">
+                        {u.email}
+                        {!u.verified && <span className="cp-pill wait">Not verified</span>}
+                      </td>
+                      <td><When iso={u.registeredAt} /></td>
+                      <td><span className={`cp-pill ${PILL[u.status][0]}`}>{PILL[u.status][1]}</span></td>
+                      <td>{u.purchase ? u.purchase.plan : '—'}</td>
+                      <td>{u.purchase ? <When iso={u.purchase.boughtAt} /> : '—'}</td>
+                      <td>
+                        {!u.purchase ? '—' : u.purchase.validUntil ? <When iso={u.purchase.validUntil} /> : 'No end date'}
+                        {u.purchase && u.status === 'free' && <small>Switched to Free</small>}
+                      </td>
+                      <td>{u.purchase ? <Money amount={u.purchase.amount} paid={u.purchase.paid} /> : '—'}</td>
+                      <td>
+                        <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open === u.id} aria-label={`${open === u.id ? 'Hide' : 'View'} details of ${u.name}`} onClick={() => setOpen(open === u.id ? '' : u.id)}>
+                          {open === u.id ? 'Hide' : 'View'}
+                        </button>
+                      </td>
+                    </tr>
+                    {open === u.id && (
+                      <tr><td colSpan={9} className="us-open"><div className="us-pin"><Detail api={api} id={u.id} /></div></td></tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {data && data.pages > 1 && (
           <div className="us-pages">
