@@ -4,6 +4,7 @@
   padding-top: 28px;
   padding-bottom: 64px;
   max-width: 1120px;
+  overflow-x: clip;
 }
 
 /* ── Shimmer ── */
@@ -191,11 +192,13 @@
 
 .cbt-typing-root .tpp-kv {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 10px 0;
   border-bottom: 1px solid #f1f5f9;
+  min-width: 0;
 }
 
 .cbt-typing-root .tpp-kv:last-child {
@@ -221,7 +224,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
+  max-width: 100%;
+  padding: 4px 8px;
   border-radius: 7px;
   border: 1px solid #e5e7eb;
   background: #f8fafc;
@@ -229,6 +233,8 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -533,8 +539,22 @@
     padding-top: 18px;
     padding-bottom: 48px;
   }
+  .cbt-typing-root .tpp-head {
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+  .cbt-typing-root .tpp-rail {
+    padding: 16px;
+  }
   .cbt-typing-root .tpp-form-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .cbt-typing-root .tpp-input {
+    font-size: 16px; /* prevent iOS Safari auto-zoom on focus */
+    height: 44px;
+  }
+  .cbt-typing-root .tpp-btn {
+    min-height: 42px;
   }
   .cbt-typing-root .tpp-card-head,
   .cbt-typing-root .tpp-card-body,
@@ -542,10 +562,54 @@
     padding-left: 16px;
     padding-right: 16px;
   }
-  .cbt-typing-root .tpp-card-foot .tpp-btn {
+  .cbt-typing-root .tpp-card-foot .tpp-btn,
+  .cbt-typing-root .tpp-head .tpp-btn,
+  .cbt-typing-root .tpp-sec-row .tpp-btn,
+  .cbt-typing-root .tpp-verify .tpp-btn {
     width: 100%;
   }
-  .cbt-typing-root .tpp-head .tpp-btn {
+  .cbt-typing-root .tpp-gate {
+    margin: 18px auto;
+    padding: 28px 18px;
+  }
+  .cbt-typing-root .tpp-gate .tpp-btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  .cbt-typing-root .tpp-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .cbt-typing-root .tpp-rail-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .cbt-typing-root .tpp-seg {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+  .cbt-typing-root .tpp-seg-btn {
+    padding: 7px 4px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .cbt-typing-root .tpp-kv-v {
+    text-align: left;
+  }
+  .cbt-typing-root .tpp-kv {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .cbt-typing-root .tpp-wrap {
+    max-width: 1180px;
+    padding-top: 34px;
   }
 }

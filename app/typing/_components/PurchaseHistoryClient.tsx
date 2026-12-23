@@ -11,6 +11,7 @@ import {
   type TypingTransactionRecord,
   type TypingUser,
 } from '../_lib/auth';
+import './purchases-pro.css';
 
 type StatusFilter = 'all' | 'success' | 'failed';
 
@@ -188,17 +189,17 @@ export default function PurchaseHistoryClient() {
 
   if (!mounted) {
     return (
-      <div className="tp-container" style={{ paddingTop: '36px', paddingBottom: '48px' }}>
-        <div className="tp-card">Loading your purchase history...</div>
+      <div className="tp-container tppu-wrap">
+        <div className="tppu-card">Loading your purchase history...</div>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="tp-container" style={{ paddingTop: '40px', paddingBottom: '52px' }}>
-        <div className="tp-card" style={{ maxWidth: '580px', margin: '0 auto', textAlign: 'center', padding: '34px 24px' }}>
-          <h1 style={{ margin: '0 0 10px', fontSize: '1.6rem', fontWeight: 800 }}>Login to View Purchase History</h1>
+      <div className="tp-container tppu-wrap">
+        <div className="tppu-gate">
+          <h1 style={{ margin: '0 0 10px', fontSize: '1.5rem', fontWeight: 800 }}>Login to View Purchase History</h1>
           <p style={{ margin: '0 0 20px', color: 'var(--tp-muted)', fontSize: '0.94rem' }}>
             Sign in to view all your completed, failed, and incomplete plan purchases and payment receipts.
           </p>
@@ -216,26 +217,16 @@ export default function PurchaseHistoryClient() {
   }
 
   return (
-    <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '56px' }}>
-      {/* Table Section */}
-      <section className="tp-card" style={{ marginBottom: 0 }}>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '12px',
-            marginBottom: '16px',
-          }}
-        >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }} role="tablist" aria-label="Filter purchases by status">
+    <div className="tp-container tppu-wrap">
+      {/* Table / Mobile Card Section */}
+      <section className="tppu-card">
+        <div className="tppu-toolbar">
+          <div className="tppu-filters" role="tablist" aria-label="Filter purchases by status">
             <button
               type="button"
               role="tab"
               aria-selected={filter === 'all'}
-              className={`tp-btn ${filter === 'all' ? 'tp-btn-primary' : 'tp-btn-outline'}`}
-              style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+              className={`tppu-filter-btn${filter === 'all' ? ' active' : ''}`}
               onClick={() => setFilter('all')}
             >
               All ({stats.total})
@@ -244,8 +235,7 @@ export default function PurchaseHistoryClient() {
               type="button"
               role="tab"
               aria-selected={filter === 'success'}
-              className={`tp-btn ${filter === 'success' ? 'tp-btn-primary' : 'tp-btn-outline'}`}
-              style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+              className={`tppu-filter-btn${filter === 'success' ? ' active' : ''}`}
               onClick={() => setFilter('success')}
             >
               Success ({stats.successCount})
@@ -254,8 +244,7 @@ export default function PurchaseHistoryClient() {
               type="button"
               role="tab"
               aria-selected={filter === 'failed'}
-              className={`tp-btn ${filter === 'failed' ? 'tp-btn-primary' : 'tp-btn-outline'}`}
-              style={{ padding: '8px 14px', fontSize: '0.84rem' }}
+              className={`tppu-filter-btn${filter === 'failed' ? ' active' : ''}`}
               onClick={() => setFilter('failed')}
             >
               Failed / Not Paid ({stats.failedCount})
@@ -264,25 +253,16 @@ export default function PurchaseHistoryClient() {
 
           <input
             type="search"
-            className="tp-input"
+            className="tppu-search"
             aria-label="Search purchases"
             placeholder="Search Ref ID, Txn ID, plan, method..."
             value={query}
             onChange={e => setQuery(e.target.value)}
-            style={{ width: '100%', maxWidth: '290px', margin: 0 }}
           />
         </div>
 
         {entries.length === 0 ? (
-          <div
-            style={{
-              padding: '32px 18px',
-              textAlign: 'center',
-              background: '#f8fafc',
-              borderRadius: '14px',
-              border: '1px dashed var(--tp-border)',
-            }}
-          >
+          <div className="tppu-empty">
             <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
               No purchases or payment attempts found yet. Once you start a checkout or activate a plan, every successful and failed record will appear here.
             </p>
@@ -291,15 +271,7 @@ export default function PurchaseHistoryClient() {
             </Link>
           </div>
         ) : filtered.length === 0 ? (
-          <div
-            style={{
-              padding: '28px 18px',
-              textAlign: 'center',
-              background: '#f8fafc',
-              borderRadius: '14px',
-              border: '1px dashed var(--tp-border)',
-            }}
-          >
+          <div className="tppu-empty">
             <p style={{ margin: '0 0 10px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
               No records match your current filter or search.
             </p>
@@ -315,70 +287,113 @@ export default function PurchaseHistoryClient() {
             </button>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="tp-table">
-              <thead>
-                <tr>
-                  <th>Date &amp; Time</th>
-                  <th>Reference ID</th>
-                  <th>Transaction ID</th>
-                  <th>Plan</th>
-                  <th>Amount</th>
-                  <th>Method / Gateway</th>
-                  <th>Valid Until</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(item => (
-                  <tr key={item.key}>
-                    <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(item.createdAt)}</td>
-                    <td><code>{item.referenceId}</code></td>
-                    <td><code>{item.transactionId}</code></td>
-                    <td>
-                      <div style={{ fontWeight: 700 }}>{item.planName}</div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
-                        <code>{item.planCode}</code>
-                      </div>
-                    </td>
-                    <td><strong>₹{item.amountInr}</strong></td>
-                    <td>
-                      <div>{item.method}</div>
-                      {item.paymentId && (
+          <>
+            {/* Desktop / Tablet Landscape Table */}
+            <div className="tppu-table-wrap">
+              <table className="tp-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Reference ID</th>
+                    <th>Transaction ID</th>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Method / Gateway</th>
+                    <th>Valid Until</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map(item => (
+                    <tr key={item.key}>
+                      <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(item.createdAt)}</td>
+                      <td><code>{item.referenceId}</code></td>
+                      <td><code>{item.transactionId}</code></td>
+                      <td>
+                        <div style={{ fontWeight: 700 }}>{item.planName}</div>
                         <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
-                          Payment ID: <code>{item.paymentId}</code>
+                          <code>{item.planCode}</code>
                         </div>
-                      )}
-                    </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {item.kind === 'success' ? formatDateOnly(item.validUntil) : '—'}
-                    </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {item.kind === 'success' ? (
-                        <span className="tp-status-pill ok">{item.statusLabel}</span>
-                      ) : (
-                        <span
-                          className="tp-status-pill"
-                          style={{
-                            background: '#fef2f2',
-                            color: '#b91c1c',
-                            border: '1px solid #fecaca',
-                          }}
-                        >
+                      </td>
+                      <td><strong>₹{item.amountInr}</strong></td>
+                      <td>
+                        <div>{item.method}</div>
+                        {item.paymentId && (
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>
+                            Payment ID: <code>{item.paymentId}</code>
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        {item.kind === 'success' ? formatDateOnly(item.validUntil) : '—'}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span className={item.kind === 'success' ? 'tppu-status-ok' : 'tppu-status-fail'}>
                           {item.statusLabel}
                         </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile / Narrow Tablet Stacked Cards (zero horizontal scroll) */}
+            <div className="tppu-cards">
+              {filtered.map(item => (
+                <article key={`m-${item.key}`} className="tppu-mcard">
+                  <div className="tppu-mcard-top">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="tppu-mcard-plan">{item.planName}</div>
+                      <div className="tppu-mcard-code"><code>{item.planCode}</code></div>
+                    </div>
+                    <span className={item.kind === 'success' ? 'tppu-status-ok' : 'tppu-status-fail'}>
+                      {item.statusLabel}
+                    </span>
+                  </div>
+
+                  <div className="tppu-mcard-amount">₹{item.amountInr}</div>
+
+                  <div className="tppu-mcard-grid">
+                    <div className="tppu-mcard-field">
+                      <div className="tppu-mcard-k">Date &amp; Time</div>
+                      <div className="tppu-mcard-v">{formatDateTime(item.createdAt)}</div>
+                    </div>
+                    <div className="tppu-mcard-field">
+                      <div className="tppu-mcard-k">Valid Until</div>
+                      <div className="tppu-mcard-v">
+                        {item.kind === 'success' ? formatDateOnly(item.validUntil) : '—'}
+                      </div>
+                    </div>
+                    <div className="tppu-mcard-field">
+                      <div className="tppu-mcard-k">Reference ID</div>
+                      <div className="tppu-mcard-v"><code>{item.referenceId}</code></div>
+                    </div>
+                    <div className="tppu-mcard-field">
+                      <div className="tppu-mcard-k">Transaction ID</div>
+                      <div className="tppu-mcard-v"><code>{item.transactionId}</code></div>
+                    </div>
+                    <div className="tppu-mcard-field wide">
+                      <div className="tppu-mcard-k">Method / Gateway</div>
+                      <div className="tppu-mcard-v">
+                        {item.method}
+                        {item.paymentId && (
+                          <div style={{ marginTop: '3px', fontSize: '0.75rem', color: '#64748b' }}>
+                            Payment ID: <code>{item.paymentId}</code>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </>
         )}
 
-        <p style={{ margin: '14px 0 0', fontSize: '0.8rem', color: 'var(--tp-subtle)', lineHeight: 1.55 }}>
+        <p className="tppu-note">
           Note: If money was deducted for an order showing <strong>FAILED / NOT PAID</strong>, it usually updates automatically once your bank confirms the payment. If it does not update, contact us via{' '}
-          <Link href="/typing/contact" style={{ color: 'var(--tp-primary)', fontWeight: 700 }}>
+          <Link href="/typing/contact" style={{ color: '#4f46e5', fontWeight: 700 }}>
             Contact Support
           </Link>{' '}
           with your Reference ID.

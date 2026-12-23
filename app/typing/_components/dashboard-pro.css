@@ -4,6 +4,7 @@
   padding-top: 28px;
   padding-bottom: 64px;
   max-width: 1200px;
+  overflow-x: clip;
 }
 
 /* ── Shimmer ── */
@@ -569,6 +570,27 @@
   place-items: center;
 }
 
+/* ── Scoped responsive guards for embedded charts, filters & tables ── */
+.cbt-typing-root .tpd-wrap .tp-chart-bars {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.cbt-typing-root .tpd-wrap .tp-table-scroll,
+.cbt-typing-root .tpd-wrap #tp-attempts > div[style*='overflow'],
+.cbt-typing-root .tpd-wrap .tp-card > div[style*='overflow'] {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cbt-typing-root .tpd-wrap .tpd-copy-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
 /* ── Responsive ── */
 @media (max-width: 1024px) {
   .cbt-typing-root .tpd-kpi-strip {
@@ -582,16 +604,77 @@
   }
 }
 
+@media (max-width: 767px) {
+  .cbt-typing-root .tpd-wrap #tp-attempts > div:first-child > div:first-child {
+    width: 100%;
+  }
+  .cbt-typing-root .tpd-wrap #tp-attempts .tp-filter-chips {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .cbt-typing-root .tpd-wrap #tp-attempts .tp-filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .cbt-typing-root .tpd-wrap #tp-attempts .tp-chip {
+    flex: 0 0 auto;
+    min-height: 36px;
+  }
+  .cbt-typing-root .tpd-wrap #tp-attempts .tp-select {
+    width: 100%;
+    min-height: 42px;
+    font-size: 16px; /* prevent iOS auto-zoom */
+  }
+  .cbt-typing-root .tpd-wrap #tp-attempts > div:first-child > .tp-btn {
+    width: 100%;
+    min-height: 40px;
+  }
+  .cbt-typing-root .tpd-wrap .tp-table {
+    font-size: 0.84rem;
+  }
+  .cbt-typing-root .tpd-wrap .tp-table th,
+  .cbt-typing-root .tpd-wrap .tp-table td {
+    padding: 10px 10px;
+  }
+}
+
 @media (max-width: 640px) {
   .cbt-typing-root .tpd-wrap {
     padding-top: 18px;
     padding-bottom: 48px;
   }
+  .cbt-typing-root .tpd-head {
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
   .cbt-typing-root .tpd-head-actions {
     width: 100%;
   }
-  .cbt-typing-root .tpd-head-actions .tpd-btn {
+  .cbt-typing-root .tpd-head-actions .tpd-btn,
+  .cbt-typing-root .tpd-verify .tpd-btn,
+  .cbt-typing-root .tpd-expired .tpd-btn {
     flex: 1 1 auto;
+    width: 100%;
+    min-height: 42px;
+  }
+  .cbt-typing-root .tpd-tabs {
+    margin-bottom: 16px;
+  }
+  .cbt-typing-root .tpd-tab {
+    padding: 10px 12px;
+    font-size: 0.83rem;
+    min-height: 42px;
+  }
+  .cbt-typing-root .tpd-wrap .tp-chart-bars {
+    gap: 5px;
+    padding: 14px 8px 8px;
+    grid-template-columns: repeat(10, minmax(26px, 1fr));
+  }
+  .cbt-typing-root .tpd-wrap .tp-chart-val {
+    font-size: 0.62rem;
+    white-space: nowrap;
   }
   .cbt-typing-root .tpd-mini-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -604,19 +687,57 @@
     padding-left: 16px;
     padding-right: 16px;
   }
+  .cbt-typing-root .tpd-wrap #tp-attempts {
+    padding: 16px !important;
+  }
   .cbt-typing-root .tpd-rank-row {
     padding-left: 16px;
     padding-right: 16px;
   }
+  .cbt-typing-root .tpd-gate {
+    margin: 18px auto;
+    padding: 28px 18px;
+  }
+  .cbt-typing-root .tpd-gate .tpd-btn {
+    width: 100%;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cbt-typing-root .tpd-head-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .cbt-typing-root .tpd-sub {
+    gap: 4px 6px;
+  }
+  .cbt-typing-root .tpd-rank-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 440px) {
+  .cbt-typing-root .tpd-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
   .cbt-typing-root .tpd-kpi-strip {
     grid-template-columns: minmax(0, 1fr);
   }
   .cbt-typing-root .tpd-kpi-cell {
     border-right: 0;
     border-bottom: 1px solid #f1f5f9;
+    padding: 14px 16px;
   }
   .cbt-typing-root .tpd-kpi-cell:last-child { border-bottom: 0; }
+}
+
+@media (min-width: 1440px) {
+  .cbt-typing-root .tpd-wrap {
+    max-width: 1260px;
+    padding-top: 34px;
+  }
 }
