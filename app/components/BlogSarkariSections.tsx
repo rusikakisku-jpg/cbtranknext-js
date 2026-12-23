@@ -9,9 +9,18 @@ interface Props {
   title: string;
   category: string;
   meta: BlogPostMeta;
+  showOverview?: boolean;
+  showSections?: boolean;
 }
 
-export default function BlogSarkariSections({ layout, title, category, meta }: Props) {
+export default function BlogSarkariSections({
+  layout,
+  title,
+  category,
+  meta,
+  showOverview = true,
+  showSections = true,
+}: Props) {
   const dates = meta.important_dates || [];
   const fees = meta.application_fee || [];
   const vacancies = meta.vacancy_details || [];
@@ -50,17 +59,18 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
     ? 'Result / Response Fee'
     : 'Application Fee';
 
-  const nothingToRender =
-    !meta.short_desc &&
-    dates.length === 0 &&
-    fees.length === 0 &&
-    !hasAge &&
-    vacancies.length === 0 &&
-    catTable.rows.length === 0 &&
-    !meta.how_to_apply &&
-    !hasAnyLink;
+  const renderOverview = Boolean(showOverview && meta.short_desc);
+  const renderSections =
+    showSections &&
+    (dates.length > 0 ||
+      fees.length > 0 ||
+      hasAge ||
+      vacancies.length > 0 ||
+      catTable.rows.length > 0 ||
+      Boolean(meta.how_to_apply) ||
+      hasAnyLink);
 
-  if (nothingToRender) return null;
+  if (!renderOverview && !renderSections) return null;
 
   return (
     <div className="cbt-sarkari-detail">
@@ -240,7 +250,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       `}</style>
 
       {/* Short Overview */}
-      {meta.short_desc &&
+      {renderOverview &&
         (layout === 'blog_2col' ? (
           <div className="cbt-sarkari-summary-box">
             <div className="cbt-sarkari-summary-badge">{category || 'Exam'} Overview</div>
@@ -251,7 +261,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
         ))}
 
       {/* Important Dates & Application Fee */}
-      {(dates.length > 0 || fees.length > 0) && (
+      {renderSections && (dates.length > 0 || fees.length > 0) && (
         <div
           className="cbt-sarkari-info-grid"
           style={
@@ -295,7 +305,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       )}
 
       {/* Age Limit Details */}
-      {hasAge && age && (
+      {renderSections && hasAge && age && (
         <div className="cbt-sarkari-card" style={{ marginBottom: 22 }} id="agelimit">
           <div className="cbt-sarkari-card-head green">
             Age Limit Details {age.as_on ? `(as on ${age.as_on})` : ''}
@@ -325,7 +335,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       )}
 
       {/* Vacancy Details Table */}
-      {vacancies.length > 0 && (
+      {renderSections && vacancies.length > 0 && (
         <div id="vacancies">
           <h2 className="cbt-sarkari-section-title">
             {isSyllabus
@@ -374,7 +384,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       )}
 
       {/* Category-Wise Vacancy Distribution Table */}
-      {catTable.rows.length > 0 && (
+      {renderSections && catTable.rows.length > 0 && (
         <div>
           <h3 className="cbt-sarkari-section-title blue">
             {isSyllabus ? 'Category-Wise Minimum Qualifying Marks Standards' : 'Category Wise Vacancy Details'}
@@ -418,7 +428,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       )}
 
       {/* How to Apply Box */}
-      {meta.how_to_apply && (
+      {renderSections && meta.how_to_apply && (
         <div id="howto" style={{ marginBottom: 22 }}>
           <h3 style={{ color: '#b91c1c', fontSize: 17, fontWeight: 800, marginBottom: 8 }}>
             {isSyllabus
@@ -434,7 +444,7 @@ export default function BlogSarkariSections({ layout, title, category, meta }: P
       )}
 
       {/* Some Useful Important Links */}
-      {hasAnyLink && (
+      {renderSections && hasAnyLink && (
         <div id="links">
           <div className="cbt-sarkari-links-banner">
             {isSyllabus

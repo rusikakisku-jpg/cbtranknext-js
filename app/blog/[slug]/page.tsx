@@ -8,7 +8,7 @@ import { fetchBlogsFromCloudflareD1, fetchBlogBySlug } from '../../data/blogs';
 import BlogViewTracker from '../../components/BlogViewTracker';
 import AdSlot from '../../components/AdSlot';
 import BlogSarkariSections from '../../components/BlogSarkariSections';
-import { defaultBlogPostMeta, extractBlogPostMeta } from '../../utils/blogPostMeta';
+import { defaultBlogPostMeta, extractBlogPostMeta, normalizeCategoryDetails } from '../../utils/blogPostMeta';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -223,6 +223,32 @@ export default async function BlogPostPage({ params }: PageProps) {
   const midSectionIndex = jsonSections.length >= 3 ? Math.floor(jsonSections.length / 2) - 1 : -1;
   const relatedPosts = recentPosts.filter(p => p.slug !== post.slug).slice(0, 5);
 
+  // Clean 2-mode separation matching odishaaspirants:
+  // - Mode 1 (classic): Sarkari structured sections ONLY (fallback to rich article only if no Sarkari body sections exist).
+  // - Mode 2 (blog_2col): Rich editorial article ONLY (fallback to Sarkari structured sections only if no rich article exists).
+  const hasRichArticle = isHtmlString ? cleanHtml.trim().length > 0 : jsonSections.length > 0;
+  const hasSarkariBodySections = Boolean(
+    postMeta.notification_pdf ||
+      postMeta.admit_card_url ||
+      postMeta.result_url ||
+      postMeta.how_to_apply ||
+      postMeta.apply_online_url ||
+      postMeta.official_website_url ||
+      (postMeta.important_dates && postMeta.important_dates.length > 0) ||
+      (postMeta.application_fee && postMeta.application_fee.length > 0) ||
+      (postMeta.vacancy_details && postMeta.vacancy_details.length > 0) ||
+      normalizeCategoryDetails(postMeta.category_details).rows.length > 0 ||
+      Boolean(
+        postMeta.age_limit &&
+          (postMeta.age_limit.as_on ||
+            postMeta.age_limit.relaxation ||
+            (postMeta.age_limit.categories && postMeta.age_limit.categories.length > 0))
+      ) ||
+      (postMeta.links && postMeta.links.length > 0)
+  );
+  const showSarkariSections = isClassicMode ? hasSarkariBodySections : !hasRichArticle;
+  const showRichArticle = isClassicMode ? (!hasSarkariBodySections && hasRichArticle) : hasRichArticle;
+
   return (
     <main style={{ minHeight: '80vh', padding: '12px 0 36px' }}>
       <style>{`
@@ -435,16 +461,18 @@ export default async function BlogPostPage({ params }: PageProps) {
             {/* Google AdSense manual ad (top of article) */}
             <AdSlot placement="blog_top" />
 
-            {/* Classic Sarkari Structured Sections */}
+            {/* Classic Sarkari Structured Sections (never mixed with rich article body) */}
             <BlogSarkariSections
               layout="classic"
               title={post.title}
               category={post.category || 'Exam Analysis'}
               meta={postMeta}
+              showOverview={Boolean(postMeta.short_desc)}
+              showSections={showSarkariSections}
             />
 
-            {/* Optional Rich Editorial Article Body */}
-            {(cleanHtml || jsonSections.length > 0) && (
+            {/* Fallback Rich Article (ONLY when Classic post has zero Sarkari body sections) */}
+            {showRichArticle && (
               <div className="article-body article-content" style={{ marginTop: 18 }}>
                 {isHtmlString ? (
                   htmlParts ? (
@@ -510,6 +538,21 @@ export default async function BlogPostPage({ params }: PageProps) {
           <div className="content-area">
             <article className="article-wrap">
               
+              {/* Breadcrumb (matching odishaaspirants 2-Column Blog mode) */}
+              <nav className="cbt-classic-breadcrumb" aria-label="Breadcrumb">
+                <Link href="/">Home</Link>
+                <span>&raquo;</span>
+                <Link href="/blog">Blog</Link>
+                {post.category && (
+                  <>
+                    <span>&raquo;</span>
+                    <Link href={`/blog?q=${encodeURIComponent(post.category)}`}>{post.category}</Link>
+                  </>
+                )}
+                <span>&raquo;</span>
+                <span style={{ color: '#0f172a', fontWeight: 600 }}>{post.title}</span>
+              </nav>
+
               {/* Header */}
               <header className="article-header">
                 <div className="article-cats">
@@ -559,46 +602,50 @@ export default async function BlogPostPage({ params }: PageProps) {
               {/* Google AdSense manual ad (top of article) */}
               <AdSlot placement="blog_top" />
 
-              {/* Optional Structured Sarkari Sections (renders only if populated) */}
+              {/* 2-Column Overview / Fallback Sarkari Sections (never mixed with rich article body) */}
               <BlogSarkariSections
                 layout="blog_2col"
                 title={post.title}
                 category={post.category || 'Exam Analysis'}
                 meta={postMeta}
+                showOverview={Boolean(postMeta.short_desc)}
+                showSections={showSarkariSections}
               />
 
-              {/* Article Body */}
-              <div className="article-body article-content">
-                {isHtmlString ? (
-                  htmlParts ? (
-                    <>
-                      <div dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
-                      <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
-                      <div dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
-                    </>
-                  ) : (
-                    cleanHtml ? <div dangerouslySetInnerHTML={{ __html: cleanHtml }} /> : null
-                  )
-                ) : (
-                  jsonSections.map((sec, i) => (
-                    <Fragment key={i}>
-                      <section style={{ marginBottom: '20px' }}>
-                        {sec.heading && (
-                          <h2>
-                            {sec.heading}
-                          </h2>
-                        )}
-                        <p>
-                          {sec.paragraph}
-                        </p>
-                      </section>
-                      {i === midSectionIndex && (
+              {/* Article Body (Shown in 2-Column Blog mode) */}
+              {showRichArticle && (
+                <div className="article-body article-content">
+                  {isHtmlString ? (
+                    htmlParts ? (
+                      <>
+                        <div dangerouslySetInnerHTML={{ __html: htmlParts[0] }} />
                         <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
-                      )}
-                    </Fragment>
-                  ))
-                )}
-              </div>
+                        <div dangerouslySetInnerHTML={{ __html: htmlParts[1] }} />
+                      </>
+                    ) : (
+                      cleanHtml ? <div dangerouslySetInnerHTML={{ __html: cleanHtml }} /> : null
+                    )
+                  ) : (
+                    jsonSections.map((sec, i) => (
+                      <Fragment key={i}>
+                        <section style={{ marginBottom: '20px' }}>
+                          {sec.heading && (
+                            <h2>
+                              {sec.heading}
+                            </h2>
+                          )}
+                          <p>
+                            {sec.paragraph}
+                          </p>
+                        </section>
+                        {i === midSectionIndex && (
+                          <AdSlot placement="blog_mid_content" className="cbt-adslot-blog-mid" />
+                        )}
+                      </Fragment>
+                    ))
+                  )}
+                </div>
+              )}
 
               {/* Google AdSense manual ad (after article content) */}
               <AdSlot placement="blog_after_content" />
@@ -636,6 +683,35 @@ export default async function BlogPostPage({ params }: PageProps) {
                   Open Calculator &rarr;
                 </Link>
               </div>
+
+              {/* Related Posts (matching odishaaspirants 2-Column Blog mode) */}
+              {relatedPosts.length > 0 && (
+                <div style={{ marginTop: '28px', borderTop: '1px solid #e2e8f0', paddingTop: '18px' }}>
+                  <h3 style={{ color: '#0f172a', fontSize: '16.5px', fontWeight: 800, marginBottom: '12px' }}>
+                    More {post.category || 'Exam'} Updates
+                  </h3>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {relatedPosts.map(p => (
+                      <li
+                        key={p.slug}
+                        style={{
+                          padding: '9px 12px',
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        <Link
+                          href={`/blog/${p.slug}`}
+                          style={{ fontWeight: 700, color: '#1d4ed8', fontSize: '13.5px', textDecoration: 'none' }}
+                        >
+                          {p.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
             </article>
           </div>
