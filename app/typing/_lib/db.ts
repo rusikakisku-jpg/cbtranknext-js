@@ -156,6 +156,14 @@ export async function ensureTypingSchema(db: D1DatabaseLike): Promise<void> {
     }
   } catch { /* ignore if PRAGMA unsupported */ }
 
+  // Plan the student had when the test was given ('' = older test, not recorded)
+  try {
+    const info = await db.prepare('PRAGMA table_info(typing_attempts)').all();
+    if (!(info.results || []).some(r => r.name === 'plan_tier')) {
+      await db.prepare("ALTER TABLE typing_attempts ADD COLUMN plan_tier TEXT NOT NULL DEFAULT ''").run();
+    }
+  } catch { /* added by another request at the same moment */ }
+
   schemaBootstrapped = true;
 }
 

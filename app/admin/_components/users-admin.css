@@ -8,7 +8,7 @@
 .cbt-users .us-count { margin-bottom: 10px; }
 /* One user per line on every screen; small screens scroll sideways with the name kept in view */
 .cbt-users .us-scroll { overflow-x: auto; container-type: inline-size; border: 1px solid #e2e8f0; border-radius: 10px; }
-.cbt-users .us-table { width: 100%; min-width: 1180px; border-collapse: separate; border-spacing: 0; font-size: 13px; color: #334155; }
+.cbt-users .us-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 13px; color: #334155; }
 .cbt-users .us-table th, .cbt-users .us-table td { padding: 10px 8px; text-align: left; vertical-align: middle; border-bottom: 1px solid #e2e8f0; }
 .cbt-users .us-table th { background: #f1f5f9; font-size: 12px; color: #475569; white-space: nowrap; }
 .cbt-users .us-table > tbody > tr:last-child > td { border-bottom: 0; }
@@ -16,7 +16,6 @@
 .cbt-users .us-table th:first-child, .cbt-users .us-name { position: sticky; left: 0; z-index: 1; }
 .cbt-users .us-name { min-width: 100px; max-width: 170px; background: #fff; color: #0f172a; overflow-wrap: anywhere; }
 .cbt-users .us-when { white-space: nowrap; }
-.cbt-users .us-user .us-long { display: none; }
 .cbt-users .us-email { min-width: 150px; max-width: 240px; overflow-wrap: anywhere; }
 .cbt-users .us-email .cp-pill { display: table; margin-top: 3px; }
 .cbt-users .us-table .cp-pill { white-space: nowrap; }
@@ -25,7 +24,13 @@
 .cbt-users .us-list > thead th:last-child, .cbt-users .us-act { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -1px 0 0 #e2e8f0; }
 .cbt-users .us-list > thead th:last-child { background: #f1f5f9; }
 .cbt-users .us-detail .us-table { min-width: 900px; }
-.cbt-users .us-detail .us-tx { min-width: 1250px; }
+.cbt-users .us-detail .us-tx { min-width: 1400px; }
+.cbt-users .us-detail .us-tests { min-width: 1400px; }
+.cbt-users .us-tabs { margin: 10px 0 14px; }
+.cbt-users .us-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cbt-users .us-facts > div { padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+.cbt-users .us-facts span, .cbt-users .us-facts small { display: block; font-size: 12px; color: #64748b; }
+.cbt-users .us-facts strong { display: block; margin: 2px 0; font-size: 17px; color: #0f172a; }
 .cbt-users .us-detail .us-table th:first-child { position: static; }
 .cbt-users .us-tests-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 4px 0 8px; }
 .cbt-users .us-tests-head .form-control { width: auto; max-width: 100%; }

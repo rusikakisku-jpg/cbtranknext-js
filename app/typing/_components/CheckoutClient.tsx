@@ -200,10 +200,10 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
 
   return wrap(
     <>
-      <div className="tp-checkout">
+      <div className={`tp-checkout${user ? ' two' : ''}`}>
         <h1 className="tp-checkout-title">Checkout</h1>
-          <section className="tp-card">
-            <h2>1. Your plan</h2>
+          <section className="tp-card tp-co-plan">
+            <h2>Your plan</h2>
             {plans.map(p => (
               <label key={p.code} className={`tp-option${p.code === plan.code ? ' on' : ''}`}>
                 <input type="radio" name="plan" checked={p.code === plan.code} disabled={locked} onChange={() => setPlanCode(p.code)} />
@@ -225,9 +225,16 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
             </fieldset>
           )}
 
+          {user && total === 0 && (
+            <section className="tp-card tp-co-method">
+              <h2>Payment method</h2>
+              <p style={{ margin: 0 }}>Your coupon covers the full price, so no payment is needed.</p>
+            </section>
+          )}
+
           {user && total > 0 && (
-            <section className="tp-card">
-              <h2>2. Payment method</h2>
+            <section className="tp-card tp-co-method">
+              <h2>Payment method</h2>
               {METHODS.map(m => (
                 <label key={m.id} className={`tp-option${m.id === method ? ' on' : ''}`}>
                   <input type="radio" name="method" checked={m.id === method} disabled={locked} onChange={() => setMethod(m.id)} />
@@ -241,7 +248,7 @@ export default function CheckoutClient({ plans, initialPlan, initialCoupon, retu
             </section>
           )}
 
-        <section className="tp-card">
+        <section className="tp-card tp-co-sum">
           <h2>Order summary</h2>
           <div className="tp-sum"><span>{plan.name}</span><span>₹{plan.amount}</span></div>
           {quote && <div className="tp-sum save"><span>Coupon {coupon?.code}</span><span>−₹{quote.discountAmount}</span></div>}

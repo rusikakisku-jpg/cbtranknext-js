@@ -125,6 +125,13 @@ export async function POST(req: Request) {
       )
       .run();
 
+    // Extra detail for the admin history; the test itself is already saved
+    await db
+      .prepare('UPDATE typing_attempts SET plan_tier = ? WHERE user_id = ? AND created_at = ?')
+      .bind(user.plan, user.id, now)
+      .run()
+      .catch(() => undefined);
+
     return NextResponse.json({ ok: true, at: now });
   } catch (err) {
     return NextResponse.json(

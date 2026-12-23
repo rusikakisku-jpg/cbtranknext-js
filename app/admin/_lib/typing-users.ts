@@ -32,9 +32,6 @@ const USERS = `WITH ends AS (
     FROM typing_users u LEFT JOIN ends e ON e.user_id = u.id
   )`;
 
-/** Money really received: only orders the payment gateway confirmed (old free trials carry a price too). */
-const PAID = "EXISTS (SELECT 1 FROM typing_payment_orders o WHERE o.status = 'paid' AND 'txn_' || o.order_id = t.id)";
-
 const s = (v: unknown) => String(v ?? '');
 
 function mapUser(r: Record<string, unknown>) {
@@ -84,28 +81,28 @@ export async function listUsers(input: { q: string; status: string; page: number
   const total = Number((await d1All(`${USERS} SELECT COUNT(*) AS n FROM users ${filter}`, params))[0]?.n || 0);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, input.page), pages);
-  // The purchase shown is the one that decides the end date
-  const rows = await d1All(
-    `${USERS}, page AS (SELECT * FROM users ${filter} ORDER BY created_at DESC, id LIMIT ? OFFSET ?)
-     SELECT page.*, t.plan_code, t.plan_name, t.amount_inr, t.valid_until, t.created_at AS bought_at, ${PAID} AS paid
-     FROM page LEFT JOIN typing_transactions t ON t.id = (
-       SELECT x.id FROM typing_transactions x
-       WHERE x.user_id = page.id AND x.plan_code <> 'free' AND x.status = 'completed'
-       ORDER BY x.valid_until = '' DESC, x.valid_until DESC, x.created_at DESC LIMIT 1)
-     ORDER BY page.created_at DESC, page.id`,
-    [...params, PAGE_SIZE, (page - 1) * PAGE_SIZE]
-  );
-  return {
-    total,
-    page,
-    pages,
-    users: rows.map(r => ({
-      ...mapUser(r),
-      purchase: r.plan_name
-        ? { planCode: s(r.plan_code), plan: s(r.plan_name), amount: Number(r.amount_inr || 0), paid: Number(r.paid) === 1, boughtAt: s(r.bought_at), validUntil: s(r.valid_until) }
-        : null,
-    })),
-  };
+  const rows = await d1All(`${USERS} SELECT * FROM users ${filter} ORDER BY created_at DESC, id LIMIT ? OFFSET ?`, [...params, PAGE_SIZE, (page - 1) * PAGE_SIZE]);
+  return { total, page, pages, users: rows.map(mapUser) };
+}
+
+interface PlanPeriod { from: string; until: string; endedAt: string }
+
+/**
+ * Time each plan really ran: from purchase to its end date, or to the moment the student switched to
+ * Free. `until` '' = no end date.
+ */
+function planPeriods(purchases: Record<string, unknown>[]): Map<string, PlanPeriod> {
+  const done = purchases.filter(t => t.status === 'completed');
+  const switches = done.filter(t => t.plan_code === 'free').map(t => s(t.created_at)).sort();
+  const out = new Map<string, PlanPeriod>();
+  for (const t of done) {
+    if (t.plan_code === 'free') continue;
+    const from = s(t.created_at);
+    const until = s(t.valid_until);
+    const left = switches.find(x => x > from && (!until || x < until)) || '';
+    out.set(s(t.id), { from, until, endedAt: left });
+  }
+  return out;
 }
 
 export async function userDetail(id: string) {
@@ -120,23 +117,38 @@ export async function userDetail(id: string) {
   const u = rows[0];
   if (!u) throw new Error('User not found.');
   const orderOf = new Map(orders.map(o => [o.transactionId, o]));
+  const user = mapUser(u);
+  const periods = planPeriods(purchases);
+  const all = [...periods.values()];
+  /** Plan at the time of a test. '' when a Pro set by hand (no purchase) makes it unknown. */
+  const planAt = (saved: string, at: string): UserStatus | '' => {
+    if (saved) return saved === 'pro' ? 'premium' : 'free';
+    if (all.some(p => p.from <= at && (!p.until || at < p.until) && (!p.endedAt || at < p.endedAt))) return 'premium';
+    return all.length === 0 && user.status === 'premium' ? '' : 'free';
+  };
   const done = purchases.map(t => {
     const o = orderOf.get(s(t.id));
+    const p = periods.get(s(t.id));
+    const state = !p ? 'switch' : p.endedAt ? 'switched' : p.until && p.until <= now ? 'expired' : user.status === 'free' ? 'switched' : 'active';
     return {
-      id: s(t.id), planCode: s(t.plan_code), plan: s(t.plan_name), amount: Number(t.amount_inr || 0), paid: o?.paid === true, completed: true,
+      state: state as 'switch' | 'switched' | 'expired' | 'active' | 'open',
+      endedAt: p?.endedAt || '',
+      id: s(t.id), planCode: s(t.plan_code), plan: s(t.plan_name), amount: Number(t.amount_inr || 0), paid: o?.paid === true,
       method: s(t.payment_method), referenceId: s(t.reference_id), paymentId: o?.paymentId || '', validUntil: s(t.valid_until), at: s(t.created_at),
     };
   });
   const open = orders.filter(o => !o.paid).map(o => ({
-    id: o.transactionId, planCode: o.planCode, plan: o.planName, amount: o.amountInr, paid: false, completed: false,
+    state: 'open' as const, endedAt: '',
+    id: o.transactionId, planCode: o.planCode, plan: o.planName, amount: o.amountInr, paid: false,
     method: o.gateway + (o.couponCode ? ` • Coupon ${o.couponCode}` : ''), referenceId: o.referenceId, paymentId: '', validUntil: '', at: o.createdAt,
   }));
   return {
-    user: { ...mapUser(u), targetExam: s(u.target_exam), dailyGoalWpm: Number(u.daily_goal_wpm || 0) },
+    user: { ...user, targetExam: s(u.target_exam), dailyGoalWpm: Number(u.daily_goal_wpm || 0) },
     transactions: [...done, ...open].sort((a, b) => (a.at < b.at ? 1 : -1)),
     tests: tests.map(t => ({
       id: Number(t.id), slug: s(t.exam_slug), examTitle: s(t.exam_title), passage: s(t.passage_title), language: s(t.language),
-      netWpm: Number(t.net_wpm || 0), grossWpm: Number(t.gross_wpm || 0), accuracy: Number(t.accuracy || 0),
+      planThen: planAt(s(t.plan_tier), s(t.created_at)),
+      netWpm: Number(t.net_wpm || 0), grossWpm: Number(t.gross_wpm || 0), kdph: Number(t.kdph || 0), accuracy: Number(t.accuracy || 0), errorPercent: Number(t.error_percent || 0),
       fullMistakes: Number(t.full_mistakes || 0), halfMistakes: Number(t.half_mistakes || 0), backspaces: Number(t.backspaces || 0),
       durationSec: Number(t.duration_sec || 0), passed: Number(t.passed || 0) === 1, at: s(t.created_at),
     })),

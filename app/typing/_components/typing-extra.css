@@ -54,3 +54,24 @@
 .cbt-typing-root .tp-checkout-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 .cbt-typing-root .tp-pay-phone { display: block; margin: 16px 0 6px; font-weight: 700; font-size: 0.9rem; }
 .cbt-typing-root .tp-expired-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 14px 18px; border: 1px solid #fcd34d; border-radius: 14px; background: #fffbeb; color: #78350f; font-size: 0.92rem; }
+/* Checkout on wide screens: payment method on the left; plan, coupon, summary and Pay on the right */
+@media (min-width: 900px) {
+  .cbt-typing-root .tp-checkout.two { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 10px 22px; align-items: start; }
+  .cbt-typing-root .tp-checkout.two > * { grid-column: 2; }
+  .cbt-typing-root .tp-checkout.two > .tp-checkout-title { grid-column: 1 / -1; grid-row: 1; margin: -12px 0 0; font-size: 1.4rem; }
+  .cbt-typing-root .tp-checkout.two > .tp-co-method { grid-column: 1; grid-row: 2 / span 3; }
+  .cbt-typing-root .tp-checkout.two > .tp-co-plan { grid-row: 2; }
+  .cbt-typing-root .tp-checkout.two > .tp-coupon-lock { grid-row: 3; }
+  .cbt-typing-root .tp-checkout.two > .tp-co-sum { grid-row: 4; }
+  .cbt-typing-root .tp-checkout.two .tp-card, .cbt-typing-root .tp-checkout.two .tp-coupon { margin-bottom: 0; }
+  .cbt-typing-root .tp-checkout.two .tp-co-plan, .cbt-typing-root .tp-checkout.two .tp-co-sum { padding: 12px 18px; }
+  .cbt-typing-root .tp-checkout.two .tp-co-plan h2, .cbt-typing-root .tp-checkout.two .tp-co-sum h2 { margin-bottom: 8px; }
+  .cbt-typing-root .tp-checkout.two .tp-co-plan .tp-option { padding: 9px 12px; margin-bottom: 7px; }
+  .cbt-typing-root .tp-checkout.two .tp-plan-features { margin: 10px 0 7px; font-size: 0.9rem; }
+  .cbt-typing-root .tp-checkout.two .tp-price-list { margin-top: 0; gap: 3px; }
+  .cbt-typing-root .tp-checkout.two .tp-price-item { margin: 0; font-size: 0.84rem; line-height: 18px; }
+  .cbt-typing-root .tp-checkout.two .tp-price-check { width: 16px; height: 16px; margin-top: 1px; font-size: 0.62rem; }
+  .cbt-typing-root .tp-checkout.two .tp-coupon { padding: 7px 12px; }
+  .cbt-typing-root .tp-checkout.two .tp-sum { padding: 3px 0; }
+  .cbt-typing-root .tp-checkout.two .tp-sum.total { margin: 5px 0 10px; padding-top: 8px; }
+}

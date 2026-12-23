@@ -29,7 +29,7 @@ function When({ iso }: { iso: string }) {
 /** What the student really paid. Old free activations were saved with the plan price. */
 function Money({ amount, paid }: { amount: number; paid: boolean }) {
   if (paid) return <span className="cp-pill ok">Paid ₹{amount}</span>;
-  return <span className="cp-pill wait">{amount > 0 ? <>Not paid<span className="us-long"> (free trial)</span></> : 'Free ₹0'}</span>;
+  return <span className="cp-pill wait">{amount > 0 ? 'Not paid (free trial)' : 'Free ₹0'}</span>;
 }
 
 async function get<T>(url: string): Promise<T> {
@@ -46,11 +46,19 @@ function Tests({ tests }: { tests: Test[] }) {
   const exams = useMemo(() => groupByExam(tests), [tests]);
   const [exam, setExam] = useState('');
   const [shown, setShown] = useState(TESTS_STEP);
-  if (tests.length === 0) return <><h4>Practice history</h4><div className="cp-dim">No typing test yet.</div></>;
+  if (tests.length === 0) return <div className="cp-dim">No typing test yet.</div>;
   const list = exam ? tests.filter(t => t.slug === exam) : tests;
   const pick = (slug: string) => { setExam(slug); setShown(TESTS_STEP); };
+  const premium = tests.filter(t => t.planThen === 'premium').length;
+  const free = tests.filter(t => t.planThen === 'free').length;
   return (
     <>
+      <div className="us-facts">
+        <div><span>Tests given</span><strong>{tests.length}</strong><small>{exams.length} exam{exams.length === 1 ? '' : 's'}</small></div>
+        <div><span>Qualified</span><strong>{tests.filter(t => t.passed).length}</strong><small>of {tests.length}</small></div>
+        <div><span>Given as Premium</span><strong>{premium}</strong><small>Premium at that time</small></div>
+        <div><span>Given as Free</span><strong>{free}</strong><small>Free at that time</small></div>
+      </div>
       <h4>Practice by exam ({exams.length})</h4>
       <div className="us-scroll">
         <table className="us-table us-exams">
@@ -76,19 +84,24 @@ function Tests({ tests }: { tests: Test[] }) {
       </div>
       <div className="us-scroll">
         <table className="us-table us-tests">
-          <thead><tr>{['Date', 'Exam', 'Passage', 'Net / Gross', 'Accuracy', 'Mistakes', 'Backspaces', 'Time', 'Result'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <thead><tr>{['Date', 'Exam', 'Passage', 'Plan then', 'Result', 'Net speed', 'Gross speed', 'KDPH', 'Accuracy', 'Error', 'Full mistakes', 'Half mistakes', 'Backspaces', 'Time'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>
             {list.slice(0, shown).map(t => (
               <tr key={t.id}>
                 <td><When iso={t.at} /></td>
                 <td>{t.examTitle}<small>{t.language}</small></td>
                 <td>{t.passage || '—'}</td>
-                <td>{t.netWpm} / {t.grossWpm} WPM</td>
+                <td>{t.planThen ? <span className={`cp-pill ${PILL[t.planThen][0]}`}>{PILL[t.planThen][1]}</span> : 'Not recorded'}</td>
+                <td><span className={`cp-pill ${t.passed ? 'ok' : 'bad'}`}>{t.passed ? 'Qualified' : 'Not qualified'}</span></td>
+                <td><strong>{t.netWpm} WPM</strong></td>
+                <td>{t.grossWpm} WPM</td>
+                <td>{t.kdph}</td>
                 <td>{t.accuracy}%</td>
-                <td>{t.fullMistakes} full, {t.halfMistakes} half</td>
+                <td>{t.errorPercent}%</td>
+                <td>{t.fullMistakes}</td>
+                <td>{t.halfMistakes}</td>
                 <td>{t.backspaces}</td>
                 <td>{practiceTime(t.durationSec)}</td>
-                <td><span className={`cp-pill ${t.passed ? 'ok' : 'off'}`}>{t.passed ? 'Qualified' : 'Practice'}</span></td>
               </tr>
             ))}
           </tbody>
@@ -101,9 +114,70 @@ function Tests({ tests }: { tests: Test[] }) {
   );
 }
 
+type Tx = AdminUserDetail['transactions'][number];
+
+/** Whole days left, counted up: the last day shows "1 day". */
+const daysLeft = (iso: string) => Math.max(1, Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000));
+
+function PlanState({ t }: { t: Tx }) {
+  switch (t.state) {
+    case 'open': return <span className="cp-pill bad">Payment not completed</span>;
+    case 'switch': return <span className="cp-pill off">Switched to Free</span>;
+    case 'switched': return <><span className="cp-pill off">Ended early</span><small>Switched to Free{t.endedAt && ` on ${ist(t.endedAt)}`}</small></>;
+    case 'expired': return <span className="cp-pill bad">Expired</span>;
+    default: return <><span className="cp-pill ok">Active</span>{t.validUntil && <small>Expires in {daysLeft(t.validUntil)} day{daysLeft(t.validUntil) === 1 ? '' : 's'}</small>}</>;
+  }
+}
+
+function Payments({ list, status }: { list: Tx[]; status: UserStatus }) {
+  const plans = list.filter(t => t.state !== 'open' && t.state !== 'switch');
+  const counts = new Map<string, number>();
+  for (const t of plans) counts.set(t.plan, (counts.get(t.plan) || 0) + 1);
+  // The plan that ends last decides when Premium ends
+  const active = plans.filter(t => t.state === 'active').sort((a, b) => (!a.validUntil ? -1 : !b.validUntil ? 1 : a.validUntil < b.validUntil ? 1 : -1))[0];
+  const last = plans.map(t => t.endedAt || t.validUntil).sort().pop();
+  return (
+    <>
+      <div className="us-facts">
+        <div><span>Plans taken</span><strong>{plans.length} time{plans.length === 1 ? '' : 's'}</strong><small>{[...counts].map(([plan, n]) => `${plan} × ${n}`).join(', ') || 'No plan yet'}</small></div>
+        <div><span>Total paid</span><strong>₹{plans.reduce((n, t) => n + (t.paid ? t.amount : 0), 0).toLocaleString('en-IN')}</strong><small>confirmed payments only</small></div>
+        <div>
+          <span>{status === 'premium' ? 'Premium until' : 'Current plan'}</span>
+          <strong>{status !== 'premium' ? 'Free' : active?.validUntil ? ist(active.validUntil, false) : 'No end date'}</strong>
+          <small>{status !== 'premium' ? (last ? `Last plan ended ${ist(last, false)}` : 'Never had a plan') : active?.validUntil ? `${daysLeft(active.validUntil)} day${daysLeft(active.validUntil) === 1 ? '' : 's'} left` : 'does not expire'}</small>
+        </div>
+      </div>
+      {list.length === 0 ? <div className="cp-dim">No plan taken yet.</div> : (
+        <div className="us-scroll">
+          <table className="us-table us-tx">
+            <thead><tr>{['Plan', 'Plan ID', 'Taken on', 'Expiry', 'Plan status', 'Payment', 'Method', 'Reference ID', 'Transaction ID', 'Payment ID'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <tbody>
+              {list.map(t => (
+                <tr key={t.id}>
+                  <td><strong>{t.plan}</strong></td>
+                  <td><code>{t.planCode}</code></td>
+                  <td><When iso={t.at} /></td>
+                  <td>{t.state === 'open' || t.state === 'switch' ? '—' : t.validUntil ? <When iso={t.validUntil} /> : 'No end date'}</td>
+                  <td><PlanState t={t} /></td>
+                  <td>{t.state === 'open' ? `₹${t.amount} not received` : t.state === 'switch' ? '—' : <Money amount={t.amount} paid={t.paid} />}</td>
+                  <td>{t.method}</td>
+                  <td><code>{t.referenceId}</code></td>
+                  <td><code>{t.id}</code></td>
+                  <td>{t.paymentId ? <code>{t.paymentId}</code> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Detail({ api, id }: { api: string; id: string }) {
   const [data, setData] = useState<AdminUserDetail | null>(null);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<'pay' | 'typing'>('pay');
   useEffect(() => {
     let live = true;
     get<AdminUserDetail>(`${api}?id=${encodeURIComponent(id)}`)
@@ -116,35 +190,12 @@ function Detail({ api, id }: { api: string; id: string }) {
   if (!data) return <div className="cp-dim">Loading…</div>;
   return (
     <div className="us-detail">
-      <div className="cp-meta">
-        <span>User ID: <code>{data.user.id}</code></span>
-        {data.user.targetExam && <span>Target exam: {data.user.targetExam}</span>}
-        <span>Daily goal: {data.user.dailyGoalWpm} WPM</span>
+      <div className="cp-btns us-tabs" role="tablist" aria-label="User history">
+        {([['pay', `💳 Payment History (${data.transactions.length})`], ['typing', `⌨️ Typing History (${data.tests.length})`]] as const).map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={`btn btn-sm ${tab === key ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab(key)}>{label}</button>
+        ))}
       </div>
-      <h4>All transactions ({data.transactions.length})</h4>
-      {data.transactions.length === 0 ? <div className="cp-dim">No plan taken yet.</div> : (
-        <div className="us-scroll">
-          <table className="us-table us-tx">
-            <thead><tr>{['Date', 'Plan', 'Plan ID', 'Payment', 'Valid till', 'Method', 'Reference ID', 'Transaction ID', 'Payment ID'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>
-              {data.transactions.map(t => (
-                <tr key={t.id}>
-                  <td><When iso={t.at} /></td>
-                  <td>{t.plan}</td>
-                  <td><code>{t.planCode}</code></td>
-                  <td>{!t.completed ? <span className="cp-pill bad">Not completed ₹{t.amount}</span> : t.planCode === 'free' ? '—' : <Money amount={t.amount} paid={t.paid} />}</td>
-                  <td>{!t.completed || t.planCode === 'free' ? '—' : t.validUntil ? <When iso={t.validUntil} /> : 'No end date'}</td>
-                  <td>{t.method}</td>
-                  <td><code>{t.referenceId}</code></td>
-                  <td><code>{t.id}</code></td>
-                  <td>{t.paymentId ? <code>{t.paymentId}</code> : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Tests tests={data.tests} />
+      {tab === 'pay' ? <Payments list={data.transactions} status={data.user.status} /> : <Tests tests={data.tests} />}
     </div>
   );
 }
@@ -227,7 +278,7 @@ export default function TypingUsers({ base }: { base: string }) {
             <table className="us-table us-list">
               <thead>
                 <tr>
-                  {['Name', 'User ID', 'Email', 'Registered', 'Status', 'Plan', 'Plan ID', 'Plan taken', 'Valid till', 'Payment', 'Details'].map(h => <th key={h} scope="col">{h}</th>)}
+                  {['Name', 'User ID', 'Email', 'Registered', 'Status', 'Details'].map(h => <th key={h} scope="col">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -242,14 +293,6 @@ export default function TypingUsers({ base }: { base: string }) {
                       </td>
                       <td><When iso={u.registeredAt} /></td>
                       <td><span className={`cp-pill ${PILL[u.status][0]}`}>{PILL[u.status][1]}</span></td>
-                      <td>{u.purchase ? u.purchase.plan : '—'}</td>
-                      <td>{u.purchase ? <code>{u.purchase.planCode}</code> : '—'}</td>
-                      <td>{u.purchase ? <When iso={u.purchase.boughtAt} /> : '—'}</td>
-                      <td>
-                        {!u.purchase ? '—' : u.purchase.validUntil ? <When iso={u.purchase.validUntil} /> : 'No end date'}
-                        {u.purchase && u.status === 'free' && <small>{u.expired ? 'Plan ended' : 'Switched to Free'}</small>}
-                      </td>
-                      <td>{u.purchase ? <Money amount={u.purchase.amount} paid={u.purchase.paid} /> : '—'}</td>
                       <td className="us-act">
                         <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open === u.id} aria-label={`${open === u.id ? 'Hide' : 'View'} details of ${u.name}`} onClick={() => setOpen(open === u.id ? '' : u.id)}>
                           {open === u.id ? 'Hide' : 'View'}
@@ -257,7 +300,7 @@ export default function TypingUsers({ base }: { base: string }) {
                       </td>
                     </tr>
                     {open === u.id && (
-                      <tr><td colSpan={11} className="us-open"><div className="us-pin"><Detail api={api} id={u.id} /></div></td></tr>
+                      <tr><td colSpan={6} className="us-open"><div className="us-pin"><Detail api={api} id={u.id} /></div></td></tr>
                     )}
                   </Fragment>
                 ))}
