@@ -186,7 +186,7 @@ export default function ProfileClient() {
                   {user.name}
                 </h1>
                 <span className={`tp-status-pill ${user.plan === 'pro' ? 'pro' : 'muted'}`}>
-                  {user.plan === 'pro' ? '★ PRO PASS' : 'FREE PLAN'}
+                  {user.plan === 'pro' ? '★ PREMIUM' : 'FREE'}
                 </span>
                 <span className={`tp-status-pill ${user.emailVerified ? 'ok' : 'muted'}`}>
                   {user.emailVerified ? '✓ Email Verified' : 'Pending Verification'}

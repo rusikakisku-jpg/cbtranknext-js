@@ -8,7 +8,7 @@ import {
   clearTypingAttemptsInDb,
   fetchTypingAttempts,
   fetchTypingSession,
-  fetchTypingTransactions,
+  fetchTypingPurchases,
   getCurrentTypingUser,
   logoutTypingUser,
   purchaseTypingPlan,
@@ -16,9 +16,11 @@ import {
   TYPING_AUTH_EVENT,
   updateTypingUserProfile,
   type TypingAttemptRecord,
+  type TypingOrderRecord,
   type TypingTransactionRecord,
   type TypingUser,
 } from '../_lib/auth';
+import PracticeByExam from './PracticeByExam';
 
 type DashboardTab = 'overview' | 'history' | 'transactions' | 'exams' | 'settings';
 
@@ -49,6 +51,8 @@ export default function DashboardClient() {
   const [user, setUser] = useState<TypingUser | null>(null);
   const [attempts, setAttempts] = useState<TypingAttemptRecord[]>([]);
   const [transactions, setTransactions] = useState<TypingTransactionRecord[]>([]);
+  const [orders, setOrders] = useState<TypingOrderRecord[]>([]);
+  const [visibleAttempts, setVisibleAttempts] = useState(50);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [langFilter, setLangFilter] = useState<'All' | 'English' | 'Hindi'>('All');
   const [examFilter, setExamFilter] = useState<string>('All');
@@ -81,13 +85,14 @@ export default function DashboardClient() {
         setEditName(freshUser.name);
         setEditGoalWpm(freshUser.dailyGoalWpm || 35);
         setEditTargetExam(freshUser.targetExam || '');
-        const [attemptList, txList] = await Promise.all([
+        const [attemptList, purchases] = await Promise.all([
           fetchTypingAttempts(),
-          fetchTypingTransactions(),
+          fetchTypingPurchases(),
         ]);
         if (active) {
           setAttempts(attemptList);
-          setTransactions(txList);
+          setTransactions(purchases.transactions);
+          setOrders(purchases.orders);
         }
       } else {
         setAttempts([]);
@@ -297,6 +302,7 @@ export default function DashboardClient() {
 
   const handleClearHistory = async () => {
     if (busy) return;
+    if (!window.confirm('Delete your full practice history? This cannot be undone.')) return;
     setBusy(true);
     await clearTypingAttemptsInDb();
     try {
@@ -345,6 +351,8 @@ export default function DashboardClient() {
   const goalProgress = Math.min(100, Math.round((stats.bestWpm / Math.max(15, goalWpm)) * 100));
   const initialLetter = (user.name || user.email || 'U').trim().charAt(0).toUpperCase();
   const quickExams = TYPING_EXAMS.slice(0, 6);
+  const orderOf = new Map(orders.map(o => [o.transactionId, o]));
+  const openOrders = orders.filter(o => !o.paid);
   const activeProTx = transactions.find(t => t.planCode !== 'free' && t.validUntil);
   const lastTx = transactions[0];
   const expiredTx = user.plan !== 'pro' && lastTx && lastTx.planCode !== 'free' && lastTx.validUntil && Date.parse(lastTx.validUntil) <= Date.now() ? lastTx : null;
@@ -371,7 +379,7 @@ export default function DashboardClient() {
                 {user.name}
               </h1>
               <span className={`tp-status-pill ${user.plan === 'pro' ? 'pro' : 'muted'}`}>
-                {user.plan === 'pro' ? '★ PRO PASS ACTIVE' : 'FREE PLAN'}
+                {user.plan === 'pro' ? '★ PREMIUM' : 'FREE'}
               </span>
               <span className="tp-status-pill ok">Goal: {goalWpm} WPM</span>
               {user.emailVerified ? (
@@ -384,6 +392,9 @@ export default function DashboardClient() {
               {user.email}
               {user.targetExam ? ` • Focus: ${examMap[user.targetExam]?.shortTitle || user.targetExam}` : ''}
               {stats.streak > 0 ? ` • 🔥 ${stats.streak}-day streak` : ''}
+            </div>
+            <div style={{ fontSize: '0.79rem', color: 'var(--tp-subtle)', marginTop: '4px', overflowWrap: 'anywhere' }}>
+              User ID: <code>{user.id}</code>
             </div>
           </div>
         </div>
@@ -523,7 +534,7 @@ export default function DashboardClient() {
           className={`tp-dash-tab${activeTab === 'transactions' ? ' active' : ''}`}
           onClick={() => setActiveTab('transactions')}
         >
-          Transactions ({transactions.length})
+          Transactions ({transactions.length + openOrders.length})
         </button>
         <button
           type="button"
@@ -684,7 +695,18 @@ export default function DashboardClient() {
 
       {/* TAB 2: Attempt History (Full Date/Time, Passage, Speed, Errors & Expandable Report) */}
       {activeTab === 'history' && (
-        <section className="tp-card">
+        <PracticeByExam
+          attempts={attempts}
+          onSelect={slug => {
+            setExamFilter(slug);
+            setLangFilter('All');
+            setStatusFilter('All');
+            document.getElementById('tp-attempts')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      )}
+      {activeTab === 'history' && (
+        <section className="tp-card" id="tp-attempts" style={{ scrollMarginTop: '80px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
               <div className="tp-filter-chips">
@@ -754,7 +776,7 @@ export default function DashboardClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAttempts.map((item, idx) => {
+                  {filteredAttempts.slice(0, visibleAttempts).map((item, idx) => {
                     const rowKey = `${item.at}-${idx}`;
                     const isOpen = expandedKey === rowKey;
                     const durMins = Math.floor((item.durationSec || 60) / 60);
@@ -834,6 +856,13 @@ export default function DashboardClient() {
               </table>
             </div>
           )}
+          {filteredAttempts.length > visibleAttempts && (
+            <div style={{ marginTop: '14px', textAlign: 'center' }}>
+              <button type="button" className="tp-btn tp-btn-outline" onClick={() => setVisibleAttempts(n => n + 50)}>
+                Show more ({filteredAttempts.length - visibleAttempts} left)
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -855,7 +884,7 @@ export default function DashboardClient() {
             </Link>
           </div>
 
-          {transactions.length === 0 ? (
+          {transactions.length + openOrders.length === 0 ? (
             <div style={{ padding: '28px 18px', textAlign: 'center', background: '#f8fafc', borderRadius: '14px', border: '1px dashed var(--tp-border)' }}>
               <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
                 No plan purchase transactions recorded yet. Upgrade to Pro Pass on the Pricing page to see full transaction receipts here.
@@ -870,7 +899,9 @@ export default function DashboardClient() {
                 <thead>
                   <tr>
                     <th>Reference ID</th>
+                    <th>Transaction ID</th>
                     <th>Plan</th>
+                    <th>Plan ID</th>
                     <th>Amount</th>
                     <th>Method</th>
                     <th>Valid Until</th>
@@ -882,9 +913,16 @@ export default function DashboardClient() {
                   {transactions.map(tx => (
                     <tr key={tx.id}>
                       <td><code>{tx.referenceId}</code></td>
+                      <td><code>{tx.id}</code></td>
                       <td>{tx.planName}</td>
+                      <td><code>{tx.planCode}</code></td>
                       <td><strong>₹{tx.amountInr}</strong></td>
-                      <td>{tx.paymentMethod}</td>
+                      <td>
+                        {tx.paymentMethod}
+                        {orderOf.get(tx.id)?.paymentId && (
+                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>Payment ID: {orderOf.get(tx.id)?.paymentId}</div>
+                        )}
+                      </td>
                       <td>
                         {tx.validUntil
                           ? new Date(tx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -898,6 +936,19 @@ export default function DashboardClient() {
                       <td>
                         <span className="tp-status-pill ok">{tx.status.toUpperCase()}</span>
                       </td>
+                    </tr>
+                  ))}
+                  {openOrders.map(o => (
+                    <tr key={o.transactionId}>
+                      <td><code>{o.referenceId}</code></td>
+                      <td><code>{o.transactionId}</code></td>
+                      <td>{o.planName}</td>
+                      <td><code>{o.planCode}</code></td>
+                      <td><strong>₹{o.amountInr}</strong></td>
+                      <td>{o.gateway}</td>
+                      <td>—</td>
+                      <td>{new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                      <td><span className="tp-status-pill muted">NOT COMPLETED</span></td>
                     </tr>
                   ))}
                 </tbody>

@@ -375,6 +375,28 @@ export async function fetchTypingTransactions(): Promise<TypingTransactionRecord
   }
 }
 
+/** A payment the student started; see listUserOrders() on the server. */
+export interface TypingOrderRecord {
+  transactionId: string;
+  gateway: string;
+  planCode: string;
+  planName: string;
+  amountInr: number;
+  paid: boolean;
+  paymentId: string;
+  referenceId: string;
+  createdAt: string;
+}
+
+export async function fetchTypingPurchases(): Promise<{ transactions: TypingTransactionRecord[]; orders: TypingOrderRecord[] }> {
+  try {
+    const res = await fetch('/api/typing/transactions', { cache: 'no-store' });
+    const json = (await res.json()) as { ok?: boolean; transactions?: TypingTransactionRecord[]; orders?: TypingOrderRecord[] };
+    if (json.ok) return { transactions: json.transactions || [], orders: json.orders || [] };
+  } catch { /* shown as empty */ }
+  return { transactions: [], orders: [] };
+}
+
 export async function purchaseTypingPlan(
   planCode: 'free' | 'pro_quarterly' | 'pro_annual'
 ): Promise<

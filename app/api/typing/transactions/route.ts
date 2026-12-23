@@ -9,6 +9,7 @@ import {
   mapUserRow,
 } from '../../../typing/_lib/db';
 import { CouponError, quoteCoupon, redeemCoupon } from '../../../typing/_lib/coupons';
+import { listUserOrders } from '../../../typing/_lib/payments';
 import { PLAN_CATALOG } from '../../../typing/_lib/plans';
 
 export type PlanCatalogCode = keyof typeof PLAN_CATALOG;
@@ -44,7 +45,7 @@ export async function GET() {
     const res = await db
       .prepare(
         `SELECT id, plan_code, plan_name, amount_inr, currency, payment_method, status, reference_id, valid_until, created_at
-         FROM typing_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`
+         FROM typing_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 1000`
       )
       .bind(user.id)
       .all();
@@ -52,6 +53,7 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       transactions: (res.results || []).map(mapTransactionRow),
+      orders: await listUserOrders(db, user.id).catch(() => []),
     });
   } catch (err) {
     return NextResponse.json(
@@ -105,7 +107,7 @@ export async function POST(req: Request) {
     ? new Date(now.getTime() + spec.daysValid * 24 * 60 * 60 * 1000).toISOString()
     : '';
   const txId = `txn_${crypto.randomUUID().replace(/-/g, '').slice(0, 14)}`;
-  const refId = `CBT${now.getFullYear()}${Math.floor(100000 + Math.random() * 900000)}`;
+  const refId = `CBT${now.getFullYear()}${crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`;
   const method = spec.amountInr > 0 ? 'Preview Checkout (Trial)' : 'Free Tier Switch';
 
   // Purchase with a coupon — separate atomic path; purchases without a coupon continue below unchanged

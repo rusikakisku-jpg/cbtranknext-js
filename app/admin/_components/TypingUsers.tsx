@@ -1,18 +1,18 @@
 'use client';
 /** Admin → Typing Users: totals, searchable user list and each user's purchases and tests (read only). */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { groupByExam, practiceTime } from '../../typing/_lib/practice';
 import type { AdminUserDetail, AdminUserList, AdminUserStats, UserStatus } from '../_lib/typing-users';
 import './coupons-admin.css';
 import './users-admin.css';
 
-const FILTERS = [['', 'All'], ['pro', 'Pro active'], ['expired', 'Pro expired'], ['free', 'Free']] as const;
-const PILL: Record<UserStatus, [string, string]> = { pro: ['ok', 'Pro active'], expired: ['bad', 'Pro expired'], free: ['off', 'Free'] };
+const FILTERS = [['', 'All'], ['premium', 'Premium'], ['free', 'Free']] as const;
+const PILL: Record<UserStatus, [string, string]> = { premium: ['ok', 'Premium'], free: ['off', 'Free'] };
 
 const ist = (iso: string, time = true) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', ...(time ? { timeStyle: 'short' } : {}) });
 };
-const until = (iso: string) => (iso ? ist(iso) : 'No end date');
 
 /** Date with the time on a small second line, for narrow table columns. */
 function When({ iso }: { iso: string }) {
@@ -39,6 +39,68 @@ async function get<T>(url: string): Promise<T> {
   return j;
 }
 
+type Test = AdminUserDetail['tests'][number];
+const TESTS_STEP = 50;
+
+function Tests({ tests }: { tests: Test[] }) {
+  const exams = useMemo(() => groupByExam(tests), [tests]);
+  const [exam, setExam] = useState('');
+  const [shown, setShown] = useState(TESTS_STEP);
+  if (tests.length === 0) return <><h4>Practice history</h4><div className="cp-dim">No typing test yet.</div></>;
+  const list = exam ? tests.filter(t => t.slug === exam) : tests;
+  const pick = (slug: string) => { setExam(slug); setShown(TESTS_STEP); };
+  return (
+    <>
+      <h4>Practice by exam ({exams.length})</h4>
+      <div className="us-scroll">
+        <table className="us-table us-exams">
+          <thead><tr>{['Exam', 'Tests', 'Qualified', 'Best speed', 'Avg speed', 'Avg accuracy', 'Time', 'First practice', 'Last practice', 'History'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <tbody>
+            {exams.map(e => (
+              <tr key={e.slug}>
+                <td><strong>{e.title}</strong><small>{e.language}</small></td>
+                <td>{e.tests}</td><td>{e.passed}</td><td>{e.bestWpm} WPM</td><td>{e.avgWpm} WPM</td><td>{e.avgAccuracy}%</td><td>{practiceTime(e.seconds)}</td>
+                <td><When iso={e.firstAt} /></td><td><When iso={e.lastAt} /></td>
+                <td><button type="button" className="btn btn-secondary btn-sm" aria-label={`Show tests of ${e.title}`} onClick={() => pick(e.slug)}>Tests</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="us-tests-head">
+        <h4>Every test ({list.length})</h4>
+        <select className="form-control" aria-label="Filter tests by exam" value={exam} onChange={e => pick(e.target.value)}>
+          <option value="">All exams</option>
+          {exams.map(e => <option key={e.slug} value={e.slug}>{e.title}</option>)}
+        </select>
+      </div>
+      <div className="us-scroll">
+        <table className="us-table us-tests">
+          <thead><tr>{['Date', 'Exam', 'Passage', 'Net / Gross', 'Accuracy', 'Mistakes', 'Backspaces', 'Time', 'Result'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <tbody>
+            {list.slice(0, shown).map(t => (
+              <tr key={t.id}>
+                <td><When iso={t.at} /></td>
+                <td>{t.examTitle}<small>{t.language}</small></td>
+                <td>{t.passage || '—'}</td>
+                <td>{t.netWpm} / {t.grossWpm} WPM</td>
+                <td>{t.accuracy}%</td>
+                <td>{t.fullMistakes} full, {t.halfMistakes} half</td>
+                <td>{t.backspaces}</td>
+                <td>{practiceTime(t.durationSec)}</td>
+                <td><span className={`cp-pill ${t.passed ? 'ok' : 'off'}`}>{t.passed ? 'Qualified' : 'Practice'}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {list.length > shown && (
+        <div className="us-pages"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setShown(n => n + TESTS_STEP)}>Show more ({list.length - shown} left)</button></div>
+      )}
+    </>
+  );
+}
+
 function Detail({ api, id }: { api: string; id: string }) {
   const [data, setData] = useState<AdminUserDetail | null>(null);
   const [error, setError] = useState('');
@@ -55,35 +117,34 @@ function Detail({ api, id }: { api: string; id: string }) {
   return (
     <div className="us-detail">
       <div className="cp-meta">
+        <span>User ID: <code>{data.user.id}</code></span>
         {data.user.targetExam && <span>Target exam: {data.user.targetExam}</span>}
         <span>Daily goal: {data.user.dailyGoalWpm} WPM</span>
-        <span>Tests done: {data.testCount}</span>
-        {data.testCount > 0 && <span>Best speed: {data.bestWpm} WPM</span>}
       </div>
-      <h4>Plan history</h4>
-      {data.purchases.length === 0 && <div className="cp-dim">No plan taken yet.</div>}
-      {data.purchases.map(p => (
-        <div key={p.id} className="us-row">
-          <div className="cp-head">
-            <strong>{p.plan}</strong>
-            {p.planCode !== 'free' && <Money amount={p.amount} paid={p.paid} />}
-          </div>
-          <div className="cp-dim">
-            {ist(p.boughtAt)}
-            {p.planCode !== 'free' && <> • Valid till {until(p.validUntil)} • {p.method}</>}
-            {' '}• Ref: {p.referenceId}
-            {p.paymentId && <> • Payment ID: {p.paymentId}</>}
-          </div>
+      <h4>All transactions ({data.transactions.length})</h4>
+      {data.transactions.length === 0 ? <div className="cp-dim">No plan taken yet.</div> : (
+        <div className="us-scroll">
+          <table className="us-table us-tx">
+            <thead><tr>{['Date', 'Plan', 'Plan ID', 'Payment', 'Valid till', 'Method', 'Reference ID', 'Transaction ID', 'Payment ID'].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <tbody>
+              {data.transactions.map(t => (
+                <tr key={t.id}>
+                  <td><When iso={t.at} /></td>
+                  <td>{t.plan}</td>
+                  <td><code>{t.planCode}</code></td>
+                  <td>{!t.completed ? <span className="cp-pill bad">Not completed ₹{t.amount}</span> : t.planCode === 'free' ? '—' : <Money amount={t.amount} paid={t.paid} />}</td>
+                  <td>{!t.completed || t.planCode === 'free' ? '—' : t.validUntil ? <When iso={t.validUntil} /> : 'No end date'}</td>
+                  <td>{t.method}</td>
+                  <td><code>{t.referenceId}</code></td>
+                  <td><code>{t.id}</code></td>
+                  <td>{t.paymentId ? <code>{t.paymentId}</code> : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      ))}
-      <h4>Recent typing tests{data.testCount > data.tests.length ? ` (last ${data.tests.length} of ${data.testCount})` : ''}</h4>
-      {data.tests.length === 0 && <div className="cp-dim">No typing test yet.</div>}
-      {data.tests.map(t => (
-        <div key={t.id} className="us-row">
-          <strong>{t.exam}</strong> <span className="cp-dim">({t.language})</span>
-          <div className="cp-dim">{t.netWpm} WPM • {t.accuracy}% accuracy • {t.passed ? 'Passed' : 'Not passed'} • {ist(t.at)}</div>
-        </div>
-      ))}
+      )}
+      <Tests tests={data.tests} />
     </div>
   );
 }
@@ -124,8 +185,8 @@ export default function TypingUsers({ base }: { base: string }) {
     ? [
         ['Total users', st.total, `${st.verified} email verified`],
         ['New today', st.today, 'Indian time'],
-        ['Pro active', st.pro, 'right now'],
-        ['Pro expired', st.expired, 'can renew'],
+        ['Premium', st.premium, 'plan running now'],
+        ['Free', st.free, `${st.expired} had a plan that ended`],
         ['Money received', `₹${st.revenue.toLocaleString('en-IN')}`, `${st.payments} confirmed payment${st.payments === 1 ? '' : 's'}`],
       ]
     : [];
@@ -149,7 +210,7 @@ export default function TypingUsers({ base }: { base: string }) {
         </div>
 
         <div className="us-tools">
-          <input type="search" className="form-control" aria-label="Search users" placeholder="Search name or email" maxLength={100} value={text} onChange={e => setText(e.target.value)} />
+          <input type="search" className="form-control" aria-label="Search users" placeholder="Search name, email, user ID, reference or payment ID" maxLength={100} value={text} onChange={e => setText(e.target.value)} />
           <div className="cp-btns" role="group" aria-label="Filter by plan">
             {FILTERS.map(([id, label]) => (
               <button key={id} type="button" className={`btn btn-sm ${query.status === id ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={query.status === id}
@@ -163,10 +224,10 @@ export default function TypingUsers({ base }: { base: string }) {
         {data?.users.length === 0 && <div className="cp-empty">No users found.</div>}
         {data && data.users.length > 0 && (
           <div className="us-scroll" tabIndex={0} role="region" aria-label="Users table" style={{ opacity: busy ? 0.6 : 1 }}>
-            <table className="us-table">
+            <table className="us-table us-list">
               <thead>
                 <tr>
-                  {['Name', 'Email', 'Registered', 'Status', 'Plan', 'Plan taken', 'Valid till', 'Payment', 'Details'].map(h => <th key={h} scope="col">{h}</th>)}
+                  {['Name', 'User ID', 'Email', 'Registered', 'Status', 'Plan', 'Plan ID', 'Plan taken', 'Valid till', 'Payment', 'Details'].map(h => <th key={h} scope="col">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -174,6 +235,7 @@ export default function TypingUsers({ base }: { base: string }) {
                   <Fragment key={u.id}>
                     <tr className="us-user">
                       <td className="us-name"><strong>{u.name}</strong></td>
+                      <td><code>{u.id}</code></td>
                       <td className="us-email">
                         {u.email}
                         {!u.verified && <span className="cp-pill wait">Not verified</span>}
@@ -181,20 +243,21 @@ export default function TypingUsers({ base }: { base: string }) {
                       <td><When iso={u.registeredAt} /></td>
                       <td><span className={`cp-pill ${PILL[u.status][0]}`}>{PILL[u.status][1]}</span></td>
                       <td>{u.purchase ? u.purchase.plan : '—'}</td>
+                      <td>{u.purchase ? <code>{u.purchase.planCode}</code> : '—'}</td>
                       <td>{u.purchase ? <When iso={u.purchase.boughtAt} /> : '—'}</td>
                       <td>
                         {!u.purchase ? '—' : u.purchase.validUntil ? <When iso={u.purchase.validUntil} /> : 'No end date'}
-                        {u.purchase && u.status === 'free' && <small>Switched to Free</small>}
+                        {u.purchase && u.status === 'free' && <small>{u.expired ? 'Plan ended' : 'Switched to Free'}</small>}
                       </td>
                       <td>{u.purchase ? <Money amount={u.purchase.amount} paid={u.purchase.paid} /> : '—'}</td>
-                      <td>
+                      <td className="us-act">
                         <button type="button" className="btn btn-secondary btn-sm" aria-expanded={open === u.id} aria-label={`${open === u.id ? 'Hide' : 'View'} details of ${u.name}`} onClick={() => setOpen(open === u.id ? '' : u.id)}>
                           {open === u.id ? 'Hide' : 'View'}
                         </button>
                       </td>
                     </tr>
                     {open === u.id && (
-                      <tr><td colSpan={9} className="us-open"><div className="us-pin"><Detail api={api} id={u.id} /></div></td></tr>
+                      <tr><td colSpan={11} className="us-open"><div className="us-pin"><Detail api={api} id={u.id} /></div></td></tr>
                     )}
                   </Fragment>
                 ))}

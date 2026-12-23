@@ -286,3 +286,35 @@ export async function handleCashfreeWebhook(db: D1DatabaseLike, raw: string, tim
   if (!order || order.gateway !== 'cashfree') return 'ignored';
   return (await recheck(db, order)) ? 'done' : 'ignored';
 }
+
+export interface TypingOrder {
+  /** Same id as the transaction once paid (unique for every order) */
+  transactionId: string;
+  gateway: string;
+  planCode: string;
+  planName: string;
+  amountInr: number;
+  couponCode: string;
+  paid: boolean;
+  paymentId: string;
+  referenceId: string;
+  createdAt: string;
+}
+
+/** Every payment a user started, also the ones not completed (newest first). */
+export async function listUserOrders(db: D1DatabaseLike, userId: string): Promise<TypingOrder[]> {
+  await ensurePaymentSchema(db);
+  const r = await db.prepare('SELECT * FROM typing_payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 1000').bind(userId).all();
+  return (r.results || []).map(o => ({
+    transactionId: txIdFor(String(o.order_id)),
+    gateway: o.gateway === 'cashfree' ? 'Cashfree' : 'Razorpay',
+    planCode: String(o.plan_code),
+    planName: String(o.plan_name),
+    amountInr: Number(o.amount_inr || 0),
+    couponCode: String(o.coupon_code || ''),
+    paid: o.status === 'paid',
+    paymentId: String(o.payment_id || ''),
+    referenceId: String(o.reference_id),
+    createdAt: String(o.created_at),
+  }));
+}
