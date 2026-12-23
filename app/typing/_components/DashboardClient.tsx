@@ -15,15 +15,13 @@ import {
   purchaseTypingPlan,
   resendTypingVerificationEmail,
   TYPING_AUTH_EVENT,
-  updateTypingUserProfile,
   type TypingAttemptRecord,
-  type TypingOrderRecord,
   type TypingTransactionRecord,
   type TypingUser,
 } from '../_lib/auth';
 import PracticeByExam from './PracticeByExam';
 
-type DashboardTab = 'overview' | 'history' | 'transactions' | 'exams' | 'settings';
+type DashboardTab = 'overview' | 'history';
 
 function computeStreakDays(attempts: TypingAttemptRecord[]): { streak: number; activeDays: number } {
   const days = new Set<string>();
@@ -52,7 +50,6 @@ export default function DashboardClient() {
   const [user, setUser] = useState<TypingUser | null>(null);
   const [attempts, setAttempts] = useState<TypingAttemptRecord[]>([]);
   const [transactions, setTransactions] = useState<TypingTransactionRecord[]>([]);
-  const [orders, setOrders] = useState<TypingOrderRecord[]>([]);
   const [visibleAttempts, setVisibleAttempts] = useState(50);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [langFilter, setLangFilter] = useState<'All' | 'English' | 'Hindi'>('All');
@@ -60,9 +57,6 @@ export default function DashboardClient() {
   const [statusFilter, setStatusFilter] = useState<'All' | 'passed' | 'practice'>('All');
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  const [editName, setEditName] = useState('');
-  const [editGoalWpm, setEditGoalWpm] = useState(35);
-  const [editTargetExam, setEditTargetExam] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -85,18 +79,12 @@ export default function DashboardClient() {
       const localUser = getCurrentTypingUser();
       if (localUser && active) {
         setUser(localUser);
-        setEditName(localUser.name);
-        setEditGoalWpm(localUser.dailyGoalWpm || 35);
-        setEditTargetExam(localUser.targetExam || '');
       }
 
       const freshUser = await fetchTypingSession();
       if (!active) return;
       setUser(freshUser);
       if (freshUser) {
-        setEditName(freshUser.name);
-        setEditGoalWpm(freshUser.dailyGoalWpm || 35);
-        setEditTargetExam(freshUser.targetExam || '');
         const [attemptList, purchases] = await Promise.all([
           fetchTypingAttempts(),
           fetchTypingPurchases(),
@@ -104,7 +92,6 @@ export default function DashboardClient() {
         if (active) {
           setAttempts(attemptList);
           setTransactions(purchases.transactions);
-          setOrders(purchases.orders);
         }
       } else {
         setAttempts([]);
@@ -292,26 +279,6 @@ export default function DashboardClient() {
     }
   };
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    setBusy(true);
-    setFeedback('');
-    setErrMsg('');
-    const res = await updateTypingUserProfile({
-      name: editName,
-      dailyGoalWpm: editGoalWpm,
-      targetExam: editTargetExam,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      setErrMsg(res.error);
-      return;
-    }
-    setUser(res.user);
-    setFeedback('Account settings and daily WPM goal saved to database.');
-  };
-
   const handleClearHistory = async () => {
     if (busy) return;
     if (!window.confirm('Delete your full practice history? This cannot be undone.')) return;
@@ -393,10 +360,6 @@ export default function DashboardClient() {
   const accProgress = Math.max(0, Math.min(100, stats.avgAccuracy));
   const isPro = user.plan === 'pro';
   const initialLetter = (user.name || user.email || 'U').trim().charAt(0).toUpperCase();
-  const quickExams = TYPING_EXAMS.slice(0, 6);
-  const orderOf = new Map(orders.map(o => [o.transactionId, o]));
-  const openOrders = orders.filter(o => !o.paid);
-  const activeProTx = transactions.find(t => t.planCode !== 'free' && t.validUntil);
   const lastTx = transactions[0];
   const expiredTx = user.plan !== 'pro' && lastTx && lastTx.planCode !== 'free' && lastTx.validUntil && Date.parse(lastTx.validUntil) <= Date.now() ? lastTx : null;
 
@@ -658,43 +621,6 @@ export default function DashboardClient() {
           </svg>
           <span>Attempt History</span>
           <span className="tpd-tab-count">{attempts.length}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'transactions'}
-          className={`tpd-tab${activeTab === 'transactions' ? ' active' : ''}`}
-          onClick={() => setActiveTab('transactions')}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-          </svg>
-          <span>Transactions</span>
-          <span className="tpd-tab-count">{transactions.length + openOrders.length}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'exams'}
-          className={`tpd-tab${activeTab === 'exams' ? ' active' : ''}`}
-          onClick={() => setActiveTab('exams')}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect width="20" height="14" x="2" y="5" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-          </svg>
-          <span>Exam Quick Start</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'settings'}
-          className={`tpd-tab${activeTab === 'settings' ? ' active' : ''}`}
-          onClick={() => setActiveTab('settings')}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3" />
-          </svg>
-          <span>Account &amp; Goals</span>
         </button>
       </div>
 
@@ -1015,241 +941,6 @@ export default function DashboardClient() {
               </button>
             </div>
           )}
-        </section>
-      )}
-
-      {/* TAB 3: Purchase & Transaction History */}
-      {activeTab === 'transactions' && (
-        <section className="tpd-panel">
-          <div className="tpd-panel-head">
-            <div className="tpd-panel-title-wrap">
-              <div className="tpd-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-                  <path d="M8 7h8M8 11h8M8 15h5" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="tpd-panel-title">Purchase &amp; Transaction History</h2>
-                <p className="tpd-panel-desc">
-                  Current Plan: <strong>{user.plan === 'pro' ? 'Pro Pass Active' : 'Free Forever'}</strong>
-                  {user.plan === 'pro' && activeProTx?.validUntil
-                    ? ` • Valid until ${new Date(activeProTx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
-                    : ''}
-                </p>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-              <Link href="/typing/purchases" className="tpd-btn tpd-btn-outline">
-                Full History →
-              </Link>
-              <Link href="/typing/pricing" className="tpd-btn tpd-btn-primary">
-                {user.plan === 'pro' ? 'View Plans' : 'Upgrade to Pro Pass →'}
-              </Link>
-            </div>
-          </div>
-
-          {transactions.length + openOrders.length === 0 ? (
-            <div style={{ padding: '28px 18px', textAlign: 'center', background: '#f8fafc', borderRadius: '14px', border: '1px dashed var(--tp-border)' }}>
-              <p style={{ margin: '0 0 12px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
-                No plan purchase transactions recorded yet. Upgrade to Pro Pass on the Pricing page to see full transaction receipts here.
-              </p>
-              <Link href="/typing/pricing" className="tp-btn tp-btn-outline">
-                Explore Pricing Plans →
-              </Link>
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table className="tp-table">
-                <thead>
-                  <tr>
-                    <th>Reference ID</th>
-                    <th>Transaction ID</th>
-                    <th>Plan</th>
-                    <th>Plan ID</th>
-                    <th>Amount</th>
-                    <th>Method</th>
-                    <th>Valid Until</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions.map(tx => (
-                    <tr key={tx.id}>
-                      <td><code>{tx.referenceId}</code></td>
-                      <td><code>{tx.id}</code></td>
-                      <td>{tx.planName}</td>
-                      <td><code>{tx.planCode}</code></td>
-                      <td><strong>₹{tx.amountInr}</strong></td>
-                      <td>
-                        {tx.paymentMethod}
-                        {orderOf.get(tx.id)?.paymentId && (
-                          <div style={{ fontSize: '0.74rem', color: 'var(--tp-subtle)' }}>Payment ID: {orderOf.get(tx.id)?.paymentId}</div>
-                        )}
-                      </td>
-                      <td>
-                        {tx.validUntil
-                          ? new Date(tx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                          : 'Lifetime'}
-                      </td>
-                      <td>
-                        {tx.createdAt
-                          ? new Date(tx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-                          : ''}
-                      </td>
-                      <td>
-                        <span className="tp-status-pill ok">{tx.status.toUpperCase()}</span>
-                      </td>
-                    </tr>
-                  ))}
-                  {openOrders.map(o => (
-                    <tr key={o.transactionId}>
-                      <td><code>{o.referenceId}</code></td>
-                      <td><code>{o.transactionId}</code></td>
-                      <td>{o.planName}</td>
-                      <td><code>{o.planCode}</code></td>
-                      <td><strong>₹{o.amountInr}</strong></td>
-                      <td>{o.gateway}</td>
-                      <td>—</td>
-                      <td>{new Date(o.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                      <td><span className="tpd-pill danger">NOT COMPLETED</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 4: Quick Start Exams */}
-      {activeTab === 'exams' && (
-        <section className="tpd-panel">
-          <div className="tpd-panel-head">
-            <div className="tpd-panel-title-wrap">
-              <div className="tpd-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="20" height="14" x="2" y="5" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="tpd-panel-title">Quick Launch Popular Exams</h2>
-                <p className="tpd-panel-desc">Jump directly into exam-format practice sessions</p>
-              </div>
-            </div>
-            <Link href="/typing/exams" className="tpd-btn tpd-btn-primary">
-              View All {TYPING_EXAMS.length} Exams →
-            </Link>
-          </div>
-          <div className="tp-exam-grid">
-            {quickExams.map(ex => (
-              <article key={ex.slug} className="tp-exam-card">
-                <div>
-                  <div className="tp-exam-meta">
-                    <span className="tp-tag">{ex.category}</span>
-                    <span className="tp-tag tp-tag-lang">{ex.language}</span>
-                    <span className="tp-tag tp-tag-time">{ex.badge}</span>
-                  </div>
-                  <h3>{ex.shortTitle}</h3>
-                  <p>{ex.summary}</p>
-                </div>
-                <div className="tp-exam-footer">
-                  <span style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', fontWeight: 600 }}>
-                    Max Err {ex.maxErrorPercent}%
-                  </span>
-                  <Link href={`/typing/test/${ex.slug}`} className="tp-btn tp-btn-blue" style={{ padding: '8px 14px', fontSize: '0.85rem' }}>
-                    Start Test →
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* TAB 5: Account & Goals */}
-      {activeTab === 'settings' && (
-        <section className="tpd-panel" style={{ maxWidth: '640px' }}>
-          <div className="tpd-panel-head">
-            <div className="tpd-panel-title-wrap">
-              <div className="tpd-panel-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="tpd-panel-title">Account &amp; Practice Goal Settings</h2>
-                <p className="tpd-panel-desc">Saved directly to your account database so your targets persist across devices.</p>
-              </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveProfile}>
-            <div className="tp-field">
-              <label htmlFor="dash-name">Full Name</label>
-              <input
-                id="dash-name"
-                type="text"
-                className="tp-input"
-                value={editName}
-                onChange={e => setEditName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="tp-field">
-              <label htmlFor="dash-goal">Daily Target Net Speed (WPM)</label>
-              <input
-                id="dash-goal"
-                type="number"
-                className="tp-input"
-                min={15}
-                max={100}
-                value={editGoalWpm}
-                onChange={e => setEditGoalWpm(Number(e.target.value))}
-                required
-              />
-              <div className="tpd-goal-presets" role="group" aria-label="Quick WPM target presets">
-                {[30, 35, 40, 50].map(v => (
-                  <button
-                    key={v}
-                    type="button"
-                    className={`tpd-preset${editGoalWpm === v ? ' active' : ''}`}
-                    onClick={() => setEditGoalWpm(v)}
-                  >
-                    {v} WPM
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="tp-field">
-              <label htmlFor="dash-exam">Preferred Focus Exam (Optional)</label>
-              <select
-                id="dash-exam"
-                className="tp-input"
-                value={editTargetExam}
-                onChange={e => setEditTargetExam(e.target.value)}
-              >
-                <option value="">No specific focus exam</option>
-                {TYPING_EXAMS.map(ex => (
-                  <option key={ex.slug} value={ex.slug}>
-                    {ex.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '18px' }}>
-              <button type="submit" className="tpd-btn tpd-btn-primary" disabled={busy}>
-                {busy ? 'Saving...' : 'Save Account Settings'}
-              </button>
-              <Link href="/typing/profile" className="tpd-btn tpd-btn-outline">
-                Open Full Profile →
-              </Link>
-            </div>
-          </form>
         </section>
       )}
     </div>
