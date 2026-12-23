@@ -37,7 +37,8 @@ export async function PATCH(req: Request) {
   }
 
   const nextName = typeof body.name === 'string' && body.name.trim().length >= 2 ? body.name.trim() : user.name;
-  const nextPlan = body.plan === 'pro' || body.plan === 'free' ? body.plan : user.plan;
+  // Pro can never be set from the browser; it needs a confirmed payment
+  const nextPlan = body.plan === 'free' ? body.plan : user.plan;
   const nextTargetExam = typeof body.targetExam === 'string' ? body.targetExam.trim().slice(0, 80) : user.targetExam;
   const nextGoal = typeof body.dailyGoalWpm === 'number' && Number.isFinite(body.dailyGoalWpm)
     ? Math.max(15, Math.min(100, Math.round(body.dailyGoalWpm)))

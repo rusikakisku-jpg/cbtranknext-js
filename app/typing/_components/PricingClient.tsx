@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   getCurrentTypingUser,
@@ -8,10 +9,11 @@ import {
   TYPING_AUTH_EVENT,
   type TypingUser,
 } from '../_lib/auth';
-import { purchaseWithCoupon, type AppliedCoupon } from '../_lib/coupon-client';
+import { type AppliedCoupon } from '../_lib/coupon-client';
 import CouponBox, { CouponPrice } from './CouponBox';
 
 export default function PricingClient() {
+  const router = useRouter();
   const [user, setUser] = useState<TypingUser | null>(null);
   const [notice, setNotice] = useState<string>('');
   const [busy, setBusy] = useState(false);
@@ -32,12 +34,14 @@ export default function PricingClient() {
 
   const handlePlanOrder = async (planCode: 'free' | 'pro_quarterly' | 'pro_annual') => {
     if (busy) return;
+    if (planCode !== 'free') {
+      // Paid plans go to the checkout page; Pro starts only after payment
+      router.push(`/typing/checkout?plan=${planCode}${coupon && quoteFor(planCode) ? `&coupon=${encodeURIComponent(coupon.code)}` : ''}`);
+      return;
+    }
     setBusy(true);
     setOrderError('');
-    const quote = quoteFor(planCode);
-    const res = coupon && quote
-      ? await purchaseWithCoupon(planCode, coupon.code, quote.finalAmount)
-      : await purchaseTypingPlan(planCode);
+    const res = await purchaseTypingPlan(planCode);
     setBusy(false);
     if (res.ok) {
       setUser(res.user);
@@ -46,10 +50,8 @@ export default function PricingClient() {
           ? `Switched to Free Forever (Ref: ${res.transaction.referenceId}).`
           : `${res.transaction.planName} activated! Receipt #${res.transaction.referenceId} saved in Transaction History.`
       );
-      setCoupon(null);
     } else {
       setOrderError(res.error);
-      if (quote) setCoupon(null);
     }
   };
 

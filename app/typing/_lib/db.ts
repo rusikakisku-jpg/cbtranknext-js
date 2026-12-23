@@ -28,6 +28,8 @@ export interface TypingUserRow {
   dailyGoalWpm: number;
   emailVerified: boolean;
   createdAt: string;
+  /** When the active Pro Pass ends (ISO); missing for free users and plans without an end date */
+  proUntil?: string;
 }
 
 export const TYPING_SESSION_COOKIE = 'cbt_typing_session';
@@ -257,9 +259,46 @@ export async function getSessionUserFromRequest(db: D1DatabaseLike): Promise<Typ
       .all();
     const row = res.results?.[0];
     if (!row) return null;
-    return mapUserRow(row);
+    return await applyPlanExpiry(db, mapUserRow(row));
   } catch {
     return null;
+  }
+}
+
+/**
+ * Ends a Pro Pass whose paid period is over. Called on login and on every signed-in request, so no
+ * scheduled job is needed. The longest valid purchase counts. A Pro account without any purchase
+ * record (set by hand) or with an empty end date (lifetime) never expires.
+ */
+export async function applyPlanExpiry(db: D1DatabaseLike, user: TypingUserRow): Promise<TypingUserRow> {
+  if (user.plan !== 'pro') return user;
+  try {
+    const res = await db
+      .prepare(
+        `SELECT MAX(CASE WHEN valid_until = '' THEN '9999' ELSE valid_until END) AS until
+         FROM typing_transactions WHERE user_id = ? AND plan_code <> 'free' AND status = 'completed'`
+      )
+      .bind(user.id)
+      .all();
+    const until = String(res.results?.[0]?.until || '');
+    if (!until || until === '9999') return user;
+    const nowIso = new Date().toISOString();
+    if (until > nowIso) return { ...user, proUntil: until };
+    // Re-checked inside the UPDATE, so a renewal paid at this very moment is never undone
+    await db
+      .prepare(
+        `UPDATE typing_users SET plan = 'free', updated_at = ?
+         WHERE id = ? AND plan = 'pro' AND NOT EXISTS (
+           SELECT 1 FROM typing_transactions t
+           WHERE t.user_id = typing_users.id AND t.plan_code <> 'free' AND t.status = 'completed'
+             AND (t.valid_until = '' OR t.valid_until > ?)
+         )`
+      )
+      .bind(nowIso, user.id, nowIso)
+      .run();
+    return { ...user, plan: 'free' };
+  } catch {
+    return user; // a database hiccup must not sign out or downgrade a paying student
   }
 }
 

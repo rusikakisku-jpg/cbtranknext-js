@@ -32,3 +32,27 @@
   .cbt-typing-root .tp-policy .tp-table tr { padding: 10px 0; border-bottom: 1px solid var(--tp-border); }
   .cbt-typing-root .tp-policy .tp-table td { padding: 2px 0; border: 0; }
 }
+/* Checkout */
+.cbt-typing-root .tp-checkout-title { margin: 0 0 18px; font-size: 1.7rem; font-weight: 800; }
+.cbt-typing-root .tp-checkout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.cbt-typing-root .tp-checkout h2 { margin: 0 0 14px; font-size: 1.1rem; font-weight: 800; }
+.cbt-typing-root .tp-checkout .tp-card { margin-bottom: 20px; }
+.cbt-typing-root .tp-option { display: flex; align-items: center; gap: 12px; padding: 13px 14px; margin-bottom: 10px; border: 1px solid var(--tp-border); border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.95rem; }
+.cbt-typing-root .tp-option.on { border-color: var(--tp-primary); background: #eff6ff; }
+.cbt-typing-root .tp-option span { flex: 1 1 auto; min-width: 0; }
+.cbt-typing-root .tp-option small { display: block; margin-top: 2px; font-weight: 400; font-size: 0.82rem; color: var(--tp-muted); }
+.cbt-typing-root .tp-sum { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 0.93rem; }
+.cbt-typing-root .tp-sum.save { color: #166534; font-weight: 700; }
+.cbt-typing-root .tp-sum.total { margin: 6px 0 16px; padding-top: 12px; border-top: 1px solid var(--tp-border); font-size: 1.2rem; font-weight: 800; }
+.cbt-typing-root .tp-checkout .tp-coupon { margin: 0 0 16px; padding: 12px; }
+.cbt-typing-root .tp-checkout .tp-coupon-row { flex-wrap: wrap; }
+.cbt-typing-root .tp-checkout .tp-coupon-row label { flex: 1 0 100%; }
+.cbt-typing-root .tp-pay { width: 100%; margin-bottom: 10px; }
+.cbt-typing-root .tp-checkout-note { margin: 6px 0 0; font-size: 0.82rem; line-height: 1.55; color: var(--tp-muted); }
+.cbt-typing-root .tp-checkout-note a { color: var(--tp-primary); font-weight: 700; }
+.cbt-typing-root .tp-checkout-done { max-width: 560px; margin: 0 auto; text-align: center; }
+.cbt-typing-root .tp-checkout-done h1 { margin: 0 0 10px; font-size: 1.5rem; font-weight: 800; }
+.cbt-typing-root .tp-checkout-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+@media (max-width: 860px) { .cbt-typing-root .tp-checkout { grid-template-columns: minmax(0, 1fr); } }
+.cbt-typing-root .tp-pay-phone { display: block; margin: 16px 0 6px; font-weight: 700; font-size: 0.9rem; }
+.cbt-typing-root .tp-expired-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; padding: 14px 18px; border: 1px solid #fcd34d; border-radius: 14px; background: #fffbeb; color: #78350f; font-size: 0.92rem; }

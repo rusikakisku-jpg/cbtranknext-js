@@ -17,6 +17,8 @@ export interface TypingUser {
   emailVerified?: boolean;
   plan: TypingPlanTier;
   createdAt: string;
+  /** When the active Pro Pass ends (ISO) */
+  proUntil?: string;
 }
 
 export interface TypingAttemptRecord {
@@ -63,6 +65,8 @@ export function getCurrentTypingUser(): TypingUser | null {
   try {
     const raw = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
     if (!raw || !raw.email) return null;
+    // The saved copy can be older than the plan's end date
+    if (raw.plan === 'pro' && raw.proUntil && Date.parse(raw.proUntil) <= Date.now()) raw.plan = 'free';
     return raw as TypingUser;
   } catch {
     return null;

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import './typing-extra.css';
 import { TYPING_EXAMS } from '../_data/exams';
 import {
   clearTypingAttemptsInDb,
@@ -345,9 +346,21 @@ export default function DashboardClient() {
   const initialLetter = (user.name || user.email || 'U').trim().charAt(0).toUpperCase();
   const quickExams = TYPING_EXAMS.slice(0, 6);
   const activeProTx = transactions.find(t => t.planCode !== 'free' && t.validUntil);
+  const lastTx = transactions[0];
+  const expiredTx = user.plan !== 'pro' && lastTx && lastTx.planCode !== 'free' && lastTx.validUntil && Date.parse(lastTx.validUntil) <= Date.now() ? lastTx : null;
 
   return (
     <div className="tp-container" style={{ paddingTop: '28px', paddingBottom: '52px' }}>
+      {expiredTx && (
+        <div className="tp-expired-note" role="status">
+          <span>
+            Your Pro Pass expired on{' '}
+            <strong>{new Date(expiredTx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</strong>.
+            Your account and test history are safe.
+          </span>
+          <Link href={`/typing/checkout?plan=${expiredTx.planCode}`} className="tp-btn tp-btn-primary">Renew Pro Pass</Link>
+        </div>
+      )}
       {/* Profile & Plan Hero */}
       <section className="tp-dash-hero">
         <div className="tp-dash-user">
@@ -381,7 +394,7 @@ export default function DashboardClient() {
               Switch to Free
             </button>
           ) : (
-            <button type="button" className="tp-btn tp-btn-primary" disabled={busy} onClick={() => handlePlanSwitch('pro')}>
+            <button type="button" className="tp-btn tp-btn-primary" disabled={busy} onClick={() => window.location.assign('/typing/checkout?plan=pro_quarterly')}>
               Activate Pro Pass
             </button>
           )}

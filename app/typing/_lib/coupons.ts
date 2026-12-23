@@ -190,12 +190,14 @@ export async function redeemCoupon(
   const c = await loadUsableCoupon(db, userId, input.rawCode);
   if (!scopeAllows(c, planCode)) throw new CouponError('This coupon is not valid for the selected plan.');
   const quote = computeQuote(c, planCode, spec.amountInr);
+  // Only a 100% discount can activate a plan here; anything else must be paid (see payments.ts)
+  if (quote.finalAmount > 0) throw new CouponError('Please complete the payment on the checkout page.');
   if (input.expectedAmount !== undefined && input.expectedAmount !== quote.finalAmount) {
     throw new CouponError('The coupon price has changed. Please apply the coupon again.');
   }
   if (typeof db.batch !== 'function') throw new Error('Database batch is unavailable.');
 
-  const paymentMethod = `Preview Checkout (Trial) • Coupon ${c.code} (−₹${quote.discountAmount})`;
+  const paymentMethod = `Coupon ${c.code} (−₹${quote.discountAmount})`;
   const redeemed = 'EXISTS (SELECT 1 FROM typing_coupon_redemptions WHERE transaction_id = ?)';
   const out = await db.batch([
     db

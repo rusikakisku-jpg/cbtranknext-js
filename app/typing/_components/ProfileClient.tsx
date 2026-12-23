@@ -274,7 +274,7 @@ export default function ProfileClient() {
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--tp-subtle)', marginTop: '4px' }}>
             {latestTx && latestTx.validUntil
-              ? `Valid till ${new Date(latestTx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
+              ? `${Date.parse(latestTx.validUntil) > Date.now() ? 'Valid till' : 'Expired on'} ${new Date(latestTx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
               : `${transactions.length} recorded transaction${transactions.length === 1 ? '' : 's'}`}
           </div>
         </div>

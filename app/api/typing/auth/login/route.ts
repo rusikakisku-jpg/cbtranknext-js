@@ -2,6 +2,7 @@ export const runtime = 'edge';
 
 import { NextResponse } from 'next/server';
 import {
+  applyPlanExpiry,
   createTypingSessionToken,
   ensureTypingSchema,
   getTypingD1,
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const user = mapUserRow(row);
+    const user = await applyPlanExpiry(db, mapUserRow(row));
     const { token, maxAge } = await createTypingSessionToken(user.id);
     const response = NextResponse.json({ ok: true, user });
     response.cookies.set({ ...sessionCookieOptions(req, maxAge), value: token });

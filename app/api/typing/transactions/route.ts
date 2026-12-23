@@ -9,27 +9,7 @@ import {
   mapUserRow,
 } from '../../../typing/_lib/db';
 import { CouponError, quoteCoupon, redeemCoupon } from '../../../typing/_lib/coupons';
-
-const PLAN_CATALOG = {
-  free: {
-    planTier: 'free' as const,
-    name: 'Free Forever Plan',
-    amountInr: 0,
-    daysValid: 0,
-  },
-  pro_quarterly: {
-    planTier: 'pro' as const,
-    name: 'Pro Pass Quarterly (3 Months)',
-    amountInr: 249,
-    daysValid: 90,
-  },
-  pro_annual: {
-    planTier: 'pro' as const,
-    name: 'Pro Pass Annual (12 Months)',
-    amountInr: 499,
-    daysValid: 365,
-  },
-};
+import { PLAN_CATALOG } from '../../../typing/_lib/plans';
 
 export type PlanCatalogCode = keyof typeof PLAN_CATALOG;
 
@@ -169,6 +149,11 @@ export async function POST(req: Request) {
       if (err instanceof CouponError) return NextResponse.json({ ok: false, error: err.message }, { status: 400 });
       return NextResponse.json({ ok: false, error: 'Unable to activate the plan right now.' }, { status: 500 });
     }
+  }
+
+  // Paid plans are activated only by a confirmed payment (see /api/typing/payments)
+  if (spec.amountInr > 0) {
+    return NextResponse.json({ ok: false, error: 'Please complete the payment on the checkout page.' }, { status: 402 });
   }
 
   try {
