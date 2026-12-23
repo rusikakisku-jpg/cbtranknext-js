@@ -171,6 +171,18 @@ export default function TypingShell({ children }: { children: React.ReactNode })
                         </svg>
                         <span>Pricing &amp; Plans</span>
                       </Link>
+                      <Link
+                        href="/typing/purchases"
+                        role="menuitem"
+                        className="tp-profile-dd-item"
+                        onClick={() => setProfileOpen(false)}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                          <path d="M8 7h8M8 11h8M8 15h5" />
+                        </svg>
+                        <span>Purchase History</span>
+                      </Link>
                     </div>
 
                     <div className="tp-profile-dd-foot">
