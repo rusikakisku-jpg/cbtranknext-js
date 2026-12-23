@@ -273,25 +273,22 @@ export default function DashboardClient() {
   if (!mounted) {
     return (
       <div className="tp-container tpd-wrap" aria-busy="true" aria-label="Loading dashboard">
-        <div className="tpd-hero">
-          <div className="tpd-cover" />
-          <div className="tpd-hero-body" style={{ paddingTop: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
-              <div className="tpd-skel" style={{ width: 80, height: 80, borderRadius: 22, flexShrink: 0 }} />
-              <div style={{ display: 'grid', gap: '10px', flex: 1, maxWidth: '340px' }}>
-                <div className="tpd-skel" style={{ height: 24, width: '68%' }} />
-                <div className="tpd-skel" style={{ height: 15, width: '88%' }} />
-                <div className="tpd-skel" style={{ height: 14, width: '48%' }} />
-              </div>
+        <div className="tpd-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '15px', width: '100%', maxWidth: '380px' }}>
+            <div className="tpd-skel" style={{ width: 54, height: 54, borderRadius: '999px', flexShrink: 0 }} />
+            <div style={{ display: 'grid', gap: '8px', flex: 1 }}>
+              <div className="tpd-skel" style={{ height: 12, width: '35%' }} />
+              <div className="tpd-skel" style={{ height: 22, width: '75%' }} />
+              <div className="tpd-skel" style={{ height: 13, width: '90%' }} />
             </div>
           </div>
         </div>
-        <div className="tpd-kpis">
+        <div className="tpd-kpi-strip">
           {[0, 1, 2, 3].map(i => (
-            <div key={i} className="tpd-kpi">
-              <div className="tpd-skel" style={{ height: 14, width: '55%' }} />
-              <div className="tpd-skel" style={{ height: 30, width: '46%' }} />
-              <div className="tpd-skel" style={{ height: 12, width: '72%' }} />
+            <div key={i} className="tpd-kpi-cell">
+              <div className="tpd-skel" style={{ height: 12, width: '50%' }} />
+              <div className="tpd-skel" style={{ height: 28, width: '44%' }} />
+              <div className="tpd-skel" style={{ height: 11, width: '68%' }} />
             </div>
           ))}
         </div>
@@ -304,18 +301,18 @@ export default function DashboardClient() {
       <div className="tp-container tpd-wrap">
         <div className="tpd-gate">
           <div className="tpd-gate-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect width="7" height="9" x="3" y="3" rx="1" />
               <rect width="7" height="5" x="14" y="3" rx="1" />
               <rect width="7" height="9" x="14" y="12" rx="1" />
               <rect width="7" height="5" x="3" y="16" rx="1" />
             </svg>
           </div>
-          <h1 style={{ margin: '0 0 10px', fontSize: '1.65rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.48rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
             Sign In to Access Your Dashboard
           </h1>
-          <p style={{ margin: '0 0 24px', color: 'var(--tp-muted)', fontSize: '0.95rem', lineHeight: 1.6 }}>
-            Track every SSC, RRB, Court &amp; State typing attempt, view progress analytics charts, and check your transaction history.
+          <p style={{ margin: '0 0 22px', color: '#64748b', fontSize: '0.92rem', lineHeight: 1.55 }}>
+            Track every SSC, RRB, Court &amp; State typing attempt and review your speed and accuracy analytics.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
             <Link href="/typing/login" className="tpd-btn tpd-btn-primary">
@@ -324,7 +321,7 @@ export default function DashboardClient() {
             <Link href="/typing/signup" className="tpd-btn tpd-btn-outline">
               Create Free Account
             </Link>
-            <Link href="/typing/exams" className="tpd-btn tpd-btn-soft">
+            <Link href="/typing/exams" className="tpd-btn tpd-btn-outline">
               Browse Exams
             </Link>
           </div>
@@ -353,70 +350,54 @@ export default function DashboardClient() {
           <Link href={`/typing/checkout?plan=${expiredTx.planCode}`} className="tpd-btn tpd-btn-primary">Renew Pro Pass</Link>
         </div>
       )}
-      {/* Executive Profile & Plan Hero */}
-      <section className="tpd-hero">
-        <div className="tpd-cover" aria-hidden="true" />
-        <div className="tpd-hero-body">
-          <div className="tpd-user">
-            <div className={`tpd-avatar${isPro ? ' pro' : ''}`} aria-hidden="true">
-              {initialLetter}
-              {isPro && (
-                <span className="tpd-avatar-badge" title="Pro Pass Member">★</span>
+      {/* Clean Daylight Top Header */}
+      <header className="tpd-head">
+        <div className="tpd-head-left">
+          <div className={`tpd-avatar${isPro ? ' pro' : ''}`} aria-hidden="true">
+            {initialLetter}
+            <span className={`tpd-avatar-dot${user.emailVerified ? '' : ' pending'}`} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="tpd-eyebrow">Dashboard</div>
+            <div className="tpd-title-row">
+              <h1 className="tpd-title">{user.name}</h1>
+              <span className={`tpd-badge ${isPro ? 'pro' : ''}`}>
+                {isPro ? 'Pro Pass' : 'Free'}
+              </span>
+              <span className="tpd-badge indigo">Goal: {goalWpm} WPM</span>
+              {user.emailVerified ? (
+                <span className="tpd-badge ok">Email Verified</span>
+              ) : (
+                <span className="tpd-badge warn">Email Pending</span>
               )}
             </div>
-            <div className="tpd-user-meta">
-              <div className="tpd-name-row">
-                <h1 className="tpd-name">{user.name}</h1>
-                <span className={`tpd-pill ${isPro ? 'pro' : 'muted'}`}>
-                  {isPro ? '★ Premium' : 'Free'}
-                </span>
-                <span className="tpd-pill blue">Goal: {goalWpm} WPM</span>
-                {user.emailVerified ? (
-                  <span className="tpd-pill ok">✓ Email Verified</span>
-                ) : (
-                  <span className="tpd-pill warn">Email Pending</span>
-                )}
-              </div>
-              <div className="tpd-sub">
-                {user.email}
-                {user.targetExam ? ` • Focus: ${examMap[user.targetExam]?.shortTitle || user.targetExam}` : ''}
-                {stats.streak > 0 ? ` • 🔥 ${stats.streak}-day streak` : ''}
-              </div>
-              <div className="tpd-meta-chips">
-                <button
-                  type="button"
-                  className={`tpd-chip tpd-chip-btn${copiedId ? ' copied' : ''}`}
-                  title="Copy User ID"
-                  onClick={() => void handleCopyId(user.id)}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    {copiedId ? (
-                      <path d="m20 6-11 11-5-5" />
-                    ) : (
-                      <>
-                        <rect width="14" height="14" x="8" y="8" rx="2" />
-                        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                      </>
-                    )}
-                  </svg>
-                  <span>{copiedId ? 'Copied!' : <>User ID: <code>{user.id}</code></>}</span>
-                </button>
-              </div>
+            <div className="tpd-sub">
+              <span>{user.email}</span>
+              {user.targetExam && <span>• Focus: {examMap[user.targetExam]?.shortTitle || user.targetExam}</span>}
+              {stats.streak > 0 && <span>• 🔥 {stats.streak}-day streak</span>}
+              <button
+                type="button"
+                className={`tpd-copy-btn${copiedId ? ' copied' : ''}`}
+                title="Copy User ID"
+                onClick={() => void handleCopyId(user.id)}
+              >
+                {copiedId ? 'Copied!' : user.id}
+              </button>
             </div>
           </div>
-
-          <div className="tpd-actions">
-            {!isPro && (
-              <button type="button" className="tpd-btn tpd-btn-primary" disabled={busy} onClick={() => window.location.assign('/typing/checkout?plan=pro_quarterly')}>
-                Activate Pro Pass
-              </button>
-            )}
-            <Link href="/typing/exams" className="tpd-btn tpd-btn-soft">
-              Start New Test →
-            </Link>
-          </div>
         </div>
-      </section>
+
+        <div className="tpd-head-actions">
+          {!isPro && (
+            <button type="button" className="tpd-btn tpd-btn-primary" disabled={busy} onClick={() => window.location.assign('/typing/checkout?plan=pro_quarterly')}>
+              Activate Pro Pass
+            </button>
+          )}
+          <Link href="/typing/exams" className="tpd-btn tpd-btn-dark">
+            Start New Test →
+          </Link>
+        </div>
+      </header>
 
       {feedback && (
         <div className="tpd-alert ok" role="status">
@@ -472,40 +453,24 @@ export default function DashboardClient() {
         </div>
       )}
 
-      {/* Executive KPI Metrics Row */}
-      <section className="tpd-kpis" aria-label="Dashboard performance metrics">
-        <div className="tpd-kpi">
-          <div className="tpd-kpi-top">
-            <span className="tpd-kpi-label">Tests Completed</span>
-            <span className="tpd-kpi-icon slate" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect width="20" height="14" x="2" y="5" rx="2" />
-                <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-              </svg>
-            </span>
-          </div>
+      {/* Unified Hairline KPI Strip */}
+      <section className="tpd-kpi-strip" aria-label="Dashboard performance metrics">
+        <div className="tpd-kpi-cell">
+          <span className="tpd-kpi-label">Tests Completed</span>
           <div className="tpd-kpi-val">{stats.total}</div>
           <div className="tpd-kpi-sub">
             {stats.total > 0 ? `${stats.totalMinutes} min • ${stats.activeDays} active days` : 'Submit a test to record'}
           </div>
         </div>
 
-        <div className="tpd-kpi">
-          <div className="tpd-kpi-top">
-            <span className="tpd-kpi-label">Pass Rate</span>
-            <span className="tpd-kpi-icon green" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpd-kpi-val" style={{ color: '#059669' }}>
+        <div className="tpd-kpi-cell">
+          <span className="tpd-kpi-label">Pass Rate</span>
+          <div className="tpd-kpi-val emerald">
             {stats.total > 0 ? `${stats.passRate}%` : '—'}
           </div>
           {stats.total > 0 && (
             <div className="tpd-bar" aria-hidden="true">
-              <div className="tpd-bar-fill green" style={{ width: `${stats.passRate}%` }} />
+              <div className="tpd-bar-fill emerald" style={{ width: `${stats.passRate}%` }} />
             </div>
           )}
           <div className="tpd-kpi-sub">
@@ -513,39 +478,23 @@ export default function DashboardClient() {
           </div>
         </div>
 
-        <div className="tpd-kpi">
-          <div className="tpd-kpi-top">
-            <span className="tpd-kpi-label">Best Net Speed</span>
-            <span className="tpd-kpi-icon blue" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m12 14 4-4" />
-                <path d="M3.34 19a10 10 0 1 1 17.32 0" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpd-kpi-val" style={{ color: '#1d4ed8' }}>{stats.bestWpm} WPM</div>
+        <div className="tpd-kpi-cell">
+          <span className="tpd-kpi-label">Best Net Speed</span>
+          <div className="tpd-kpi-val indigo">{stats.bestWpm} WPM</div>
           <div className="tpd-bar" aria-hidden="true">
-            <div className="tpd-bar-fill blue" style={{ width: `${goalProgress}%` }} />
+            <div className="tpd-bar-fill indigo" style={{ width: `${goalProgress}%` }} />
           </div>
           <div className="tpd-kpi-sub">
             {goalProgress}% of {goalWpm} WPM goal
           </div>
         </div>
 
-        <div className="tpd-kpi">
-          <div className="tpd-kpi-top">
-            <span className="tpd-kpi-label">Avg Speed &amp; Accuracy</span>
-            <span className="tpd-kpi-icon indigo" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 3v18h18" />
-                <path d="m19 9-5 5-4-4-3 3" />
-              </svg>
-            </span>
-          </div>
+        <div className="tpd-kpi-cell">
+          <span className="tpd-kpi-label">Avg Speed &amp; Accuracy</span>
           <div className="tpd-kpi-val">{stats.total > 0 ? `${stats.avgWpm} WPM` : '—'}</div>
           {stats.total > 0 && (
             <div className="tpd-bar" aria-hidden="true">
-              <div className="tpd-bar-fill green" style={{ width: `${accProgress}%` }} />
+              <div className="tpd-bar-fill emerald" style={{ width: `${accProgress}%` }} />
             </div>
           )}
           <div className="tpd-kpi-sub">
@@ -586,139 +535,130 @@ export default function DashboardClient() {
       {/* TAB 1: Progress Analytics */}
       {activeTab === 'overview' && (
         <div className="tpd-split">
-          <section className="tpd-panel">
-            <div className="tpd-panel-head">
-              <div className="tpd-panel-title-wrap">
-                <div className="tpd-panel-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="tpd-panel-title">Speed &amp; Accuracy Progress Trend</h2>
-                  <p className="tpd-panel-desc">
-                    Last {chartAttempts.length || 0} tests saved to your account
-                  </p>
-                </div>
+          <section className="tpd-card">
+            <div className="tpd-card-head">
+              <div>
+                <h2 className="tpd-card-title">Speed &amp; Accuracy Progress Trend</h2>
+                <p className="tpd-card-desc">
+                  Last {chartAttempts.length || 0} tests saved to your account
+                </p>
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {stats.speedDelta !== 0 && (
-                  <span className={`tpd-pill ${stats.speedDelta > 0 ? 'ok' : 'muted'}`}>
+                  <span className={`tpd-badge ${stats.speedDelta > 0 ? 'ok' : ''}`}>
                     {stats.speedDelta > 0 ? `+${stats.speedDelta} WPM ↑` : `${stats.speedDelta} WPM`}
                   </span>
                 )}
-                <span className="tpd-pill pro">Goal: {goalWpm} WPM</span>
+                <span className="tpd-badge indigo">Goal: {goalWpm} WPM</span>
               </div>
             </div>
 
-            {chartAttempts.length === 0 ? (
-              <div className="tpd-empty">
-                <p style={{ margin: '0 0 14px', color: 'var(--tp-muted)', fontSize: '0.92rem' }}>
-                  No saved test scores yet. Complete any typing test to unlock real-time progress analytics here.
-                </p>
-                <Link href="/typing/exams" className="tpd-btn tpd-btn-primary">
-                  Start Practice Test →
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="tp-chart-bars" role="img" aria-label="Recent Net WPM progress chart">
-                  {chartAttempts.map((item, idx) => {
-                    const maxScale = Math.max(goalWpm + 10, ...chartAttempts.map(c => c.netWpm), 40);
-                    const heightPct = Math.max(10, Math.min(100, Math.round((item.netWpm / maxScale) * 100)));
-                    return (
-                      <div key={`${item.at}-${idx}`} className="tp-chart-col" title={`${examMap[item.slug]?.shortTitle || item.slug}: ${item.netWpm} WPM (${item.accuracy}%)`}>
-                        <span className="tp-chart-val tp-mono">{Math.round(item.netWpm)}</span>
-                        <div
-                          className={`tp-chart-bar${item.passed ? ' pass' : ''}`}
-                          style={{ height: `${heightPct}%` }}
-                        />
-                        <span className="tp-chart-lbl">#{idx + 1}</span>
-                      </div>
-                    );
-                  })}
+            <div className="tpd-card-body">
+              {chartAttempts.length === 0 ? (
+                <div className="tpd-empty">
+                  <p style={{ margin: '0 0 14px', color: '#64748b', fontSize: '0.9rem' }}>
+                    No saved test scores yet. Complete any typing test to unlock real-time progress analytics here.
+                  </p>
+                  <Link href="/typing/exams" className="tpd-btn tpd-btn-primary">
+                    Start Practice Test →
+                  </Link>
                 </div>
+              ) : (
+                <>
+                  <div className="tp-chart-bars" role="img" aria-label="Recent Net WPM progress chart">
+                    {chartAttempts.map((item, idx) => {
+                      const maxScale = Math.max(goalWpm + 10, ...chartAttempts.map(c => c.netWpm), 40);
+                      const heightPct = Math.max(10, Math.min(100, Math.round((item.netWpm / maxScale) * 100)));
+                      return (
+                        <div key={`${item.at}-${idx}`} className="tp-chart-col" title={`${examMap[item.slug]?.shortTitle || item.slug}: ${item.netWpm} WPM (${item.accuracy}%)`}>
+                          <span className="tp-chart-val tp-mono">{Math.round(item.netWpm)}</span>
+                          <div
+                            className={`tp-chart-bar${item.passed ? ' pass' : ''}`}
+                            style={{ height: `${heightPct}%` }}
+                          />
+                          <span className="tp-chart-lbl">#{idx + 1}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
 
-                <div style={{ marginTop: '16px', fontSize: '0.8rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.02em', textTransform: 'uppercase' }}>
-                  Accuracy % Trend (Recent {chartAttempts.length} Tests)
-                </div>
-                <div className="tp-chart-bars" style={{ height: '130px', marginTop: '8px' }} role="img" aria-label="Recent accuracy chart">
-                  {chartAttempts.map((item, idx) => {
-                    const accPct = Math.max(10, Math.min(100, Math.round(item.accuracy)));
-                    return (
-                      <div key={`acc-${item.at}-${idx}`} className="tp-chart-col" title={`Accuracy: ${item.accuracy}%`}>
-                        <span className="tp-chart-val tp-mono">{Math.round(item.accuracy)}%</span>
-                        <div
-                          className="tp-chart-bar"
-                          style={{
-                            height: `${accPct}%`,
-                            background: item.accuracy >= 95 ? 'linear-gradient(180deg, #10b981, #059669)' : 'linear-gradient(180deg, #f59e0b, #d97706)',
-                          }}
-                        />
-                        <span className="tp-chart-lbl">#{idx + 1}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+                  <div style={{ marginTop: '16px', fontSize: '0.76rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.03em', textTransform: 'uppercase' }}>
+                    Accuracy % Trend (Recent {chartAttempts.length} Tests)
+                  </div>
+                  <div className="tp-chart-bars" style={{ height: '130px', marginTop: '8px' }} role="img" aria-label="Recent accuracy chart">
+                    {chartAttempts.map((item, idx) => {
+                      const accPct = Math.max(10, Math.min(100, Math.round(item.accuracy)));
+                      return (
+                        <div key={`acc-${item.at}-${idx}`} className="tp-chart-col" title={`Accuracy: ${item.accuracy}%`}>
+                          <span className="tp-chart-val tp-mono">{Math.round(item.accuracy)}%</span>
+                          <div
+                            className="tp-chart-bar"
+                            style={{
+                              height: `${accPct}%`,
+                              background: item.accuracy >= 95 ? '#10b981' : '#f59e0b',
+                            }}
+                          />
+                          <span className="tp-chart-lbl">#{idx + 1}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
 
-            <div className="tpd-mini-grid">
-              <div className="tpd-mini-tile">
+            <div className="tpd-mini-strip">
+              <div className="tpd-mini-cell">
                 <strong>English Avg</strong>
                 <span>{stats.enCount > 0 ? `${stats.enAvgWpm} WPM (${stats.enCount})` : '0 tests'}</span>
               </div>
-              <div className="tpd-mini-tile">
+              <div className="tpd-mini-cell">
                 <strong>Hindi Avg</strong>
                 <span>{stats.hiCount > 0 ? `${stats.hiAvgWpm} WPM (${stats.hiCount})` : '0 tests'}</span>
               </div>
-              <div className="tpd-mini-tile">
+              <div className="tpd-mini-cell">
                 <strong>Full Mistakes</strong>
                 <span>{stats.totalFullMistakes} logged</span>
               </div>
-              <div className="tpd-mini-tile">
+              <div className="tpd-mini-cell">
                 <strong>Backspaces / Test</strong>
                 <span>{stats.avgBackspaces} avg</span>
               </div>
             </div>
           </section>
 
-          <section className="tpd-panel">
-            <div className="tpd-panel-head">
-              <div className="tpd-panel-title-wrap">
-                <div className="tpd-panel-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /><path d="M4 22h16" /><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="tpd-panel-title">Best Speed by Exam</h2>
-                  <p className="tpd-panel-desc">Personal records across exam presets</p>
-                </div>
+          <section className="tpd-card">
+            <div className="tpd-card-head">
+              <div>
+                <h2 className="tpd-card-title">Best Speed by Exam</h2>
+                <p className="tpd-card-desc">Personal records across exam presets</p>
               </div>
             </div>
 
             {examBreakdown.length === 0 ? (
-              <div className="tpd-empty">
-                <p style={{ margin: 0, color: 'var(--tp-muted)', fontSize: '0.9rem' }}>
-                  Your top speed per exam preset (SSC, RRB, UPSSSC, Courts) will appear here once you complete tests.
-                </p>
+              <div className="tpd-card-body">
+                <div className="tpd-empty">
+                  <p style={{ margin: 0, color: '#64748b', fontSize: '0.89rem' }}>
+                    Your top speed per exam preset (SSC, RRB, UPSSSC, Courts) will appear here once you complete tests.
+                  </p>
+                </div>
               </div>
             ) : (
-              <div style={{ display: 'grid', gap: '10px' }}>
-                {examBreakdown.map(ex => (
-                  <div key={ex.slug} className="tpd-exam-row">
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a' }}>{ex.title}</div>
-                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                        {ex.count} attempts • Avg Acc {Math.round((ex.accSum / ex.count) * 10) / 10}%
+              <div className="tpd-rank-list">
+                {examBreakdown.map((ex, idx) => (
+                  <div key={ex.slug} className="tpd-rank-row">
+                    <div className="tpd-rank-left">
+                      <span className={`tpd-rank-num${idx < 3 ? ' top' : ''}`}>{idx + 1}</span>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="tpd-rank-title">{ex.title}</div>
+                        <div className="tpd-rank-meta">
+                          {ex.count} attempts • Avg Acc {Math.round((ex.accSum / ex.count) * 10) / 10}%
+                        </div>
                       </div>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontWeight: 800, color: '#1d4ed8', fontSize: '0.98rem', fontVariantNumeric: 'tabular-nums' }}>
-                        {ex.bestWpm} WPM
-                      </div>
-                      <Link href={`/typing/test/${ex.slug}`} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0d9488', textDecoration: 'none' }}>
+                      <div className="tpd-rank-wpm">{ex.bestWpm} WPM</div>
+                      <Link href={`/typing/test/${ex.slug}`} className="tpd-rank-link">
                         Practice →
                       </Link>
                     </div>
@@ -743,7 +683,7 @@ export default function DashboardClient() {
         />
       )}
       {activeTab === 'history' && (
-        <section className="tpd-panel" id="tp-attempts" style={{ scrollMarginTop: '80px' }}>
+        <section className="tpd-card" id="tp-attempts" style={{ padding: '20px 22px', scrollMarginTop: '80px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
               <div className="tp-filter-chips">
