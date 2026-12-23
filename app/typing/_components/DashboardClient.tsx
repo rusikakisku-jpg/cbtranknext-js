@@ -11,8 +11,6 @@ import {
   fetchTypingSession,
   fetchTypingPurchases,
   getCurrentTypingUser,
-  logoutTypingUser,
-  purchaseTypingPlan,
   resendTypingVerificationEmail,
   TYPING_AUTH_EVENT,
   type TypingAttemptRecord,
@@ -259,26 +257,6 @@ export default function DashboardClient() {
     return attempts.slice(0, 10).reverse();
   }, [attempts]);
 
-  const handlePlanSwitch = async (nextPlan: 'free' | 'pro') => {
-    if (busy) return;
-    setBusy(true);
-    setFeedback('');
-    setErrMsg('');
-    const res = await purchaseTypingPlan(nextPlan === 'pro' ? 'pro_quarterly' : 'free');
-    setBusy(false);
-    if (res.ok) {
-      setUser(res.user);
-      setTransactions(prev => [res.transaction, ...prev]);
-      setFeedback(
-        nextPlan === 'pro'
-          ? `Pro Pass activated (Ref: ${res.transaction.referenceId}) and recorded in Transactions.`
-          : `Switched to Free Plan (Ref: ${res.transaction.referenceId}).`
-      );
-    } else {
-      setErrMsg(res.error || 'Unable to update plan right now.');
-    }
-  };
-
   const handleClearHistory = async () => {
     if (busy) return;
     if (!window.confirm('Delete your full practice history? This cannot be undone.')) return;
@@ -428,33 +406,14 @@ export default function DashboardClient() {
           </div>
 
           <div className="tpd-actions">
-            {isPro ? (
-              <button type="button" className="tpd-btn tpd-btn-outline" disabled={busy} onClick={() => handlePlanSwitch('free')}>
-                Switch to Free
-              </button>
-            ) : (
+            {!isPro && (
               <button type="button" className="tpd-btn tpd-btn-primary" disabled={busy} onClick={() => window.location.assign('/typing/checkout?plan=pro_quarterly')}>
                 Activate Pro Pass
               </button>
             )}
-            <Link href="/typing/profile" className="tpd-btn tpd-btn-outline">
-              Profile
-            </Link>
             <Link href="/typing/exams" className="tpd-btn tpd-btn-soft">
               Start New Test →
             </Link>
-            <button
-              type="button"
-              className="tpd-btn tpd-btn-logout"
-              onClick={async () => {
-                await logoutTypingUser();
-                setUser(null);
-                setAttempts([]);
-                setTransactions([]);
-              }}
-            >
-              Logout
-            </button>
           </div>
         </div>
       </section>
