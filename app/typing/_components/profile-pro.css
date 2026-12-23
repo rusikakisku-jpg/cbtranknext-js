@@ -821,6 +821,65 @@
   place-items: center;
 }
 
+/* ── Account Info Rows (Profile-only) ── */
+.cbt-typing-root .tpp-info-list {
+  display: grid;
+}
+
+.cbt-typing-root .tpp-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.cbt-typing-root .tpp-info-row:first-child {
+  padding-top: 2px;
+}
+
+.cbt-typing-root .tpp-info-row:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.cbt-typing-root .tpp-info-key {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.cbt-typing-root .tpp-info-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.cbt-typing-root .tpp-info-val code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.cbt-typing-root .tpp-sec-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
 /* ── Sticky left form on desktop ── */
 @media (min-width: 981px) {
   .cbt-typing-root .tpp-sticky {

@@ -4,16 +4,12 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { TYPING_EXAMS } from '../_data/exams';
 import {
-  fetchTypingAttempts,
   fetchTypingSession,
-  fetchTypingTransactions,
   getCurrentTypingUser,
   logoutTypingUser,
   resendTypingVerificationEmail,
   TYPING_AUTH_EVENT,
   updateTypingUserProfile,
-  type TypingAttemptRecord,
-  type TypingTransactionRecord,
   type TypingUser,
 } from '../_lib/auth';
 import './profile-pro.css';
@@ -23,8 +19,6 @@ const WPM_PRESETS = [30, 35, 40, 50];
 export default function ProfileClient() {
   const [mounted, setMounted] = useState(false);
   const [user, setUser] = useState<TypingUser | null>(null);
-  const [attempts, setAttempts] = useState<TypingAttemptRecord[]>([]);
-  const [transactions, setTransactions] = useState<TypingTransactionRecord[]>([]);
 
   const [editName, setEditName] = useState('');
   const [editGoalWpm, setEditGoalWpm] = useState(35);
@@ -53,11 +47,6 @@ export default function ProfileClient() {
         setEditName(fresh.name);
         setEditGoalWpm(fresh.dailyGoalWpm || 35);
         setEditTargetExam(fresh.targetExam || '');
-        const [att, txs] = await Promise.all([fetchTypingAttempts(), fetchTypingTransactions()]);
-        if (active) {
-          setAttempts(att);
-          setTransactions(txs);
-        }
       }
       setMounted(true);
     };
@@ -74,33 +63,11 @@ export default function ProfileClient() {
     };
   }, []);
 
-  const examMap = useMemo(() => {
+  const examTitleMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const ex of TYPING_EXAMS) map[ex.slug] = ex.shortTitle;
     return map;
   }, []);
-
-  const summary = useMemo(() => {
-    if (attempts.length === 0) {
-      return { bestWpm: 0, avgAccuracy: 0, passRate: 0, totalMinutes: 0 };
-    }
-    let bestWpm = 0;
-    let accSum = 0;
-    let passed = 0;
-    let secSum = 0;
-    for (const a of attempts) {
-      if (a.netWpm > bestWpm) bestWpm = a.netWpm;
-      accSum += a.accuracy;
-      if (a.passed) passed += 1;
-      secSum += a.durationSec || 0;
-    }
-    return {
-      bestWpm,
-      avgAccuracy: Math.round((accSum / attempts.length) * 10) / 10,
-      passRate: Math.round((passed / attempts.length) * 100),
-      totalMinutes: Math.max(1, Math.round(secSum / 60)),
-    };
-  }, [attempts]);
 
   const handleCopyId = async (id: string) => {
     try {
@@ -128,14 +95,19 @@ export default function ProfileClient() {
             </div>
           </div>
         </div>
-        <div className="tpp-kpis">
-          {[0, 1, 2, 3].map(i => (
-            <div key={i} className="tpp-kpi">
-              <div className="tpp-skel" style={{ height: 14, width: '55%' }} />
-              <div className="tpp-skel" style={{ height: 30, width: '48%' }} />
-              <div className="tpp-skel" style={{ height: 12, width: '70%' }} />
-            </div>
-          ))}
+        <div className="tpp-grid">
+          <div className="tpp-panel" style={{ display: 'grid', gap: '14px' }}>
+            <div className="tpp-skel" style={{ height: 22, width: '58%' }} />
+            <div className="tpp-skel" style={{ height: 44, width: '100%' }} />
+            <div className="tpp-skel" style={{ height: 44, width: '100%' }} />
+            <div className="tpp-skel" style={{ height: 44, width: '100%' }} />
+          </div>
+          <div className="tpp-panel" style={{ display: 'grid', gap: '14px' }}>
+            <div className="tpp-skel" style={{ height: 22, width: '46%' }} />
+            <div className="tpp-skel" style={{ height: 20, width: '100%' }} />
+            <div className="tpp-skel" style={{ height: 20, width: '100%' }} />
+            <div className="tpp-skel" style={{ height: 20, width: '100%' }} />
+          </div>
         </div>
       </div>
     );
@@ -155,7 +127,7 @@ export default function ProfileClient() {
             Login to View Your Profile
           </h1>
           <p style={{ margin: '0 0 24px', color: 'var(--tp-muted)', fontSize: '0.94rem', lineHeight: 1.6 }}>
-            Sign in to view your student profile, account verification status, daily WPM goal, and exam performance history.
+            Sign in to manage your personal profile, account verification status, daily WPM goal, and exam focus preferences.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
             <Link href="/typing/login?next=/typing/profile" className="tpp-btn tpp-btn-primary">
@@ -171,11 +143,26 @@ export default function ProfileClient() {
   }
 
   const initialLetter = (user.name || user.email || 'U').trim().charAt(0).toUpperCase();
-  const latestTx = transactions[0];
   const goalWpm = user.dailyGoalWpm || 35;
-  const speedPct = goalWpm > 0 ? Math.min(100, Math.round((summary.bestWpm / goalWpm) * 100)) : 0;
-  const accPct = Math.max(0, Math.min(100, summary.avgAccuracy));
   const isPro = user.plan === 'pro';
+  const joinedLabel = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      })
+    : '—';
+  const proUntilLabel =
+    isPro && user.proUntil
+      ? new Date(user.proUntil).toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        })
+      : '';
+  const focusExamLabel = user.targetExam
+    ? examTitleMap[user.targetExam] || user.targetExam
+    : 'Not selected';
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -269,14 +256,7 @@ export default function ProfileClient() {
                       <rect width="18" height="18" x="3" y="4" rx="2" />
                       <path d="M16 2v4M8 2v4M3 10h18" />
                     </svg>
-                    <span>
-                      Joined{' '}
-                      {new Date(user.createdAt).toLocaleDateString('en-IN', {
-                        day: '2-digit',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
+                    <span>Joined {joinedLabel}</span>
                   </span>
                 )}
               </div>
@@ -284,12 +264,6 @@ export default function ProfileClient() {
           </div>
 
           <div className="tpp-hero-actions">
-            <Link href="/typing/dashboard" className="tpp-btn tpp-btn-primary">
-              Dashboard Analytics →
-            </Link>
-            <Link href="/typing/exams" className="tpp-btn tpp-btn-outline">
-              All Exams
-            </Link>
             <button
               type="button"
               className="tpp-btn tpp-btn-logout"
@@ -352,96 +326,16 @@ export default function ProfileClient() {
         </div>
       )}
 
-      {/* 4 Executive KPI Cards */}
-      <section className="tpp-kpis" aria-label="Profile performance summary">
-        <div className="tpp-kpi">
-          <div className="tpp-kpi-top">
-            <span className="tpp-kpi-label">Best Net Speed</span>
-            <span className="tpp-kpi-icon blue" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="m12 14 4-4" />
-                <path d="M3.34 19a10 10 0 1 1 17.32 0" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpp-kpi-val" style={{ color: '#1d4ed8' }}>{summary.bestWpm} WPM</div>
-          <div className="tpp-bar" aria-hidden="true">
-            <div className="tpp-bar-fill blue" style={{ width: `${speedPct}%` }} />
-          </div>
-          <div className="tpp-kpi-sub">
-            Daily Goal: {goalWpm} WPM ({speedPct}%)
-          </div>
-        </div>
-
-        <div className="tpp-kpi">
-          <div className="tpp-kpi-top">
-            <span className="tpp-kpi-label">Tests Completed</span>
-            <span className="tpp-kpi-icon slate" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect width="20" height="14" x="2" y="5" rx="2" />
-                <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpp-kpi-val">{attempts.length}</div>
-          <div className="tpp-kpi-sub">
-            {attempts.length > 0 ? `${summary.totalMinutes} min total practice` : 'Ready for first test'}
-          </div>
-        </div>
-
-        <div className="tpp-kpi">
-          <div className="tpp-kpi-top">
-            <span className="tpp-kpi-label">Accuracy &amp; Pass</span>
-            <span className="tpp-kpi-icon green" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpp-kpi-val" style={{ color: '#059669' }}>
-            {attempts.length > 0 ? `${summary.avgAccuracy}%` : '—'}
-          </div>
-          {attempts.length > 0 && (
-            <div className="tpp-bar" aria-hidden="true">
-              <div className="tpp-bar-fill green" style={{ width: `${accPct}%` }} />
-            </div>
-          )}
-          <div className="tpp-kpi-sub">
-            {attempts.length > 0 ? `${summary.passRate}% exams qualified` : 'No attempts yet'}
-          </div>
-        </div>
-
-        <div className="tpp-kpi">
-          <div className="tpp-kpi-top">
-            <span className="tpp-kpi-label">Subscription</span>
-            <span className="tpp-kpi-icon amber" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2 15 8.5 22 9.3 17 14 18.2 21 12 17.5 5.8 21 7 14 2 9.3 9 8.5Z" />
-              </svg>
-            </span>
-          </div>
-          <div className="tpp-kpi-val sm">
-            {isPro ? 'Pro Pass Active' : 'Free Forever'}
-          </div>
-          <div className="tpp-kpi-sub">
-            {latestTx && latestTx.validUntil
-              ? `${Date.parse(latestTx.validUntil) > Date.now() ? 'Valid till' : 'Expired on'} ${new Date(latestTx.validUntil).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`
-              : `${transactions.length} recorded transaction${transactions.length === 1 ? '' : 's'}`}
-          </div>
-        </div>
-      </section>
-
-      {/* Main 2-Column Workspace */}
+      {/* Strictly Profile-Focused 2-Column Workspace */}
       <div className="tpp-grid">
-        {/* Left: Edit Student Profile */}
-        <section className="tpp-panel tpp-sticky">
+        {/* Left: Edit Personal Profile */}
+        <section className="tpp-panel">
           <div className="tpp-panel-head">
             <div className="tpp-panel-title-wrap">
               <div className="tpp-panel-icon" aria-hidden="true">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
                 </svg>
               </div>
               <div>
@@ -536,84 +430,64 @@ export default function ProfileClient() {
           </form>
         </section>
 
-        {/* Right: Recent Exam Performance + Billing History */}
+        {/* Right: Account Overview + Security (Profile-only) */}
         <div className="tpp-stack">
           <section className="tpp-panel">
             <div className="tpp-panel-head">
               <div className="tpp-panel-title-wrap">
                 <div className="tpp-panel-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 3v18h18" />
-                    <path d="m19 9-5 5-4-4-3 3" />
+                    <rect width="18" height="18" x="3" y="3" rx="3" />
+                    <path d="M8 9h8M8 13h5M8 17h6" />
                   </svg>
                 </div>
                 <div>
-                  <h2 className="tpp-panel-title">Recent Exam Activity</h2>
-                  <p className="tpp-panel-desc">Your latest 4 completed skill-test sessions</p>
+                  <h2 className="tpp-panel-title">Account Information</h2>
+                  <p className="tpp-panel-desc">Your core student profile &amp; membership details</p>
                 </div>
-              </div>
-              <div className="tpp-panel-links">
-                <Link href="/typing/dashboard" className="tpp-link">
-                  Full Analytics →
-                </Link>
               </div>
             </div>
 
-            {attempts.length === 0 ? (
-              <div className="tpp-empty">
-                <div className="tpp-empty-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect width="20" height="14" x="2" y="5" rx="2" />
-                    <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
-                  </svg>
+            <div className="tpp-info-list">
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Account ID</span>
+                <span className="tpp-info-val">
+                  <code>{user.id}</code>
+                </span>
+              </div>
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Email Status</span>
+                <span className={`tpp-pill ${user.emailVerified ? 'verified' : 'pending'}`}>
+                  {user.emailVerified ? '✓ Verified' : 'Pending'}
+                </span>
+              </div>
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Current Plan</span>
+                <span className="tpp-info-val" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <span className={`tpp-pill ${isPro ? 'pro' : 'free'}`}>
+                    {isPro ? '★ Pro Pass Active' : 'Free Forever'}
+                  </span>
+                </span>
+              </div>
+              {proUntilLabel && (
+                <div className="tpp-info-row">
+                  <span className="tpp-info-key">Plan Valid Until</span>
+                  <span className="tpp-info-val">{proUntilLabel}</span>
                 </div>
-                <p>No exam attempts recorded yet. Start a typing test to track speed and mistakes here.</p>
-                <Link href="/typing/exams" className="tpp-btn tpp-btn-outline">
-                  Start Practice Test →
-                </Link>
+              )}
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Daily Speed Target</span>
+                <span className="tpp-info-val">{goalWpm} WPM</span>
               </div>
-            ) : (
-              <div className="tpp-list">
-                {attempts.slice(0, 4).map((a, idx) => (
-                  <div key={`${a.at}-${idx}`} className="tpp-log-card">
-                    <div className="tpp-log-top">
-                      <div style={{ minWidth: 0 }}>
-                        <div className="tpp-log-title">
-                          {a.examTitle || examMap[a.slug] || a.slug}
-                        </div>
-                        <div className="tpp-log-date">
-                          {a.at
-                            ? new Date(a.at).toLocaleString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })
-                            : ''}
-                        </div>
-                      </div>
-                      <span className={`tpp-pill ${a.passed ? 'verified' : 'free'}`}>
-                        {a.passed ? 'QUALIFIED' : 'PRACTICE'}
-                      </span>
-                    </div>
-                    <div className="tpp-log-stats">
-                      <span className="tpp-stat-tag primary">
-                        <strong>{a.netWpm} WPM</strong> Net
-                      </span>
-                      <span className="tpp-stat-tag">{a.grossWpm} Gross</span>
-                      <span className="tpp-stat-tag">{a.accuracy}% Acc</span>
-                      <span className="tpp-stat-tag">
-                        {a.fullMistakes ?? 0}F / {a.halfMistakes ?? 0}H Mistakes
-                      </span>
-                      <Link href={`/typing/test/${a.slug}`} className="tpp-retake">
-                        Retake →
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Focus Exam</span>
+                <span className="tpp-info-val">{focusExamLabel}</span>
               </div>
-            )}
+              <div className="tpp-info-row">
+                <span className="tpp-info-key">Member Since</span>
+                <span className="tpp-info-val">{joinedLabel}</span>
+              </div>
+            </div>
           </section>
 
           <section className="tpp-panel">
@@ -621,68 +495,30 @@ export default function ProfileClient() {
               <div className="tpp-panel-title-wrap">
                 <div className="tpp-panel-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-                    <path d="M8 7h8M8 11h8M8 15h5" />
+                    <rect width="18" height="11" x="3" y="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </svg>
                 </div>
                 <div>
-                  <h2 className="tpp-panel-title">Purchase Transactions</h2>
-                  <p className="tpp-panel-desc">Recent plan activations and receipts</p>
+                  <h2 className="tpp-panel-title">Security &amp; Access</h2>
+                  <p className="tpp-panel-desc">Manage your password and account recovery</p>
                 </div>
-              </div>
-              <div className="tpp-panel-links">
-                <Link href="/typing/purchases" className="tpp-link subtle">
-                  View All →
-                </Link>
-                <Link href="/typing/pricing" className="tpp-link">
-                  Manage Plan →
-                </Link>
               </div>
             </div>
 
-            {transactions.length === 0 ? (
-              <div className="tpp-empty">
-                <div className="tpp-empty-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect width="20" height="14" x="2" y="5" rx="2" />
-                    <path d="M2 10h20" />
-                  </svg>
+            <div className="tpp-sec-box">
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a', marginBottom: '2px' }}>
+                  Password &amp; Recovery
                 </div>
-                <p>No plan upgrade transactions yet. You are currently on Free Forever.</p>
-                <Link href="/typing/pricing" className="tpp-btn tpp-btn-outline">
-                  View Pro Plans →
-                </Link>
+                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                  Reset your account password securely via email verification link.
+                </div>
               </div>
-            ) : (
-              <div className="tpp-list">
-                {transactions.slice(0, 4).map(tx => (
-                  <div key={tx.id} className="tpp-tx-row">
-                    <div className="tpp-tx-left">
-                      <div className="tpp-tx-icon" aria-hidden="true">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="m20 6-11 11-5-5" />
-                        </svg>
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div className="tpp-log-title">{tx.planName}</div>
-                        <div className="tpp-tx-meta">
-                          Ref: <code>{tx.referenceId}</code> •{' '}
-                          {new Date(tx.createdAt).toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="tpp-tx-right">
-                      <div className="tpp-tx-amount">₹{tx.amountInr}</div>
-                      <span className="tpp-pill verified">{tx.status.toUpperCase()}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+              <Link href="/typing/forgot-password" className="tpp-btn tpp-btn-outline" style={{ whiteSpace: 'nowrap' }}>
+                Reset Password →
+              </Link>
+            </div>
           </section>
         </div>
       </div>
