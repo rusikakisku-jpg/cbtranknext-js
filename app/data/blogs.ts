@@ -380,33 +380,49 @@ export async function incrementBlogView(
     // Fallback to direct D1 REST API query below
   }
 
-  // 2. Secondary Fallback: Direct Cloudflare D1 REST API query
-  const account_id = process.env.CF_ACCOUNT_ID || '38c7d789225e89652dd6bb111403db5d';
-  const token = process.env.CF_D1_TOKEN || 'cfut_umhNZGH5mokB88O6AHQVSURuP6AW48AIry4wVFaW74f7f9b6';
-  const db_uuid = process.env.CF_D1_DATABASE_ID || 'fd29c541-3fd2-4fa8-8dc1-19809ab907c3';
+  // 2. Secondary Fallback: Direct Cloudflare D1 REST API query (env vars only, parameterized)
+  const account_id = process.env.CF_ACCOUNT_ID || '';
+  const token = process.env.CF_D1_TOKEN || '';
+  const db_uuid = process.env.CF_D1_DATABASE_ID || '';
 
   if (account_id && token && db_uuid) {
     try {
-      const cleanSlug = slug ? String(slug).replace(/'/g, "''").trim() : '';
+      const cleanSlug = slug ? String(slug).trim() : '';
       const numId = id !== undefined && !isNaN(Number(id)) ? Number(id) : null;
-      const whereClause = cleanSlug ? `slug = '${cleanSlug}'` : `id = ${numId}`;
+      const whereClause = cleanSlug ? 'slug = ?' : 'id = ?';
+      const key = cleanSlug ? cleanSlug : numId;
 
-      const updateSql = `UPDATE blogs SET views = COALESCE(views, 0) + 1 WHERE ${whereClause}; SELECT id, slug, views FROM blogs WHERE ${whereClause} LIMIT 1;`;
-      const url = `https://api.cloudflare.com/client/v4/accounts/${account_id}/d1/database/${db_uuid}/query`;
-      const res = await fetch(url, {
+      const updateUrl = `https://api.cloudflare.com/client/v4/accounts/${account_id}/d1/database/${db_uuid}/query`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      };
+      const updateRes = await fetch(updateUrl, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ sql: updateSql }),
+        headers,
+        body: JSON.stringify({
+          sql: `UPDATE blogs SET views = COALESCE(views, 0) + 1 WHERE ${whereClause}`,
+          params: [key],
+        }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        const results = data?.result?.[1]?.results || data?.result?.[0]?.results;
+      if (!updateRes.ok) {
+        return { success: false, error: `D1 REST API error (${updateRes.status})` };
+      }
+      const selectRes = await fetch(updateUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          sql: `SELECT id, slug, views FROM blogs WHERE ${whereClause} LIMIT 1`,
+          params: [key],
+        }),
+      });
+      if (selectRes.ok) {
+        const data = await selectRes.json();
+        const results = data?.result?.[0]?.results;
         const updatedViews = results?.[0]?.views;
         return { success: true, views: updatedViews !== undefined ? Number(updatedViews) : undefined };
       }
+      return { success: true };
     } catch (e: any) {
       return { success: false, error: e?.message || 'Failed to update view' };
     }
