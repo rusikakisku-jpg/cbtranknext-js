@@ -22,7 +22,7 @@ export default function TypingDeliveryPolicyPage() {
       <ul>
         <li>Pro Pass is activated on the account you used to place the order, normally right after the order is confirmed.</li>
         <li>You can use it in any modern browser by signing in to the same account.</li>
-        <li>Your plan, Reference ID and validity date appear in <Link href="/typing/dashboard">Dashboard</Link> → Transactions.</li>
+        <li>Your plan, Reference ID and validity date appear in <Link href="/typing/purchases">Purchase History</Link>.</li>
       </ul>
 
       <h2>2. If Pro Pass is not active</h2>
