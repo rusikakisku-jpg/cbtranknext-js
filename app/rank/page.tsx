@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { APP_FEATURE_FLAGS } from '../config/features';
 import { fetchLiveRankAction } from '../actions/calculate';
+import RankExtraCards from '../components/RankExtraCards';
 import { cbtGet, cbtGetString, cbtSave, STORAGE_KEYS } from '../utils/storage';
 
 interface Section {
@@ -75,6 +76,7 @@ export default function RankPage() {
     totalSubType?: number | null;
   } | null>(null);
   const [loadingRank, setLoadingRank] = useState(true);
+  const [extrasQuery, setExtrasQuery] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     try {
@@ -175,6 +177,7 @@ export default function RankPage() {
         url: ansUrl,
         ...(form?.custom_fields?.subType ? { sub_type: form.custom_fields.subType } : {})
       };
+      setExtrasQuery({ ...livePayload, state: form?.state || '' });
 
       const handleRankSuccess = (data: any) => {
         if (!data) return;
@@ -488,6 +491,13 @@ export default function RankPage() {
                       </span>
                     </div>
                   ) : null}
+
+                  {/* State / zone rank and estimated normalized marks & rank */}
+                  <RankExtraCards
+                    query={extrasQuery}
+                    state={formData?.state || ''}
+                    stateLabel={formData?.location_label || 'State / UT'}
+                  />
                 </div>
 
                 <div>
