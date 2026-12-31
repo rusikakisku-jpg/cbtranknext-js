@@ -239,6 +239,7 @@ interface FormData {
   marks_wrong?: number;
   exam_slug?: string;
   exam_id?: string;
+  custom_fields?: { rows: { label: string; value: string }[] };
 }
 
 const ENABLE_TELEGRAM_DIALOG = true;
@@ -608,6 +609,7 @@ export default function ResultPage() {
   if (formData?.paper_language && !Array.from(existingKeySet).some(k => k.includes('language') || k.includes('medium'))) {
     displayRows.push({ label: 'Paper Language', value: formData.paper_language });
   }
+  if (Array.isArray(formData?.custom_fields?.rows)) displayRows.push(...formData.custom_fields.rows);
 
   return (
     <>

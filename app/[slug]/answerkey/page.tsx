@@ -197,6 +197,7 @@ export default async function ExamAnswerkeyPage({ params }: PageProps) {
         initialMarksWrong={exam.marks_wrong}
         initialLocationType={exam.location_type_id}
         initialLocations={exam.location_id}
+        initialCustomFields={exam.custom_fields}
         hasCustomDescription={hasCustomDescription}
         sidebar={
           <RelatedExamsSection

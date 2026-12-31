@@ -52,6 +52,7 @@ interface FormData {
   marks_wrong?: number;
   exam_slug?: string;
   exam_id?: string;
+  custom_fields?: { rows: { label: string; value: string }[]; subType: string; subTypeLabel: string };
 }
 
 export default function RankPage() {
@@ -70,6 +71,8 @@ export default function RankPage() {
     genderRank?: number;
     totalGender?: number;
     percentile: number;
+    subTypeRank?: number | null;
+    totalSubType?: number | null;
   } | null>(null);
   const [loadingRank, setLoadingRank] = useState(true);
 
@@ -169,7 +172,8 @@ export default function RankPage() {
         gender: effGender,
         totalMarks: rawScore,
         userId: rNum,
-        url: ansUrl
+        url: ansUrl,
+        ...(form?.custom_fields?.subType ? { sub_type: form.custom_fields.subType } : {})
       };
 
       const handleRankSuccess = (data: any) => {
@@ -468,6 +472,22 @@ export default function RankPage() {
                       </span>
                     )}
                   </div>
+
+                  {/* Separate rank for the chosen post / trade / paper (only when the exam has one) */}
+                  {formData?.custom_fields?.subType && liveRank?.subTypeRank ? (
+                    <div className="rank-metric-card card-category" style={{ gridColumn: '1 / -1' }}>
+                      <span className="rank-card-label">🎯 {formData.custom_fields.subTypeLabel} Rank</span>
+                      <div className="rank-card-value rank-val-category">
+                        {`#${liveRank.subTypeRank}`}
+                        <span className="rank-card-total">
+                          {' / '}{liveRank.totalSubType || liveRank.subTypeRank}
+                        </span>
+                      </div>
+                      <span className="rank-subtag rank-subtag-category">
+                        {formData.custom_fields.subType}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { processAnswerKeyAction, logUserRankAction, logValidUrlAction, fetchLiveRankAction } from '../actions/calculate';
 import { cbtSave, cbtGet, cbtRemove, cbtSaveString, cbtGetString, STORAGE_KEYS } from '../utils/storage';
@@ -8,6 +8,8 @@ import { trackEvent } from './GoogleAnalytics';
 import AdsterraNativeBanner from './AdsterraNativeBanner';
 import AdsterraBanner from './AdsterraBanner';
 import AdSlot from './AdSlot';
+import CustomFieldInputs from './CustomFieldInputs';
+import { parseCustomFields, validateCustomFields, collectCustomValues, type CustomValues } from '../utils/customFields';
 
 const DEFAULT_RRB_ZONES = [
   "Ahmedabad", "Ajmer", "Prayagraj (Allahabad)", "Bengaluru (Bangalore)", "Bhopal", 
@@ -273,6 +275,7 @@ interface AnswerkeyCalculatorProps {
   initialMarksWrong?: number | string;
   initialLocationType?: string;
   initialLocations?: string[] | string;
+  initialCustomFields?: unknown;
   hasCustomDescription?: boolean;
   bottomContent?: React.ReactNode;
   faqContent?: React.ReactNode;
@@ -286,6 +289,7 @@ export default function AnswerkeyCalculator({
   initialMarksWrong,
   initialLocationType,
   initialLocations,
+  initialCustomFields,
   hasCustomDescription = false,
   bottomContent,
   faqContent,
@@ -311,6 +315,10 @@ export default function AnswerkeyCalculator({
   const [progressStep, setProgressStep] = useState(0); // 0=idle 1=fetching 2=parsing 3=ranking 4=saving
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pasteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Dynamic fields set per exam in the admin panel (none for most exams)
+  const customFields = useMemo(() => parseCustomFields(initialCustomFields), [initialCustomFields]);
+  const [customValues, setCustomValues] = useState<CustomValues>({});
 
   const [formData, setFormData] = useState({
     ans_key_url: '',
@@ -441,6 +449,13 @@ export default function AnswerkeyCalculator({
       return;
     }
 
+    const customError = validateCustomFields(customFields, customValues);
+    if (customError) {
+      showToast(customError);
+      return;
+    }
+    const custom = collectCustomValues(customFields, customValues);
+
     if (!/^https?:\/\//i.test(urlVal)) urlVal = 'https://' + urlVal;
     try {
       const parsed = new URL(urlVal);
@@ -480,6 +495,7 @@ export default function AnswerkeyCalculator({
             marks_wrong: marksWrongParam,
             paper_language: formData.paper_language || 'English',
             sub_type: (formData as any).sub_type || (formData as any).trade || (formData as any).branch || '',
+            ...custom.payload,
           })
         });
         if (apiRes.ok) {
@@ -498,6 +514,7 @@ export default function AnswerkeyCalculator({
           marks_wrong: marksWrongParam,
           paper_language: formData.paper_language || 'English',
           sub_type: (formData as any).sub_type || (formData as any).trade || (formData as any).branch || '',
+          ...custom.payload,
         });
       }
 
@@ -595,6 +612,7 @@ export default function AnswerkeyCalculator({
         gender: gender || '',
         category: category || '',
         domain: domainHost,
+        ...custom.payload,
         marking_source: rawSmartData?.exam_info?.marking_source || (domainHost.includes('cbexams') ? 'cbexams' : 'digialm'),
         section_summary: rawSmartData?.section_summary 
           ? JSON.stringify(rawSmartData.section_summary) 
@@ -642,7 +660,8 @@ export default function AnswerkeyCalculator({
         gender: gender || '',
         totalMarks: rawScoreVal,
         userId: userRoll,
-        url: urlVal
+        url: urlVal,
+        ...(custom.payload.sub_type ? { sub_type: custom.payload.sub_type } : {})
       };
 
       try {
@@ -691,6 +710,7 @@ export default function AnswerkeyCalculator({
         marks_wrong: marksWrong,
         exam_slug: examSlug || 'general',
         exam_id: examPaperCode,
+        ...(custom.summary ? { custom_fields: custom.summary } : {}),
       });
       cbtSave(STORAGE_KEYS.RESULT_DATA, {
         ...parsedResult,
@@ -907,6 +927,13 @@ export default function AnswerkeyCalculator({
                   </select>
                 </div>
               </div>
+
+              {/* Dynamic fields from the admin panel (Post, Trade, Paper …) */}
+              <CustomFieldInputs
+                fields={customFields}
+                values={customValues}
+                onChange={(id, value) => setCustomValues(prev => ({ ...prev, [id]: value }))}
+              />
 
               {/* State / UT / Location */}
               <div className="ak-form-group">

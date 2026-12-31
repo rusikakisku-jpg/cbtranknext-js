@@ -250,6 +250,7 @@ export async function processAnswerKeyAction(params: {
         category: params.category || '',
         domain: domainHost,
         sub_type: params.sub_type || params.trade || params.branch || '',
+        ...(params.custom_data ? { custom_data: params.custom_data } : {}),
         marking_source: smartData?.exam_info?.marking_source || (domainHost.includes('cbexams') ? 'cbexams' : 'digialm'),
         section_summary: smartData?.section_summary ? (typeof smartData.section_summary === 'object' ? JSON.stringify(smartData.section_summary) : String(smartData.section_summary)) : '{}',
         questions_summary: qsStr,
@@ -330,6 +331,7 @@ export async function fetchLiveRankAction(params: {
   totalMarks: number;
   userId?: string;
   url?: string;
+  sub_type?: string;
 }) {
   const normMarks = Number(params.totalMarks) || 0;
   let cleanExamId = (params.examId || '').trim();
@@ -347,7 +349,7 @@ export async function fetchLiveRankAction(params: {
 
   // 1. ⚡ ULTRA-FAST DIRECT SQL COUNT (Reduces DB Row Reads by 99%)
   try {
-    const liveQueryUrl = `${BACKEND_BASE}/live_rank?exam_id=${encodeURIComponent(cleanExamId)}&exam_slug=${encodeURIComponent(cleanSlug)}&total_marks=${normMarks}&category=${encodeURIComponent(cleanCategory)}&gender=${encodeURIComponent(cleanGender)}&exam_date=${encodeURIComponent(cleanDate)}&exam_time=${encodeURIComponent(cleanTime)}&user_id=${encodeURIComponent(params.userId || '')}&url=${encodeURIComponent(params.url || '')}`;
+    const liveQueryUrl = `${BACKEND_BASE}/live_rank?exam_id=${encodeURIComponent(cleanExamId)}&exam_slug=${encodeURIComponent(cleanSlug)}&total_marks=${normMarks}&category=${encodeURIComponent(cleanCategory)}&gender=${encodeURIComponent(cleanGender)}&exam_date=${encodeURIComponent(cleanDate)}&exam_time=${encodeURIComponent(cleanTime)}&user_id=${encodeURIComponent(params.userId || '')}&url=${encodeURIComponent(params.url || '')}${params.sub_type ? `&sub_type=${encodeURIComponent(params.sub_type)}` : ''}`;
     const aggRes = await fetch(liveQueryUrl, {
       method: 'GET',
       headers: {

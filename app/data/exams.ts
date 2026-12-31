@@ -11,6 +11,7 @@ export interface Exam {
   location_type_id?: string;
   location_id?: string[] | string;
   description?: string;
+  custom_fields?: unknown;
 }
 
 export const ALL_EXAMS_FALLBACK: Exam[] = [
