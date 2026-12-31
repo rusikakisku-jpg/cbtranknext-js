@@ -1,17 +1,20 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { type CustomField, type CustomValues, visibleCustomFields } from '../utils/customFields';
 
 interface Props {
   fields: CustomField[];
   values: CustomValues;
   onChange: (id: string, value: string) => void;
+  /** The State select: shares the two-column grid with the extra fields. */
+  children?: ReactNode;
 }
 
-/** Extra calculator fields configured per exam in the admin panel. Renders nothing when there are none. */
-export default function CustomFieldInputs({ fields, values, onChange }: Props) {
+/** Extra calculator fields configured per exam in the admin panel. With none, the children render exactly as they are. */
+export default function CustomFieldInputs({ fields, values, onChange, children }: Props) {
   const visible = visibleCustomFields(fields, values);
-  if (!visible.length) return null;
+  if (!visible.length) return <>{children}</>;
 
   const inputs = visible.map(f => {
     const inputId = `cf_${f.id}`;
@@ -39,6 +42,11 @@ export default function CustomFieldInputs({ fields, values, onChange }: Props) {
     );
   });
 
-  // One field gets the full width, several share the form's two-column grid.
-  return inputs.length === 1 ? inputs[0] : <div className="form-grid">{inputs}</div>;
+  // Two per row; when the total is odd, the last one (children) takes the full row.
+  return (
+    <div className="form-grid">
+      {inputs}
+      <div style={{ minWidth: 0, gridColumn: inputs.length % 2 ? undefined : '1 / -1' }}>{children}</div>
+    </div>
+  );
 }

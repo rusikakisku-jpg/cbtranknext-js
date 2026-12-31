@@ -933,7 +933,7 @@ export default function AnswerkeyCalculator({
                 fields={customFields}
                 values={customValues}
                 onChange={(id, value) => setCustomValues(prev => ({ ...prev, [id]: value }))}
-              />
+              >
 
               {/* State / UT / Location */}
               <div className="ak-form-group">
@@ -954,6 +954,7 @@ export default function AnswerkeyCalculator({
                   )}
                 </select>
               </div>
+              </CustomFieldInputs>
 
               {/* Consent */}
               <div className="consent-row">
