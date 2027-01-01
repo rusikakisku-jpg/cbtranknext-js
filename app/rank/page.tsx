@@ -497,6 +497,7 @@ export default function RankPage() {
                     query={extrasQuery}
                     state={formData?.state || ''}
                     stateLabel={formData?.location_label || 'State / UT'}
+                    postLabel={formData?.custom_fields?.subTypeLabel}
                   />
                 </div>
 

@@ -8,12 +8,14 @@ interface Props {
   query: Record<string, unknown> | null;
   state: string;
   stateLabel: string;
+  /** Label of the post / trade / paper field, when the exam has one. */
+  postLabel?: string;
 }
 
 const card: React.CSSProperties = { flex: '1 1 105px', minWidth: 0 };
 
 /** State / zone rank and estimated normalized marks & rank. Shows nothing if they cannot be loaded. */
-export default function RankExtraCards({ query, state, stateLabel }: Props) {
+export default function RankExtraCards({ query, state, stateLabel, postLabel }: Props) {
   const [data, setData] = useState<RankExtras | null>(null);
 
   useEffect(() => {
@@ -31,11 +33,20 @@ export default function RankExtraCards({ query, state, stateLabel }: Props) {
   }, [query]);
 
   if (!data) return null;
-  const { state: stateRank, normalized } = data;
+  const { state: stateRank, postCategory, normalized } = data;
 
   return (
     <div style={{ gridColumn: '1 / -1' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        {postCategory && (
+          <div className="rank-metric-card card-category" style={{ ...card, flexBasis: '100%' }}>
+            <span className="rank-card-label">🏅 {postLabel || 'Post'} + Category Rank</span>
+            <div className="rank-card-value rank-val-category">
+              #{postCategory.rank}<span className="rank-card-total"> / {postCategory.total}</span>
+            </div>
+            <span className="rank-subtag rank-subtag-category">{String(query?.sub_type || '')} · {String(query?.category || '')}</span>
+          </div>
+        )}
         {stateRank && (
           <div className="rank-metric-card card-shift" style={card}>
             <span className="rank-card-label">📍 {stateLabel.replace(/zones$/i, 'Zone')} Rank</span>

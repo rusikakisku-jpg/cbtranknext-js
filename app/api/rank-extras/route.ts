@@ -1,7 +1,7 @@
 export const runtime = 'edge';
 
 /**
- * State / zone rank and estimated normalized marks for the rank page.
+ * State / zone rank, post + category rank and estimated normalized marks for the rank page.
  * READ-ONLY: one SELECT that returns counts, never candidate details.
  * Uses the same exam group as the API's /live_rank, so the totals agree with the Overall Rank.
  */
@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     const examSlug = str('examSlug') === 'general' ? '' : str('examSlug');
     const state = str('state').toLowerCase();
     const subType = str('sub_type', 500).toLowerCase();
+    const category = str('category').toLowerCase();
     const userId = str('userId').toLowerCase();
     const url = str('url', 2000);
     const marks = Number(body?.totalMarks);
@@ -33,11 +34,12 @@ export async function POST(request: Request) {
         SELECT TRIM(exam_date) AS exam_date, TRIM(exam_time) AS exam_time, CAST(total_marks AS REAL) AS marks,
                COALESCE(LOWER(TRIM(location)) = ?, 0) AS same_state,
                ${subType ? 'COALESCE(LOWER(TRIM(sub_type)) = ?, 0)' : '1'} AS same_type,
+               COALESCE(LOWER(TRIM(category)) = ?, 0) AS same_category,
                COUNT(*) AS n
         FROM user_ranks
         WHERE ${where} AND ${notMe} AND total_marks IS NOT NULL
-        GROUP BY 1, 2, 3, 4, 5`)
-        .bind(state, ...(subType ? [subType] : []), ...params, userId || url)
+        GROUP BY 1, 2, 3, 4, 5, 6`)
+        .bind(state, ...(subType ? [subType] : []), category, ...params, userId || url)
         .all();
       return (res.results || []) as unknown as MarksGroup[];
     };
@@ -52,6 +54,7 @@ export async function POST(request: Request) {
 
     const data = computeRankExtras(rows, {
       examDate: str('examDate'), examTime: str('examTime'), marks, hasState: state !== '',
+      hasPostCategory: subType !== '' && category !== '',
     });
     return NextResponse.json({ success: true, data }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {

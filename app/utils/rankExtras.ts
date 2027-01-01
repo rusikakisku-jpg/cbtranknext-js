@@ -20,6 +20,7 @@ export interface MarksGroup {
   marks: number | null;
   same_state: number;
   same_type: number;
+  same_category: number;
   n: number;
 }
 
@@ -32,6 +33,8 @@ export interface NormalizedResult {
 
 export interface RankExtras {
   state: { rank: number; total: number } | null;
+  /** Rank among candidates of the same post / trade / paper AND the same category. */
+  postCategory: { rank: number; total: number } | null;
   normalized: NormalizedResult | null;
 }
 
@@ -70,19 +73,19 @@ const shiftKey = (date: unknown, time: unknown): string => {
 /** `rows` must not contain the candidate; they are added here with `me.marks`. */
 export function computeRankExtras(
   rows: MarksGroup[],
-  me: { examDate: string; examTime: string; marks: number; hasState: boolean }
+  me: { examDate: string; examTime: string; marks: number; hasState: boolean; hasPostCategory: boolean }
 ): RankExtras {
   const valid = rows.filter(r => r.marks !== null && Number.isFinite(Number(r.marks)) && r.n > 0);
 
-  let state: RankExtras['state'] = null;
-  if (me.hasState) {
-    const same = valid.filter(r => r.same_state);
-    const higher = same.reduce((a, r) => a + (Number(r.marks) > me.marks + 0.0001 ? r.n : 0), 0);
-    state = { rank: higher + 1, total: same.reduce((a, r) => a + r.n, 0) + 1 };
-  }
+  const rankAmong = (same: MarksGroup[]) => ({
+    rank: same.reduce((a, r) => a + (Number(r.marks) > me.marks + 0.0001 ? r.n : 0), 0) + 1,
+    total: same.reduce((a, r) => a + r.n, 0) + 1,
+  });
+  const state = me.hasState ? rankAmong(valid.filter(r => r.same_state)) : null;
+  const postCategory = me.hasPostCategory ? rankAmong(valid.filter(r => r.same_type && r.same_category)) : null;
 
   const myKey = shiftKey(me.examDate, me.examTime);
-  if (!myKey) return { state, normalized: null };
+  if (!myKey) return { state, postCategory, normalized: null };
 
   const byShift = new Map<string, Map<number, number>>();
   const add = (key: string, marks: number, n: number) => {
@@ -103,7 +106,7 @@ export function computeRankExtras(
     if (s.total >= MIN_SHIFT_CANDIDATES) shifts.set(key, s);
   }
   const mine = shifts.get(myKey);
-  if (!mine || shifts.size < 2) return { state, normalized: null };
+  if (!mine || shifts.size < 2) return { state, postCategory, normalized: null };
 
   const myMarks = round(me.marks, 4);
   const p = mine.points.find(x => x.marks === myMarks)!.p;
@@ -113,6 +116,7 @@ export function computeRankExtras(
 
   return {
     state,
+    postCategory,
     normalized: {
       marks: round(all.reduce((a, s) => a + marksAt(s, p), 0) / all.length, 2),
       rank: higher + 1,
