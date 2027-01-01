@@ -1,6 +1,20 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import {
+  IconAlertTriangle,
+  IconCalendar,
+  IconCheck,
+  IconCheckCircle,
+  IconClock,
+  IconCopy,
+  IconGift,
+  IconRotateCcw,
+  IconShield,
+  IconSparkles,
+  IconTarget,
+  IconXCircle,
+} from '../_components/ToolIcons';
 
 interface YmdDate {
   y: number;
@@ -308,6 +322,10 @@ export default function AgeCalculatorClient() {
     const dobMs = toUtcMs(parsedDob);
     const latestMs = toUtcMs(latestAllowedDob);
     const earliestMs = toUtcMs(earliestAllowedDob);
+    const spanMs = Math.max(MS_PER_DAY, latestMs - earliestMs);
+    // Map DOB position onto 10%..90% green zone (with 0..10% overage, 90..100% underage)
+    const rawPct = 10 + ((dobMs - earliestMs) / spanMs) * 80;
+    const markerPct = Math.max(3, Math.min(97, Number(rawPct.toFixed(1))));
 
     if (dobMs > latestMs) {
       const short = calculateExactDiff(latestAllowedDob, parsedDob);
@@ -316,6 +334,7 @@ export default function AgeCalculatorClient() {
         effectiveMaxYears,
         earliestAllowedDob,
         latestAllowedDob,
+        markerPct,
         detail: `Too young by ${fmtCompactYmd(short.years, short.months, short.days)}.`,
       };
     }
@@ -327,6 +346,7 @@ export default function AgeCalculatorClient() {
         effectiveMaxYears,
         earliestAllowedDob,
         latestAllowedDob,
+        markerPct,
         detail: `Above upper age limit by ${fmtCompactYmd(over.years, over.months, over.days)}.`,
       };
     }
@@ -337,6 +357,7 @@ export default function AgeCalculatorClient() {
       effectiveMaxYears,
       earliestAllowedDob,
       latestAllowedDob,
+      markerPct,
       detail: `${fmtCompactYmd(left.years, left.months, left.days)} buffer remaining before upper age limit.`,
     };
   }, [checkEnabled, parsedDob, parsedAsOn, result, minYears, minMonths, maxYears, relaxationYears]);
@@ -378,9 +399,14 @@ export default function AgeCalculatorClient() {
       <section className="cbt-tool-card">
         <div className="cbt-tool-grid-2">
           {/* LEFT: Inputs & Exam Eligibility */}
-          <div className="cbt-tool-stack">
+          <div className="cbt-tool-stack cbt-tool-sticky-col">
             <div className="cbt-tool-subpanel">
-              <div className="cbt-tool-subpanel-title">Enter Dates</div>
+              <div className="cbt-tool-subpanel-title">
+                <span className="cbt-tool-subpanel-title-left">
+                  <IconCalendar size={14} />
+                  <span>Enter Dates</span>
+                </span>
+              </div>
               <div className="cbt-tool-stack" style={{ gap: 12 }}>
                 <div className="cbt-tool-field">
                   <label className="cbt-tool-label" htmlFor="age-dob">
@@ -435,7 +461,10 @@ export default function AgeCalculatorClient() {
             {/* Government Exam Eligibility Checker */}
             <div className="cbt-tool-subpanel">
               <div className="cbt-tool-subpanel-title">
-                <span>Govt Exam Eligibility Checker</span>
+                <span className="cbt-tool-subpanel-title-left">
+                  <IconTarget size={14} />
+                  <span>Govt Exam Eligibility</span>
+                </span>
                 <label className="cbt-tool-check" style={{ textTransform: 'none', letterSpacing: 0 }}>
                   <input
                     type="checkbox"
@@ -554,11 +583,11 @@ export default function AgeCalculatorClient() {
           <div className="cbt-tool-stack">
             {errorMsg ? (
               <div className="cbt-tool-alert cbt-tool-alert--err" role="alert">
-                <span>⚠️</span>
+                <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />
                 <span>{errorMsg}</span>
               </div>
             ) : !result || !parsedDob || !parsedAsOn ? (
-              <div className="cbt-tool-subpanel" style={{ textAlign: 'center', padding: 36 }}>
+              <div className="cbt-tool-subpanel" style={{ textAlign: 'center', padding: 40 }}>
                 <p style={{ fontSize: '0.92rem', color: '#64748b' }}>Select your Date of Birth and cutoff date to see your exact age.</p>
               </div>
             ) : (
@@ -584,7 +613,7 @@ export default function AgeCalculatorClient() {
                   </div>
                 </div>
 
-                {/* Eligibility Result Card */}
+                {/* Eligibility Result Card + Visual DOB Window Gauge */}
                 {eligibility && (
                   <div
                     className={`cbt-tool-alert ${
@@ -595,23 +624,47 @@ export default function AgeCalculatorClient() {
                           : 'cbt-tool-alert--err'
                     }`}
                   >
-                    <span style={{ fontSize: '1.15rem' }}>
-                      {eligibility.status === 'eligible' ? '✅' : eligibility.status === 'underage' ? '⏳' : '❌'}
+                    <span className="cbt-tool-alert-icon">
+                      {eligibility.status === 'eligible' ? (
+                        <IconCheckCircle size={20} />
+                      ) : eligibility.status === 'underage' ? (
+                        <IconClock size={20} />
+                      ) : (
+                        <IconXCircle size={20} />
+                      )}
                     </span>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 0 }}>
                       <strong>
                         {eligibility.status === 'eligible'
-                          ? 'ELIGIBLE (Within Age Limit)'
+                          ? 'Eligible — Within Official Age Limit'
                           : eligibility.status === 'underage'
-                            ? 'NOT ELIGIBLE YET (Underage)'
-                            : 'NOT ELIGIBLE (Overage)'}
+                            ? 'Not Eligible Yet — Underage'
+                            : 'Not Eligible — Above Upper Age Limit'}
                       </strong>
                       <span>{eligibility.detail}</span>
-                      <span style={{ fontSize: '0.78rem', opacity: 0.9 }}>
-                        Allowed DOB range ({minYears}y{minMonths > 0 ? ` ${minMonths}m` : ''}–{eligibility.effectiveMaxYears}y):{' '}
-                        <strong>{formatDisplay(eligibility.earliestAllowedDob)}</strong> to{' '}
-                        <strong>{formatDisplay(eligibility.latestAllowedDob)}</strong>
-                      </span>
+                      <div className="cbt-tool-range-viz">
+                        <div className="cbt-tool-range-track">
+                          <div className="cbt-tool-range-zone" />
+                          <div
+                            className="cbt-tool-range-marker"
+                            style={{
+                              left: `${eligibility.markerPct}%`,
+                              backgroundColor:
+                                eligibility.status === 'eligible'
+                                  ? '#059669'
+                                  : eligibility.status === 'underage'
+                                    ? '#d97706'
+                                    : '#dc2626',
+                            }}
+                            title={`Your DOB: ${formatDisplay(parsedDob)}`}
+                          />
+                        </div>
+                        <div className="cbt-tool-range-labels">
+                          <span>{formatDisplay(eligibility.earliestAllowedDob)}</span>
+                          <span>Allowed Window ({minYears}y{minMonths > 0 ? ` ${minMonths}m` : ''}–{eligibility.effectiveMaxYears}y)</span>
+                          <span>{formatDisplay(eligibility.latestAllowedDob)}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -645,43 +698,63 @@ export default function AgeCalculatorClient() {
                 </div>
 
                 {/* Next Birthday Card */}
-                <div className="cbt-tool-subpanel" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                  <div>
-                    <div className="cbt-tool-subpanel-title" style={{ marginBottom: 4 }}>🎂 Next Birthday Countdown</div>
-                    {result.nextBday.isToday ? (
-                      <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#047857' }}>
-                        Happy {result.nextBday.turningAge}th Birthday!
+                <div className="cbt-tool-subpanel" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                    <div>
+                      <div className="cbt-tool-subpanel-title" style={{ marginBottom: 4 }}>
+                        <span className="cbt-tool-subpanel-title-left">
+                          <IconGift size={14} />
+                          <span>Next Birthday Countdown</span>
+                        </span>
                       </div>
-                    ) : (
-                      <div style={{ fontSize: '0.9rem', color: '#334155' }}>
-                        Turning <strong>{result.nextBday.turningAge}</strong> on{' '}
-                        <strong>{formatDisplay(result.nextBday.nextDate)}</strong> ({getWeekdayName(result.nextBday.nextDate)})
-                      </div>
-                    )}
+                      {result.nextBday.isToday ? (
+                        <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#047857' }}>
+                          Happy {result.nextBday.turningAge}th Birthday!
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '0.9rem', color: '#334155' }}>
+                          Turning <strong>{result.nextBday.turningAge}</strong> on{' '}
+                          <strong>{formatDisplay(result.nextBday.nextDate)}</strong> ({getWeekdayName(result.nextBday.nextDate)})
+                        </div>
+                      )}
+                    </div>
+                    <span className={`cbt-tool-badge ${result.nextBday.isToday ? 'cbt-tool-badge--ok' : 'cbt-tool-badge--info'}`} style={{ fontSize: '0.8rem', padding: '6px 12px' }}>
+                      {result.nextBday.isToday
+                        ? 'Today!'
+                        : `${result.nextBday.monthsLeft}m ${result.nextBday.remDaysLeft}d (${result.nextBday.daysLeft}d)`}
+                    </span>
                   </div>
-                  <span className="cbt-tool-badge cbt-tool-badge--info" style={{ fontSize: '0.82rem', padding: '6px 12px' }}>
-                    {result.nextBday.isToday
-                      ? '🎉 Today!'
-                      : `${result.nextBday.monthsLeft}m ${result.nextBday.remDaysLeft}d (${result.nextBday.daysLeft} days)`}
-                  </span>
+                  {!result.nextBday.isToday && (
+                    <div className="cbt-tool-size-track" style={{ height: 7 }}>
+                      <div
+                        className="cbt-tool-size-fill"
+                        style={{
+                          width: `${Math.max(4, Math.min(98, Math.round(((365 - Math.min(365, result.nextBday.daysLeft)) / 365) * 100)))}%`,
+                          background: 'linear-gradient(90deg, #0044cc 0%, #38bdf8 100%)',
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Actions */}
                 <div className="cbt-tool-btn-row">
                   <button
                     type="button"
-                    className="cbt-tool-btn cbt-tool-btn--primary"
+                    className={`cbt-tool-btn ${copied ? 'cbt-tool-btn--success' : 'cbt-tool-btn--primary'}`}
                     onClick={() => void handleCopySummary()}
                     style={{ flex: 1 }}
                   >
-                    {copied ? '✅ Copied Result!' : '📋 Copy Age Summary'}
+                    {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+                    <span>{copied ? 'Copied Summary!' : 'Copy Age Summary'}</span>
                   </button>
                   <button
                     type="button"
                     className="cbt-tool-btn cbt-tool-btn--secondary"
-                    onClick={() => setAsOnStr(getLocalTodayIso())}
+                    onClick={() => todayIso && setAsOnStr(todayIso)}
                   >
-                    Reset to Today
+                    <IconRotateCcw size={15} />
+                    <span>Reset to Today</span>
                   </button>
                 </div>
               </>
@@ -726,22 +799,28 @@ export default function AgeCalculatorClient() {
       {/* Info & FAQ */}
       <section className="cbt-tool-info-grid">
         <div className="cbt-tool-info-box">
-          <h3>📅 Exact Calendar Precision</h3>
+          <div className="cbt-tool-info-icon"><IconCalendar size={18} /></div>
+          <h3>Exact Calendar Precision</h3>
           <p>Calculates exact leap years (29 Feb), varying month lengths (28/29/30/31), and UTC-safe day totals without timezone shifts.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>🎯 Cutoff Date Presets</h3>
+          <div className="cbt-tool-info-icon"><IconTarget size={18} /></div>
+          <h3>Cutoff Date Presets</h3>
           <p>Instantly verify your age as on 01 January, 01 July, or 01 August — the most common cutoff dates in SSC, RRB, UPSC &amp; banking forms.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>✅ Category Relaxation Ready</h3>
+          <div className="cbt-tool-info-icon"><IconSparkles size={18} /></div>
+          <h3>Category Relaxation Ready</h3>
           <p>Check your effective upper age limit with standard relaxation presets for OBC (+3), SC/ST (+5), and PwBD (+10/+13/+15) categories.</p>
         </div>
       </section>
 
       <section className="cbt-tool-card">
         <div className="cbt-tool-card-header">
-          <h2 className="cbt-tool-card-title">Frequently Asked Questions</h2>
+          <h2 className="cbt-tool-card-title">
+            <IconShield size={18} />
+            <span>Frequently Asked Questions</span>
+          </h2>
         </div>
         <div className="cbt-tool-faq-list">
           <details className="cbt-tool-faq-item">

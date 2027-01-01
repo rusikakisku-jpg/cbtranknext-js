@@ -18,6 +18,26 @@ import {
   type SizeUnit,
 } from '../_lib/image-utils';
 import { downloadBlob } from '../_lib/pdf-builder';
+import {
+  IconAlertTriangle,
+  IconCheckCircle,
+  IconDownload,
+  IconFlipH,
+  IconFlipV,
+  IconImage,
+  IconInfo,
+  IconMove,
+  IconPen,
+  IconRotateCcw,
+  IconRotateCw,
+  IconShield,
+  IconSliders,
+  IconSparkles,
+  IconSwap,
+  IconTarget,
+  IconTrash,
+  IconUpload,
+} from '../_components/ToolIcons';
 
 const BG_SWATCHES = [
   { color: '#ffffff', label: 'White' },
@@ -502,7 +522,8 @@ export default function PhotoResizerClient() {
               className={`cbt-tool-tab${mode === 'photo' ? ' is-active' : ''}`}
               onClick={() => handleModeChange('photo')}
             >
-              📷 Passport Photo
+              <IconImage size={16} />
+              <span>Passport Photo</span>
             </button>
             <button
               type="button"
@@ -511,7 +532,8 @@ export default function PhotoResizerClient() {
               className={`cbt-tool-tab${mode === 'signature' ? ' is-active' : ''}`}
               onClick={() => handleModeChange('signature')}
             >
-              ✍️ Signature
+              <IconPen size={16} />
+              <span>Signature</span>
             </button>
           </div>
 
@@ -529,7 +551,8 @@ export default function PhotoResizerClient() {
                 className="cbt-tool-btn cbt-tool-btn--danger cbt-tool-btn--sm"
                 onClick={handleResetAll}
               >
-                Remove
+                <IconTrash size={14} />
+                <span>Remove</span>
               </button>
             </div>
           )}
@@ -561,8 +584,8 @@ export default function PhotoResizerClient() {
         </div>
 
         {errorMsg && (
-          <div className="cbt-tool-alert cbt-tool-alert--err" style={{ marginBottom: 14 }} role="alert">
-            <span>⚠️</span>
+          <div className="cbt-tool-alert cbt-tool-alert--err" style={{ marginBottom: 16 }} role="alert">
+            <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -600,31 +623,40 @@ export default function PhotoResizerClient() {
               }
             }}
           >
-            <div className="cbt-tool-dropzone-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
+            <div className="cbt-tool-dropzone-icon">
+              <IconUpload size={28} />
             </div>
             <div className="cbt-tool-dropzone-title">
               Upload your {mode === 'photo' ? 'Passport Photo' : 'Signature Image'}
             </div>
             <div className="cbt-tool-dropzone-sub">
-              Drag &amp; drop here or click to browse. Supports JPG, JPEG, PNG, WEBP, BMP (up to 25 MB). Everything runs safely inside your browser.
+              Drag &amp; drop here or click to browse. Processed locally in your browser with zero uploads.
             </div>
-            <span className="cbt-tool-btn cbt-tool-btn--primary cbt-tool-btn--sm" style={{ marginTop: 4 }}>
-              Choose {mode === 'photo' ? 'Photo' : 'Signature'} File
+            <div className="cbt-tool-format-row">
+              <span className="cbt-tool-format-pill">JPG</span>
+              <span className="cbt-tool-format-pill">JPEG</span>
+              <span className="cbt-tool-format-pill">PNG</span>
+              <span className="cbt-tool-format-pill">WEBP</span>
+              <span className="cbt-tool-format-pill">MAX 25 MB</span>
+            </div>
+            <span className="cbt-tool-btn cbt-tool-btn--primary" style={{ marginTop: 6 }}>
+              <IconUpload size={16} />
+              <span>Choose {mode === 'photo' ? 'Photo' : 'Signature'} File</span>
             </span>
           </div>
         ) : (
           <>
             {/* File Info Bar */}
             <div className="cbt-tool-file-bar">
-              <div>
-                <div className="cbt-tool-file-name">{sourceFile?.name}</div>
-                <div className="cbt-tool-file-meta">
-                  Original: {sourceMeta.w} × {sourceMeta.h} px • {formatBytes(sourceMeta.size)}
+              <div className="cbt-tool-file-bar-left">
+                <span className="cbt-tool-file-icon">
+                  {mode === 'photo' ? <IconImage size={18} /> : <IconPen size={18} />}
+                </span>
+                <div>
+                  <div className="cbt-tool-file-name">{sourceFile?.name}</div>
+                  <div className="cbt-tool-file-meta">
+                    Original: {sourceMeta.w} × {sourceMeta.h} px • {formatBytes(sourceMeta.size)}
+                  </div>
                 </div>
               </div>
               {statusBadge && <span className={`cbt-tool-badge ${statusBadge.cls}`}>{statusBadge.text}</span>}
@@ -632,7 +664,7 @@ export default function PhotoResizerClient() {
 
             <div className="cbt-tool-grid-2">
               {/* LEFT: Previews + Download */}
-              <div className="cbt-tool-stack">
+              <div className="cbt-tool-stack cbt-tool-sticky-col">
                 <div className="cbt-tool-grid-preview">
                   {/* Original */}
                   <div className="cbt-tool-preview-box">
@@ -649,9 +681,9 @@ export default function PhotoResizerClient() {
                   </div>
 
                   {/* Output (interactive drag to reposition) */}
-                  <div className="cbt-tool-preview-box">
+                  <div className="cbt-tool-preview-box cbt-tool-preview-box--output">
                     <div className="cbt-tool-preview-head">
-                      <span>Resized Output</span>
+                      <span style={{ color: '#0044cc' }}>Resized Output</span>
                       <span>{isProcessing ? 'Updating...' : output ? formatBytes(output.sizeBytes) : '—'}</span>
                     </div>
                     <div
@@ -663,6 +695,12 @@ export default function PhotoResizerClient() {
                       title={fitMode !== 'stretch' ? 'Drag to reposition image' : undefined}
                     >
                       {output && <img src={output.url} alt="Resized output preview" />}
+                      {fitMode !== 'stretch' && (
+                        <span className="cbt-tool-drag-hint">
+                          <IconMove size={12} />
+                          <span>Drag to adjust</span>
+                        </span>
+                      )}
                     </div>
                     <div className="cbt-tool-meta-list">
                       <span><strong>{targetWidthPx}×{targetHeightPx}</strong> px</span>
@@ -677,15 +715,9 @@ export default function PhotoResizerClient() {
                   </div>
                 </div>
 
-                {fitMode !== 'stretch' && (
-                  <p style={{ fontSize: '0.78rem', color: '#64748b', textAlign: 'center' }}>
-                    💡 Tip: Drag directly on the <strong>Resized Output</strong> preview to adjust framing &amp; crop position.
-                  </p>
-                )}
-
                 {format === 'image/png' && autoSizeEnabled && (
                   <div className="cbt-tool-alert cbt-tool-alert--warn">
-                    <span>ℹ️</span>
+                    <IconInfo size={18} className="cbt-tool-alert-icon" />
                     <span>
                       PNG is lossless, so strict KB targets work best with <strong>JPEG</strong> or <strong>WEBP</strong>. Switch format to JPEG for SSC/RRB/IBPS portals.
                     </span>
@@ -694,7 +726,7 @@ export default function PhotoResizerClient() {
 
                 {output && autoSizeEnabled && format !== 'image/png' && sizeKb < minKb - 0.5 && (
                   <div className="cbt-tool-alert cbt-tool-alert--warn">
-                    <span>ℹ️</span>
+                    <IconInfo size={18} className="cbt-tool-alert-icon" />
                     <span>
                       Output is {sizeKb.toFixed(1)} KB (below {minKb} KB minimum) even at max quality because the dimensions are small. Try raising <strong>DPI</strong> or dimensions slightly.
                     </span>
@@ -703,7 +735,7 @@ export default function PhotoResizerClient() {
 
                 {output && autoSizeEnabled && format !== 'image/png' && sizeKb > maxKb + 0.5 && (
                   <div className="cbt-tool-alert cbt-tool-alert--err">
-                    <span>⚠️</span>
+                    <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />
                     <span>
                       Even at minimum JPEG quality, output is {sizeKb.toFixed(1)} KB (above {maxKb} KB). Reduce dimensions or DPI slightly, or enable Grayscale to shrink further.
                     </span>
@@ -718,18 +750,24 @@ export default function PhotoResizerClient() {
                     disabled={!output || isProcessing}
                     onClick={handleDownload}
                   >
-                    ⬇️ Download {mode === 'photo' ? 'Photo' : 'Signature'} ({output ? formatBytes(output.sizeBytes) : '...'})
+                    <IconDownload size={18} />
+                    <span className="cbt-tool-tabular">
+                      Download {mode === 'photo' ? 'Photo' : 'Signature'} ({output ? formatBytes(output.sizeBytes) : '...'})
+                    </span>
                   </button>
                 </div>
 
                 {/* Transform & Quick Adjust */}
                 <div className="cbt-tool-subpanel">
                   <div className="cbt-tool-subpanel-title">
-                    <span>Crop, Rotate &amp; Zoom</span>
+                    <span className="cbt-tool-subpanel-title-left">
+                      <IconSliders size={14} />
+                      <span>Crop, Rotate &amp; Zoom</span>
+                    </span>
                     <button
                       type="button"
                       className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm"
-                      style={{ padding: '4px 9px', fontSize: '0.73rem' }}
+                      style={{ padding: '4px 10px', minHeight: 28, fontSize: '0.73rem' }}
                       onClick={() => {
                         setZoom(1);
                         setPanX(0);
@@ -746,18 +784,22 @@ export default function PhotoResizerClient() {
                     </button>
                   </div>
 
-                  <div className="cbt-tool-btn-row" style={{ marginBottom: 12 }}>
+                  <div className="cbt-tool-btn-row" style={{ marginBottom: 14 }}>
                     <button type="button" className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm" onClick={() => setRotation((r) => (r + 270) % 360)}>
-                      ↺ Rotate L
+                      <IconRotateCcw size={14} />
+                      <span>Rotate L</span>
                     </button>
                     <button type="button" className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm" onClick={() => setRotation((r) => (r + 90) % 360)}>
-                      ↻ Rotate R
+                      <IconRotateCw size={14} />
+                      <span>Rotate R</span>
                     </button>
                     <button type="button" className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm" onClick={() => setFlipH((v) => !v)}>
-                      ⇄ Flip H
+                      <IconFlipH size={14} />
+                      <span>Flip H</span>
                     </button>
                     <button type="button" className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm" onClick={() => setFlipV((v) => !v)}>
-                      ⇅ Flip V
+                      <IconFlipV size={14} />
+                      <span>Flip V</span>
                     </button>
                   </div>
 
@@ -805,14 +847,18 @@ export default function PhotoResizerClient() {
               <div className="cbt-tool-stack">
                 <div className="cbt-tool-subpanel">
                   <div className="cbt-tool-subpanel-title">
-                    <span>Dimensions &amp; Resolution</span>
+                    <span className="cbt-tool-subpanel-title-left">
+                      <IconImage size={14} />
+                      <span>Dimensions &amp; Resolution</span>
+                    </span>
                     <button
                       type="button"
                       className="cbt-tool-btn cbt-tool-btn--secondary cbt-tool-btn--sm"
-                      style={{ padding: '4px 9px', fontSize: '0.73rem' }}
+                      style={{ padding: '4px 10px', minHeight: 28, fontSize: '0.73rem' }}
                       onClick={handleSwapDimensions}
                     >
-                      ⇄ Swap W/H
+                      <IconSwap size={13} />
+                      <span>Swap W/H</span>
                     </button>
                   </div>
 
@@ -1150,15 +1196,18 @@ export default function PhotoResizerClient() {
       {/* Feature Highlights */}
       <section className="cbt-tool-info-grid">
         <div className="cbt-tool-info-box">
-          <h3>🔒 100% Private &amp; Secure</h3>
+          <div className="cbt-tool-info-icon"><IconShield size={18} /></div>
+          <h3>100% Private &amp; Secure</h3>
           <p>Your passport photo and signature are never uploaded to any server. All resizing, cropping, and compression happen inside your own browser.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>🎯 Exact KB + DPI Metadata</h3>
+          <div className="cbt-tool-info-icon"><IconTarget size={18} /></div>
+          <h3>Exact KB + DPI Metadata</h3>
           <p>Auto binary-search compression hits strict exam KB limits cleanly, and writes exact 200 or 300 DPI metadata into JPEG headers.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>✍️ Clean Signature Paper Mode</h3>
+          <div className="cbt-tool-info-icon"><IconSparkles size={18} /></div>
+          <h3>Clean Signature Paper Mode</h3>
           <p>Took a signature photo on your phone with grey shadows? Turn on Clean White Paper mode to instantly get a crisp white background.</p>
         </div>
       </section>
@@ -1166,7 +1215,10 @@ export default function PhotoResizerClient() {
       {/* FAQs */}
       <section className="cbt-tool-card">
         <div className="cbt-tool-card-header">
-          <h2 className="cbt-tool-card-title">Frequently Asked Questions</h2>
+          <h2 className="cbt-tool-card-title">
+            <IconCheckCircle size={18} />
+            <span>Frequently Asked Questions</span>
+          </h2>
         </div>
         <div className="cbt-tool-faq-list">
           <details className="cbt-tool-faq-item">

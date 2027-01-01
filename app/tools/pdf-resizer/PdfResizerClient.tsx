@@ -9,6 +9,20 @@ import {
   parsePageRange,
   type PdfJpegPageInput,
 } from '../_lib/pdf-builder';
+import {
+  IconAlertTriangle,
+  IconCheckCircle,
+  IconDownload,
+  IconFileText,
+  IconInfo,
+  IconLayers,
+  IconShield,
+  IconSliders,
+  IconTarget,
+  IconTrash,
+  IconUpload,
+  IconZap,
+} from '../_components/ToolIcons';
 
 type CompressionPreset = 'extreme' | 'recommended' | 'high' | 'target' | 'custom';
 type PageFitMode = 'original' | 'a4';
@@ -448,7 +462,7 @@ export default function PdfResizerClient() {
     <>
       <section className="cbt-tool-card">
         <div className="cbt-tool-alert cbt-tool-alert--info" style={{ marginBottom: 16 }}>
-          <span>ℹ️</span>
+          <IconInfo size={18} className="cbt-tool-alert-icon" />
           <span>
             <strong>How it works:</strong> This tool renders each page securely inside your browser and rebuilds an optimized PDF. Ideal for scanned certificates, marksheets, caste/income docs &amp; application forms. Note: searchable text inside the PDF becomes image-based after compression.
           </span>
@@ -456,7 +470,7 @@ export default function PdfResizerClient() {
 
         {errorMsg && (
           <div className="cbt-tool-alert cbt-tool-alert--err" style={{ marginBottom: 16 }} role="alert">
-            <span>⚠️</span>
+            <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -497,32 +511,38 @@ export default function PdfResizerClient() {
               }
             }}
           >
-            <div className="cbt-tool-dropzone-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="12" y1="18" x2="12" y2="12" />
-                <polyline points="9 15 12 12 15 15" />
-              </svg>
+            <div className="cbt-tool-dropzone-icon">
+              <IconUpload size={28} />
             </div>
             <div className="cbt-tool-dropzone-title">
               {isLoadingMeta ? 'Reading PDF metadata...' : 'Upload your PDF Document'}
             </div>
             <div className="cbt-tool-dropzone-sub">
-              Drag &amp; drop a PDF here or click to browse (up to 50 MB). Your documents stay 100% private on your device.
+              Drag &amp; drop a PDF here or click to browse. Your marksheets &amp; certificates stay 100% private on your device.
             </div>
-            <span className="cbt-tool-btn cbt-tool-btn--primary cbt-tool-btn--sm" style={{ marginTop: 4 }}>
-              {isLoadingMeta ? 'Loading...' : 'Choose PDF File'}
+            <div className="cbt-tool-format-row">
+              <span className="cbt-tool-format-pill">PDF</span>
+              <span className="cbt-tool-format-pill">MAX 50 MB</span>
+              <span className="cbt-tool-format-pill">LOCAL ONLY</span>
+            </div>
+            <span className="cbt-tool-btn cbt-tool-btn--primary" style={{ marginTop: 6 }}>
+              <IconUpload size={16} />
+              <span>{isLoadingMeta ? 'Loading...' : 'Choose PDF File'}</span>
             </span>
           </div>
         ) : (
           <div className="cbt-tool-stack" style={{ gap: 18 }}>
             {/* File Info Bar */}
             <div className="cbt-tool-file-bar">
-              <div>
-                <div className="cbt-tool-file-name">📄 {pdfFile.name}</div>
-                <div className="cbt-tool-file-meta">
-                  Original Size: <strong>{formatBytes(pdfFile.size)}</strong> • Total Pages: <strong>{totalPages}</strong>
+              <div className="cbt-tool-file-bar-left">
+                <span className="cbt-tool-file-icon" style={{ color: '#059669' }}>
+                  <IconFileText size={18} />
+                </span>
+                <div>
+                  <div className="cbt-tool-file-name">{pdfFile.name}</div>
+                  <div className="cbt-tool-file-meta">
+                    Original Size: <strong>{formatBytes(pdfFile.size)}</strong> • Total Pages: <strong>{totalPages}</strong>
+                  </div>
                 </div>
               </div>
               <div className="cbt-tool-btn-row">
@@ -539,14 +559,15 @@ export default function PdfResizerClient() {
                   className="cbt-tool-btn cbt-tool-btn--danger cbt-tool-btn--sm"
                   onClick={() => void handleReset()}
                 >
-                  Remove
+                  <IconTrash size={14} />
+                  <span>Remove</span>
                 </button>
               </div>
             </div>
 
             {totalPages > 40 && (
               <div className="cbt-tool-alert cbt-tool-alert--warn">
-                <span>⚠️</span>
+                <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />
                 <span>
                   This PDF has {totalPages} pages. Compressing all pages in-browser may take a little longer on mobile devices — consider using a page range (e.g., <code>1-10</code>).
                 </span>
@@ -554,9 +575,14 @@ export default function PdfResizerClient() {
             )}
 
             {/* Compression Profile Selector */}
-            <div className="cbt-tool-grid-2">
+            <div className="cbt-tool-grid-2-eq">
               <div className="cbt-tool-subpanel">
-                <div className="cbt-tool-subpanel-title">Compression Mode</div>
+                <div className="cbt-tool-subpanel-title">
+                  <span className="cbt-tool-subpanel-title-left">
+                    <IconTarget size={14} />
+                    <span>Compression Mode</span>
+                  </span>
+                </div>
                 <div className="cbt-tool-preset-bar" style={{ marginBottom: 12 }}>
                   <button
                     type="button"
@@ -671,7 +697,12 @@ export default function PdfResizerClient() {
               </div>
 
               <div className="cbt-tool-subpanel">
-                <div className="cbt-tool-subpanel-title">Page &amp; Color Settings</div>
+                <div className="cbt-tool-subpanel-title">
+                  <span className="cbt-tool-subpanel-title-left">
+                    <IconSliders size={14} />
+                    <span>Page &amp; Color Settings</span>
+                  </span>
+                </div>
                 <div className="cbt-tool-stack" style={{ gap: 12 }}>
                   <div className="cbt-tool-row-2">
                     <div className="cbt-tool-field">
@@ -734,7 +765,8 @@ export default function PdfResizerClient() {
                 onClick={() => void handleCompress()}
                 style={{ flex: 1 }}
               >
-                {isCompressing ? 'Compressing PDF...' : '⚡ Compress & Resize PDF'}
+                <IconZap size={18} />
+                <span>{isCompressing ? 'Compressing PDF...' : 'Compress & Resize PDF'}</span>
               </button>
               {isCompressing && (
                 <button
@@ -753,10 +785,10 @@ export default function PdfResizerClient() {
               <div className="cbt-tool-stack" style={{ gap: 6 }}>
                 <div className="cbt-tool-label">
                   <span>{progressText}</span>
-                  <span>{progressPct}%</span>
+                  <span className="cbt-tool-tabular">{progressPct}%</span>
                 </div>
                 <div className="cbt-tool-progress-wrap" role="progressbar" aria-valuenow={progressPct} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="cbt-tool-progress-fill" style={{ width: `${progressPct}%` }} />
+                  <div className={`cbt-tool-progress-fill${isCompressing ? ' is-animated' : ''}`} style={{ width: `${progressPct}%` }} />
                 </div>
               </div>
             )}
@@ -781,9 +813,26 @@ export default function PdfResizerClient() {
                   </div>
                 </div>
 
+                {savedPct > 0 && (
+                  <div className="cbt-tool-size-bar">
+                    <div className="cbt-tool-label">
+                      <span>Compressed Footprint</span>
+                      <span className="cbt-tool-label-hint">
+                        {Math.max(1, 100 - savedPct)}% of original size
+                      </span>
+                    </div>
+                    <div className="cbt-tool-size-track">
+                      <div
+                        className="cbt-tool-size-fill"
+                        style={{ width: `${Math.max(4, Math.min(100, 100 - savedPct))}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {savedPct <= 0 && (
                   <div className="cbt-tool-alert cbt-tool-alert--warn">
-                    <span>ℹ️</span>
+                    <IconInfo size={18} className="cbt-tool-alert-icon" />
                     <span>
                       Your original PDF is already very small/optimized ({formatBytes(pdfFile.size)}). Try <strong>Extreme</strong> mode, switch to <strong>Grayscale</strong>, or lower DPI if you need a smaller output.
                     </span>
@@ -792,7 +841,7 @@ export default function PdfResizerClient() {
 
                 {result.hitTarget === false && (
                   <div className="cbt-tool-alert cbt-tool-alert--warn">
-                    <span>ℹ️</span>
+                    <IconInfo size={18} className="cbt-tool-alert-icon" />
                     <span>
                       Could not reach ≤ {targetKb} KB without making pages unreadable. Best achieved: <strong>{formatBytes(result.sizeBytes)}</strong>. Try switching to <strong>Grayscale</strong> or keeping fewer pages via Page Range.
                     </span>
@@ -801,7 +850,7 @@ export default function PdfResizerClient() {
 
                 {result.hitTarget === true && (
                   <div className="cbt-tool-alert cbt-tool-alert--ok">
-                    <span>✅</span>
+                    <IconCheckCircle size={18} className="cbt-tool-alert-icon" />
                     <span>
                       Target reached! Your PDF is <strong>{formatBytes(result.sizeBytes)}</strong> (under {targetKb} KB) using {result.dpiUsed} DPI &amp; {Math.round(result.qualityUsed * 100)}% quality.
                     </span>
@@ -822,7 +871,8 @@ export default function PdfResizerClient() {
                   onClick={handleDownload}
                   style={{ width: '100%' }}
                 >
-                  ⬇️ Download Compressed PDF ({formatBytes(result.sizeBytes)})
+                  <IconDownload size={18} />
+                  <span className="cbt-tool-tabular">Download Compressed PDF ({formatBytes(result.sizeBytes)})</span>
                 </button>
 
                 {result.thumbnails.length > 0 && (
@@ -849,15 +899,18 @@ export default function PdfResizerClient() {
       {/* Highlights */}
       <section className="cbt-tool-info-grid">
         <div className="cbt-tool-info-box">
-          <h3>🔒 Zero Server Uploads</h3>
+          <div className="cbt-tool-info-icon"><IconShield size={18} /></div>
+          <h3>Zero Server Uploads</h3>
           <p>Your marksheets, Aadhaar, caste certificates, and admit cards are compressed locally in your browser — never uploaded anywhere.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>🎯 Auto Target KB Mode</h3>
+          <div className="cbt-tool-info-icon"><IconTarget size={18} /></div>
+          <h3>Auto Target KB Mode</h3>
           <p>Need a certificate under 100 KB, 200 KB, or 500 KB for an exam form? Pick the limit and let the optimizer find the best DPI &amp; quality.</p>
         </div>
         <div className="cbt-tool-info-box">
-          <h3>📑 Page Range &amp; A4 Fit</h3>
+          <div className="cbt-tool-info-icon"><IconLayers size={18} /></div>
+          <h3>Page Range &amp; A4 Fit</h3>
           <p>Select only specific pages (like <code>1-2</code>) and standardize mixed scans onto clean A4 pages in a single click.</p>
         </div>
       </section>
@@ -865,7 +918,10 @@ export default function PdfResizerClient() {
       {/* FAQ */}
       <section className="cbt-tool-card">
         <div className="cbt-tool-card-header">
-          <h2 className="cbt-tool-card-title">Frequently Asked Questions</h2>
+          <h2 className="cbt-tool-card-title">
+            <IconCheckCircle size={18} />
+            <span>Frequently Asked Questions</span>
+          </h2>
         </div>
         <div className="cbt-tool-faq-list">
           <details className="cbt-tool-faq-item">
