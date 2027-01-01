@@ -222,7 +222,6 @@ export default function AgeCalculatorClient() {
   const [dobStr, setDobStr] = useState<string>('2002-05-15');
   const [asOnStr, setAsOnStr] = useState<string>('');
   const [todayIso, setTodayIso] = useState<string>('');
-  const [todayYear, setTodayYear] = useState<number>(2027);
   const [copied, setCopied] = useState<boolean>(false);
 
   // Exam eligibility checker state
@@ -250,7 +249,6 @@ export default function AgeCalculatorClient() {
     } else {
       setAsOnStr(localToday);
     }
-    setTodayYear(new Date().getFullYear());
   }, []);
 
   const handleExamPreset = (id: string) => {
@@ -386,14 +384,6 @@ export default function AgeCalculatorClient() {
     }
   };
 
-  const cutoffChips = [
-    { label: 'Today', value: todayIso },
-    { label: `01 Jan ${todayYear}`, value: `${todayYear}-01-01` },
-    { label: `01 Jul ${todayYear}`, value: `${todayYear}-07-01` },
-    { label: `01 Aug ${todayYear}`, value: `${todayYear}-08-01` },
-    { label: `01 Jan ${todayYear + 1}`, value: `${todayYear + 1}-01-01` },
-  ];
-
   return (
     <>
       <section className="cbt-tool-card">
@@ -438,22 +428,6 @@ export default function AgeCalculatorClient() {
                     max="2200-12-31"
                     onChange={(e) => setAsOnStr(e.target.value)}
                   />
-                </div>
-
-                <div className="cbt-tool-field">
-                  <span className="cbt-tool-label">Quick Exam Cutoff Dates</span>
-                  <div className="cbt-tool-preset-bar" style={{ marginBottom: 0 }}>
-                    {cutoffChips.map((chip) => (
-                      <button
-                        key={chip.label}
-                        type="button"
-                        className={`cbt-tool-chip${Boolean(chip.value) && asOnStr === chip.value ? ' is-active' : ''}`}
-                        onClick={() => chip.value && setAsOnStr(chip.value)}
-                      >
-                        {chip.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </div>
             </div>
