@@ -384,6 +384,13 @@
   border: 1px solid #e2e8f0;
 }
 
+.cbt-tool-hub-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
 .cbt-tool-hub-card h2 {
   font-size: 1.24rem;
   font-weight: 800;
@@ -392,7 +399,7 @@
   margin-bottom: 8px;
 }
 
-.cbt-tool-hub-card > p {
+.cbt-tool-hub-body > p {
   font-size: 0.9rem;
   line-height: 1.6;
   color: #475569;
@@ -1924,10 +1931,174 @@
     border-radius: 16px;
   }
 
-  .cbt-tool-hub-grid,
+  .cbt-tool-switcher {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 6px;
+    border-radius: 16px;
+    overflow-x: visible;
+  }
+
+  .cbt-tool-switch-link {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-size: 0.88rem;
+  }
+
+  .cbt-tool-switch-link:not(.is-active) {
+    position: relative;
+  }
+
+  .cbt-tool-switch-link::after {
+    content: '';
+    margin-left: auto;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    opacity: 0.45;
+    flex-shrink: 0;
+  }
+
+  .cbt-tool-switch-link.is-active::after {
+    opacity: 0.9;
+  }
+
+  /* Hub Tools: Crisp Native-Style Mobile List View */
+  .cbt-tool-hub-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: var(--t-surface);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 18px;
+    box-shadow: var(--t-shadow-md);
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+
+  .cbt-tool-hub-card {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 13px;
+    padding: 15px 14px;
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #ffffff;
+  }
+
+  .cbt-tool-hub-card:last-child {
+    border-bottom: none;
+  }
+
+  .cbt-tool-hub-card::before {
+    top: 10px;
+    bottom: 10px;
+    left: 0;
+    right: auto;
+    width: 3.5px;
+    height: auto;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .cbt-tool-hub-card:hover {
+    transform: none;
+    box-shadow: none;
+    background: #f8fbff;
+  }
+
+  .cbt-tool-hub-card:active {
+    background: #eff6ff;
+  }
+
+  .cbt-tool-hub-top {
+    margin-bottom: 0;
+  }
+
+  .cbt-tool-hub-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+  }
+
+  .cbt-tool-hub-tag,
+  .cbt-tool-hub-features,
+  .cbt-tool-hub-pills {
+    display: none;
+  }
+
+  .cbt-tool-hub-body h2 {
+    font-size: 0.98rem;
+    margin-bottom: 3px;
+    line-height: 1.25;
+  }
+
+  .cbt-tool-hub-body > p {
+    font-size: 0.8rem;
+    line-height: 1.42;
+    margin-bottom: 0;
+    color: #64748b;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .cbt-tool-hub-cta {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 11px;
+    position: static;
+  }
+
+  .cbt-tool-hub-cta span {
+    display: none;
+  }
+
+  /* Make entire mobile list row tappable */
+  .cbt-tool-hub-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  /* More Tools section: matching compact list view */
+  .cbt-tool-more-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .cbt-tool-more-link {
+    border: none;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 0;
+    padding: 13px 14px;
+    background: #ffffff;
+  }
+
+  .cbt-tool-more-link:last-child {
+    border-bottom: none;
+  }
+
+  .cbt-tool-more-link:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
   .cbt-tool-steps-grid,
   .cbt-tool-info-grid,
-  .cbt-tool-more-grid,
   .cbt-tool-grid-preview,
   .cbt-tool-compare-grid,
   .cbt-tool-row-2 {

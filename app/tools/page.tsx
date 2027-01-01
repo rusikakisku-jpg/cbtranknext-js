@@ -73,35 +73,37 @@ export default function ToolsHubPage() {
               </div>
               <span className="cbt-tool-hub-tag">Image Tool</span>
             </div>
-            <h2>Photo &amp; Signature Resizer</h2>
-            <p>
-              Resize, crop, enhance, and compress passport photos and signatures to exact official exam dimensions and KB limits.
-            </p>
-            <ul className="cbt-tool-hub-features">
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>One-click SSC, RRB, IBPS, UPSC, NTA &amp; PAN presets</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Auto target KB compression + 200/300 DPI metadata</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Clean White Paper enhancer for phone signatures</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Optional Name &amp; Date of Photo (DOP) strip</span>
-              </li>
-            </ul>
-            <div className="cbt-tool-hub-pills">
-              <span className="cbt-tool-micro-pill">20–50 KB</span>
-              <span className="cbt-tool-micro-pill">10–20 KB</span>
-              <span className="cbt-tool-micro-pill">200 DPI</span>
-              <span className="cbt-tool-micro-pill">JPG / PNG</span>
+            <div className="cbt-tool-hub-body">
+              <h2>Photo &amp; Signature Resizer</h2>
+              <p>
+                Resize, crop, enhance, and compress passport photos and signatures to exact official exam dimensions and KB limits.
+              </p>
+              <ul className="cbt-tool-hub-features">
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>One-click SSC, RRB, IBPS, UPSC, NTA &amp; PAN presets</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Auto target KB compression + 200/300 DPI metadata</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Clean White Paper enhancer for phone signatures</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Optional Name &amp; Date of Photo (DOP) strip</span>
+                </li>
+              </ul>
+              <div className="cbt-tool-hub-pills">
+                <span className="cbt-tool-micro-pill">20–50 KB</span>
+                <span className="cbt-tool-micro-pill">10–20 KB</span>
+                <span className="cbt-tool-micro-pill">200 DPI</span>
+                <span className="cbt-tool-micro-pill">JPG / PNG</span>
+              </div>
             </div>
-            <Link href="/tools/photo-resizer" className="cbt-tool-hub-cta">
+            <Link href="/tools/photo-resizer" className="cbt-tool-hub-cta" aria-label="Open Photo and Signature Resizer">
               <span>Open Photo &amp; Sign Resizer</span>
               <IconArrowRight size={16} />
             </Link>
@@ -114,35 +116,37 @@ export default function ToolsHubPage() {
               </div>
               <span className="cbt-tool-hub-tag">PDF Tool</span>
             </div>
-            <h2>PDF Resizer &amp; Compressor</h2>
-            <p>
-              Shrink scanned marksheets, certificates, and application PDFs to meet strict government portal upload limits.
-            </p>
-            <ul className="cbt-tool-hub-features">
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Auto target limits: ≤ 100KB, 200KB, 500KB, 1MB</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Extreme, Balanced, High Quality &amp; Custom DPI</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Grayscale mode &amp; Fit to A4 standard page</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Extract &amp; compress specific page ranges</span>
-              </li>
-            </ul>
-            <div className="cbt-tool-hub-pills">
-              <span className="cbt-tool-micro-pill">≤ 100 KB</span>
-              <span className="cbt-tool-micro-pill">≤ 200 KB</span>
-              <span className="cbt-tool-micro-pill">A4 Fit</span>
-              <span className="cbt-tool-micro-pill">Grayscale</span>
+            <div className="cbt-tool-hub-body">
+              <h2>PDF Resizer &amp; Compressor</h2>
+              <p>
+                Shrink scanned marksheets, certificates, and application PDFs to meet strict government portal upload limits.
+              </p>
+              <ul className="cbt-tool-hub-features">
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Auto target limits: ≤ 100KB, 200KB, 500KB, 1MB</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Extreme, Balanced, High Quality &amp; Custom DPI</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Grayscale mode &amp; Fit to A4 standard page</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Extract &amp; compress specific page ranges</span>
+                </li>
+              </ul>
+              <div className="cbt-tool-hub-pills">
+                <span className="cbt-tool-micro-pill">≤ 100 KB</span>
+                <span className="cbt-tool-micro-pill">≤ 200 KB</span>
+                <span className="cbt-tool-micro-pill">A4 Fit</span>
+                <span className="cbt-tool-micro-pill">Grayscale</span>
+              </div>
             </div>
-            <Link href="/tools/pdf-resizer" className="cbt-tool-hub-cta">
+            <Link href="/tools/pdf-resizer" className="cbt-tool-hub-cta" aria-label="Open PDF Resizer">
               <span>Open PDF Resizer</span>
               <IconArrowRight size={16} />
             </Link>
@@ -155,35 +159,37 @@ export default function ToolsHubPage() {
               </div>
               <span className="cbt-tool-hub-tag">Date Tool</span>
             </div>
-            <h2>Age Calculator</h2>
-            <p>
-              Calculate your exact age in years, months, days, weeks &amp; seconds on any official exam cutoff date.
-            </p>
-            <ul className="cbt-tool-hub-features">
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Exact leap-year &amp; UTC-safe calendar math</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Quick 01 Jan, 01 Jul &amp; 01 Aug cutoff buttons</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>SSC, RRB, UPSC &amp; IBPS eligibility checker</span>
-              </li>
-              <li>
-                <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
-                <span>Category relaxation &amp; allowed DOB range gauge</span>
-              </li>
-            </ul>
-            <div className="cbt-tool-hub-pills">
-              <span className="cbt-tool-micro-pill">Y / M / D</span>
-              <span className="cbt-tool-micro-pill">OBC / SC-ST</span>
-              <span className="cbt-tool-micro-pill">DOB Window</span>
-              <span className="cbt-tool-micro-pill">Milestones</span>
+            <div className="cbt-tool-hub-body">
+              <h2>Age Calculator</h2>
+              <p>
+                Calculate your exact age in years, months, days, weeks &amp; seconds on any official exam cutoff date.
+              </p>
+              <ul className="cbt-tool-hub-features">
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Exact leap-year &amp; UTC-safe calendar math</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Quick 01 Jan, 01 Jul &amp; 01 Aug cutoff buttons</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>SSC, RRB, UPSC &amp; IBPS eligibility checker</span>
+                </li>
+                <li>
+                  <span className="cbt-tool-hub-check"><IconCheck size={11} /></span>
+                  <span>Category relaxation &amp; allowed DOB range gauge</span>
+                </li>
+              </ul>
+              <div className="cbt-tool-hub-pills">
+                <span className="cbt-tool-micro-pill">Y / M / D</span>
+                <span className="cbt-tool-micro-pill">OBC / SC-ST</span>
+                <span className="cbt-tool-micro-pill">DOB Window</span>
+                <span className="cbt-tool-micro-pill">Milestones</span>
+              </div>
             </div>
-            <Link href="/tools/age-calculator" className="cbt-tool-hub-cta">
+            <Link href="/tools/age-calculator" className="cbt-tool-hub-cta" aria-label="Open Age Calculator">
               <span>Open Age Calculator</span>
               <IconArrowRight size={16} />
             </Link>
