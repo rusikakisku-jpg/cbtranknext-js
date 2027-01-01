@@ -6,6 +6,8 @@
 
 .cbt-tool-shell {
   width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse 80% 420px at 50% -80px, rgba(37, 99, 235, 0.085), transparent 70%),
     linear-gradient(180deg, #f5f8ff 0%, #f8fafc 420px, #f8fafc 100%);
@@ -561,6 +563,9 @@
   box-shadow: var(--t-shadow-md);
   margin-bottom: 22px;
   animation: cbtToolFadeUp 0.35s var(--t-ease);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .cbt-tool-card-header {
@@ -789,6 +794,8 @@
   border-radius: 16px;
   padding: 16px;
   transition: border-color 0.18s var(--t-ease);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cbt-tool-subpanel:hover {
@@ -822,6 +829,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cbt-tool-row-2 {
@@ -852,7 +861,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .cbt-tool-label-hint {
@@ -1896,11 +1906,18 @@
 
 @media (max-width: 640px) {
   .cbt-tool-wrap {
-    padding: 12px 12px 56px;
+    padding: 12px 12px 52px;
   }
 
   .cbt-tool-topbar {
     margin-bottom: 12px;
+  }
+
+  .cbt-tool-breadcrumb {
+    white-space: normal;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    font-size: 0.8rem;
   }
 
   /* Clean mobile view: hide hero banner & 4-item top switcher */
@@ -1910,19 +1927,50 @@
   }
 
   .cbt-tool-card {
-    padding: 16px;
+    padding: 14px;
     border-radius: 16px;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
+  }
+
+  .cbt-tool-card-header {
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    gap: 8px;
+  }
+
+  .cbt-tool-card-title {
+    font-size: 1rem;
   }
 
   .cbt-tool-subpanel {
-    padding: 14px;
-    border-radius: 14px;
+    padding: 12px;
+    border-radius: 13px;
+  }
+
+  .cbt-tool-subpanel-title {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    margin-bottom: 10px;
   }
 
   .cbt-tool-dropzone {
-    padding: 34px 16px;
+    padding: 28px 14px;
+    border-radius: 15px;
+    gap: 10px;
+  }
+
+  .cbt-tool-dropzone-icon {
+    width: 56px;
+    height: 56px;
     border-radius: 16px;
+  }
+
+  .cbt-tool-dropzone-title {
+    font-size: 1.05rem;
+  }
+
+  .cbt-tool-dropzone-sub {
+    font-size: 0.84rem;
   }
 
   /* Hub Tools: Crisp Native-Style Mobile List View */
@@ -1931,18 +1979,18 @@
     gap: 0;
     background: var(--t-surface);
     border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 18px;
+    border-radius: 16px;
     box-shadow: var(--t-shadow-md);
     overflow: hidden;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
 
   .cbt-tool-hub-card {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) 36px;
+    grid-template-columns: 44px minmax(0, 1fr) 34px;
     align-items: center;
-    gap: 13px;
-    padding: 15px 14px;
+    gap: 12px;
+    padding: 14px 12px 14px 14px;
     border: none;
     border-bottom: 1px solid #e2e8f0;
     border-radius: 0;
@@ -1979,9 +2027,9 @@
   }
 
   .cbt-tool-hub-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 13px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
   }
 
   .cbt-tool-hub-tag,
@@ -1991,28 +2039,25 @@
   }
 
   .cbt-tool-hub-body h2 {
-    font-size: 0.98rem;
+    font-size: 0.96rem;
     margin-bottom: 3px;
-    line-height: 1.25;
+    line-height: 1.28;
   }
 
   .cbt-tool-hub-body > p {
-    font-size: 0.8rem;
-    line-height: 1.42;
+    font-size: 0.79rem;
+    line-height: 1.44;
     margin-bottom: 0;
     color: #64748b;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .cbt-tool-hub-cta {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    border-radius: 11px;
+    border-radius: 10px;
     position: static;
+    min-height: 34px;
   }
 
   .cbt-tool-hub-cta span {
@@ -2039,7 +2084,7 @@
     border: none;
     border-bottom: 1px solid #e2e8f0;
     border-radius: 0;
-    padding: 13px 14px;
+    padding: 13px 12px;
     background: #ffffff;
   }
 
@@ -2062,6 +2107,11 @@
 
   .cbt-tool-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cbt-tool-stat-box {
+    padding: 13px 10px;
   }
 
   /* Prevent iOS Safari zoom on input focus */
@@ -2069,6 +2119,7 @@
   .cbt-tool-select {
     font-size: 16px;
     min-height: 44px;
+    padding: 9px 11px;
   }
 
   .cbt-tool-tabs {
@@ -2078,34 +2129,75 @@
   }
 
   .cbt-tool-tab {
-    padding: 10px 8px;
-    font-size: 0.83rem;
+    padding: 9px 8px;
+    font-size: 0.82rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
   }
 
-  /* Smooth single-row chip scroll on narrow phones */
+  /* Wrap preset chips cleanly so ALL options show without clipping */
   .cbt-tool-preset-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 4px;
-    margin-right: -4px;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .cbt-tool-preset-bar::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 7px;
+    margin-bottom: 14px;
   }
 
   .cbt-tool-chip {
-    flex-shrink: 0;
+    padding: 7px 11px;
+    font-size: 0.77rem;
+    min-height: 34px;
+    white-space: normal;
+  }
+
+  /* Prevent long button labels from breaking mobile width */
+  .cbt-tool-btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.28;
+  }
+
+  .cbt-tool-btn--lg {
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    min-height: 46px;
+  }
+
+  .cbt-tool-btn-row {
+    width: 100%;
   }
 
   .cbt-tool-btn-row .cbt-tool-btn {
     flex: 1 1 auto;
+    min-width: 0;
   }
 
+  /* File bar stacks cleanly on narrow screens */
+  .cbt-tool-file-bar {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .cbt-tool-file-bar .cbt-tool-btn-row {
+    width: 100%;
+  }
+
+  /* Keep preview stage comfortable on phones */
+  .cbt-tool-canvas-stage {
+    min-height: 190px;
+    max-height: 290px;
+    padding: 8px;
+  }
+
+  .cbt-tool-canvas-stage img {
+    max-height: 260px;
+  }
+
+  /* Age calculator responsive polish */
   .cbt-tool-age-hero {
-    padding: 22px 14px;
+    padding: 20px 12px;
+    border-radius: 16px;
   }
 
   .cbt-tool-age-ymd {
@@ -2114,21 +2206,52 @@
 
   .cbt-tool-age-unit {
     padding: 12px 6px;
-    border-radius: 13px;
+    border-radius: 12px;
+  }
+
+  .cbt-tool-range-labels {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+
+  .cbt-tool-range-labels span:nth-child(2) {
+    order: 3;
+    width: 100%;
+    text-align: center;
+  }
+
+  .cbt-tool-faq-item summary {
+    padding: 13px 14px;
+    font-size: 0.87rem;
+  }
+
+  .cbt-tool-faq-body {
+    padding: 0 14px 14px;
+    font-size: 0.83rem;
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 480px) {
   .cbt-tool-row-3 {
     grid-template-columns: 1fr;
-  }
-
-  .cbt-tool-stats-grid {
-    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .cbt-tool-milestone-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .cbt-tool-stats-grid,
+  .cbt-tool-milestone-grid {
     grid-template-columns: 1fr;
+  }
+
+  .cbt-tool-age-num {
+    font-size: 1.65rem;
   }
 }
 

@@ -7,10 +7,7 @@ import {
   IconCheck,
   IconFileText,
   IconImage,
-  IconShield,
-  IconSmartphone,
   IconSparkles,
-  IconZap,
 } from './_components/ToolIcons';
 
 export const metadata: Metadata = {
@@ -225,24 +222,6 @@ export default function ToolsHubPage() {
                 <p>Get clean, watermark-free files ready for direct upload to any government exam portal.</p>
               </div>
             </div>
-          </div>
-        </section>
-
-        <section className="cbt-tool-info-grid">
-          <div className="cbt-tool-info-box">
-            <div className="cbt-tool-info-icon"><IconShield size={18} /></div>
-            <h3>100% Privacy Guaranteed</h3>
-            <p>All image resizing, PDF compression, and age calculations execute locally in your browser. Zero documents are uploaded or stored.</p>
-          </div>
-          <div className="cbt-tool-info-box">
-            <div className="cbt-tool-info-icon"><IconSmartphone size={18} /></div>
-            <h3>Built for Mobile &amp; Desktop</h3>
-            <p>Ergonomic touch controls, smooth horizontal preset scrolling, and crisp layouts across phones, tablets, laptops, and desktops.</p>
-          </div>
-          <div className="cbt-tool-info-box">
-            <div className="cbt-tool-info-icon"><IconZap size={18} /></div>
-            <h3>No Sign-Up, No Watermarks</h3>
-            <p>Every utility is completely free with unlimited usage and clean output files tailored for Indian competitive exams.</p>
           </div>
         </section>
       </ToolsShell>
