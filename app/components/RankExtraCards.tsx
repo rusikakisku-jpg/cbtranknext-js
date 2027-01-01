@@ -42,7 +42,7 @@ export default function RankExtraCards({ query, state, stateLabel, postLabel }: 
           <div className="rank-metric-card card-category" style={{ ...card, flexBasis: '100%' }}>
             <span className="rank-card-label">🏅 {postLabel || 'Post'} + Category Rank</span>
             <div className="rank-card-value rank-val-category">
-              #{postCategory.rank}<span className="rank-card-total"> / {postCategory.total}</span>
+              {postCategory.rank}<span className="rank-card-total"> / {postCategory.total}</span>
             </div>
             <span className="rank-subtag rank-subtag-category">{String(query?.sub_type || '')} · {String(query?.category || '')}</span>
           </div>
@@ -51,7 +51,7 @@ export default function RankExtraCards({ query, state, stateLabel, postLabel }: 
           <div className="rank-metric-card card-shift" style={card}>
             <span className="rank-card-label">📍 {stateLabel.replace(/zones$/i, 'Zone')} Rank</span>
             <div className="rank-card-value rank-val-shift">
-              #{stateRank.rank}<span className="rank-card-total"> / {stateRank.total}</span>
+              {stateRank.rank}<span className="rank-card-total"> / {stateRank.total}</span>
             </div>
             <span className="rank-subtag rank-subtag-category">{state}</span>
           </div>
@@ -65,7 +65,7 @@ export default function RankExtraCards({ query, state, stateLabel, postLabel }: 
             <div className="rank-metric-card card-gender" style={card}>
               <span className="rank-card-label">📈 Normalized Rank (Est.)</span>
               <div className="rank-card-value rank-val-gender">
-                #{normalized.rank}<span className="rank-card-total"> / {normalized.total}</span>
+                {normalized.rank}<span className="rank-card-total"> / {normalized.total}</span>
               </div>
             </div>
           </>

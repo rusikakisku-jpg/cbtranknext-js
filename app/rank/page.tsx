@@ -429,7 +429,7 @@ export default function RankPage() {
                   <div className="rank-metric-card card-overall">
                     <span className="rank-card-label">🥇 Overall Rank</span>
                     <div className="rank-card-value rank-val-overall">
-                      {loadingRank && !liveRank ? '...' : `#${liveRank ? liveRank.overallRank : overallRank}`}
+                      {loadingRank && !liveRank ? '...' : `${liveRank ? liveRank.overallRank : overallRank}`}
                       <span className="rank-card-total">
                         {' / '}{liveRank ? liveRank.totalOverall : totalOverall}
                       </span>
@@ -439,7 +439,7 @@ export default function RankPage() {
                   <div className="rank-metric-card card-shift">
                     <span className="rank-card-label">⏱️ Shift Rank</span>
                     <div className="rank-card-value rank-val-shift">
-                      {loadingRank && !liveRank ? '...' : `#${liveRank ? liveRank.shiftRank : shiftRank}`}
+                      {loadingRank && !liveRank ? '...' : `${liveRank ? liveRank.shiftRank : shiftRank}`}
                       <span className="rank-card-total">
                         {' / '}{liveRank ? liveRank.totalShift : totalShift}
                       </span>
@@ -449,7 +449,7 @@ export default function RankPage() {
                   <div className="rank-metric-card card-category">
                     <span className="rank-card-label">👥 Category Rank</span>
                     <div className="rank-card-value rank-val-category">
-                      {loadingRank && !liveRank ? '...' : `#${liveRank ? liveRank.categoryRank : categoryRank}`}
+                      {loadingRank && !liveRank ? '...' : `${liveRank ? liveRank.categoryRank : categoryRank}`}
                       <span className="rank-card-total">
                         {' / '}{liveRank ? liveRank.totalCategory : totalCategory}
                       </span>
@@ -464,7 +464,7 @@ export default function RankPage() {
                   <div className="rank-metric-card card-gender">
                     <span className="rank-card-label">🚻 Gender Rank</span>
                     <div className="rank-card-value rank-val-gender">
-                      {loadingRank && (!liveRank || !liveRank.genderRank) ? '...' : `#${liveRank && liveRank.genderRank ? liveRank.genderRank : genderRank}`}
+                      {loadingRank && (!liveRank || !liveRank.genderRank) ? '...' : `${liveRank && liveRank.genderRank ? liveRank.genderRank : genderRank}`}
                       <span className="rank-card-total">
                         {' / '}{liveRank && liveRank.totalGender ? liveRank.totalGender : totalGender}
                       </span>
@@ -481,7 +481,7 @@ export default function RankPage() {
                     <div className="rank-metric-card card-category" style={{ gridColumn: '1 / -1' }}>
                       <span className="rank-card-label">🎯 {formData.custom_fields.subTypeLabel} Rank</span>
                       <div className="rank-card-value rank-val-category">
-                        {`#${liveRank.subTypeRank}`}
+                        {`${liveRank.subTypeRank}`}
                         <span className="rank-card-total">
                           {' / '}{liveRank.totalSubType || liveRank.subTypeRank}
                         </span>
