@@ -332,7 +332,8 @@ export default function PdfResizerClient() {
           { dpi: 56, quality: 0.18 },
         ];
 
-        let best: { bytes: Uint8Array; dpi: number; quality: number; thumbs: Array<{ pageNum: number; dataUrl: string }> } | null = null;
+        let best: { bytes: Uint8Array; dpi: number; quality: number } | null = null;
+        let bestThumbs: Array<{ pageNum: number; dataUrl: string }> = [];
         let hitTarget = false;
 
         for (let idx = 0; idx < attempts.length; idx++) {
@@ -342,19 +343,23 @@ export default function PdfResizerClient() {
           const out = await renderAndBuild(doc, selectedPages, att.dpi, att.quality, {
             colorMode,
             pageFit,
-            captureThumbs: idx === 0 || (best === null),
+            captureThumbs: idx === 0 || best === null,
             progressBase,
             progressSpan,
             stageLabel: `Optimizing for ≤ ${targetKb} KB (pass ${idx + 1}/${attempts.length})`,
             title: cleanTitle,
           });
 
+          if (out.thumbnails.length > 0) {
+            bestThumbs = out.thumbnails;
+          }
+
           if (!best || out.bytes.length < best.bytes.length) {
-            best = { bytes: out.bytes, dpi: att.dpi, quality: att.quality, thumbs: out.thumbnails.length > 0 ? out.thumbnails : best?.thumbs || [] };
+            best = { bytes: out.bytes, dpi: att.dpi, quality: att.quality };
           }
 
           if (out.bytes.length <= targetBytes) {
-            best = { bytes: out.bytes, dpi: att.dpi, quality: att.quality, thumbs: out.thumbnails.length > 0 ? out.thumbnails : best.thumbs };
+            best = { bytes: out.bytes, dpi: att.dpi, quality: att.quality };
             hitTarget = true;
             break;
           }
@@ -371,7 +376,7 @@ export default function PdfResizerClient() {
           dpiUsed: best.dpi,
           qualityUsed: best.quality,
           hitTarget,
-          thumbnails: best.thumbs,
+          thumbnails: bestThumbs,
           durationMs: Math.round(performance.now() - startedAt),
         });
       } else {
