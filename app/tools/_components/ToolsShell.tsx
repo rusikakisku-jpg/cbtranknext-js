@@ -244,7 +244,13 @@ export default function ToolsShell({
             {children}
 
             <div className="cbt-tool-ad-bottom no-print" aria-label="Advertisement">
-              <AdSlot placement="calculator_bottom" format="horizontal" className="cbt-tool-adslot-inline" />
+              {/* Desktop: high-bid horizontal leaderboard | Mobile: high-RPM 300x250 rectangle */}
+              <div className="cbt-tool-ad-desk-only">
+                <AdSlot placement="calculator_bottom" format="horizontal" className="cbt-tool-adslot-inline" />
+              </div>
+              <div className="cbt-tool-ad-mob-only">
+                <AdSlot placement="result_after_scorecard" format="rectangle" className="cbt-tool-adslot-inline" />
+              </div>
             </div>
 
             {active !== 'hub' && (
@@ -299,14 +305,18 @@ export default function ToolsShell({
             )}
 
             <div className="cbt-tool-ad-mobile no-print" aria-label="Advertisement">
-              <AdSlot placement="blog_after_content" format="auto" className="cbt-tool-adslot-inline" />
+              <AdSlot placement="blog_after_content" format="rectangle" className="cbt-tool-adslot-inline" />
             </div>
           </div>
 
           <aside className="cbt-tool-ad-rail no-print" aria-label="Advertisement Sidebar">
+            {/* Unit 1: Above-the-fold 300x250 rectangle (scrolls naturally so Unit 2 never clips on 768px laptops) */}
+            <div className="cbt-tool-ad-rail-top">
+              <AdSlot placement="blog_sidebar_top" format="rectangle" className="cbt-tool-adslot-rail" />
+            </div>
+            {/* Unit 2: Sticky high-RPM 300x600 vertical skyscraper — stays 100% visible while scrolling */}
             <div className="cbt-tool-ad-rail-sticky">
-              <AdSlot placement="blog_sidebar_top" format="auto" className="cbt-tool-adslot-rail" />
-              <AdSlot placement="blog_sidebar_sticky" format="vertical" className="cbt-tool-adslot-rail" />
+              <AdSlot placement="blog_sidebar_sticky" format="vertical" className="cbt-tool-adslot-rail cbt-tool-adslot-rail--tall" />
             </div>
           </aside>
         </div>
