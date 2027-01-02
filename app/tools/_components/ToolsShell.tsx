@@ -257,9 +257,9 @@ export default function ToolsShell({
             {children}
 
             <div className="cbt-tool-ad-bottom no-print" aria-label="Advertisement">
-              {/* Desktop: high-bid horizontal leaderboard | Mobile: high-RPM 300x250 rectangle */}
+              {/* Desktop: unique horizontal unit 2800558075 | Mobile: high-RPM 300x250 unit 4303457411 */}
               <div className="cbt-tool-ad-desk-only">
-                <AdSlot placement="calculator_bottom" format="horizontal" className="cbt-tool-adslot-inline" />
+                <AdSlot placement="calculator_after_form" format="horizontal" className="cbt-tool-adslot-inline" />
               </div>
               <div className="cbt-tool-ad-mob-only">
                 <AdSlot placement="result_after_scorecard" format="rectangle" className="cbt-tool-adslot-inline" />
@@ -353,18 +353,19 @@ export default function ToolsShell({
             )}
 
             <div className="cbt-tool-ad-mobile no-print" aria-label="Advertisement">
-              <AdSlot placement="blog_after_content" format="rectangle" className="cbt-tool-adslot-inline" />
+              {/* Mobile bottom: unique horizontal/auto unit 2800558075 (no pool collision with 4303457411 above) */}
+              <AdSlot placement="home_top_mobile" format="auto" className="cbt-tool-adslot-inline" />
             </div>
           </div>
 
           <aside className="cbt-tool-ad-rail no-print" aria-label="Advertisement Sidebar">
-            {/* Unit 1: High-fill above-the-fold 300x250 display rectangle (scrolls naturally) */}
+            {/* Unit 1: Unique square/rectangle unit 4303457411 (compact 300x250 above the fold, scrolls naturally) */}
             <div className="cbt-tool-ad-rail-top">
               <AdSlot placement="blog_sidebar_top" format="rectangle" className="cbt-tool-adslot-rail" />
             </div>
-            {/* Unit 2: Sticky high-fill 300x250 display rectangle (stays visible on scroll across all screen heights) */}
+            {/* Unit 2: Unique sidebar unit 8138760649 with auto format (max fill: 300x250 / 300x300 / 300x600) */}
             <div className="cbt-tool-ad-rail-sticky">
-              <AdSlot placement="calculator_sidebar" format="rectangle" className="cbt-tool-adslot-rail" />
+              <AdSlot placement="blog_sidebar_sticky" format="auto" className="cbt-tool-adslot-rail" />
             </div>
           </aside>
         </div>

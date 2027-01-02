@@ -2888,12 +2888,12 @@ html[data-cbt-ads="off"] .cbt-tool-ad-mobile {
 
 @media (max-width: 1279px) and (min-width: 1024px) {
   .cbt-tool-ad-layout {
-    grid-template-columns: minmax(0, 1fr) 260px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     gap: 18px;
   }
 
   .cbt-tool-ad-rail {
-    width: 260px;
+    width: 300px;
   }
 
   .cbt-tool-hub-grid {
