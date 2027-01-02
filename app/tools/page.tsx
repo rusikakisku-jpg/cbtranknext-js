@@ -3,9 +3,9 @@ import ToolsShell from './_components/ToolsShell';
 import ToolsHubClient from './ToolsHubClient';
 
 export const metadata: Metadata = {
-  title: 'Free Exam Utility Tools — Photo, PDF, Signature & Age Tools',
+  title: '30 Free Exam Utility Tools — PDF, Photo, Signature & Calculators',
   description:
-    '14 free browser-based utility tools for SSC, RRB, IBPS, UPSC & State PSC forms: Photo & Signature Resizer, Merge Photo+Sign, Bulk Image Compressor, Increase KB, Image to PDF, PDF Resizer, PDF to JPG, Merge/Split PDF, Passport Sheet Maker, Signature Generator, Converter, DPI/EXIF Cleaner, Photo Editor & Age Calculator.',
+    '30 free browser-based tools for SSC, RRB, IBPS, UPSC & daily use: 15 PDF tools (Compress, Merge, Split, Organize, Rotate, Sign, Watermark, Page Numbers, N-Up, PDF to Text, Text to PDF), Photo/Sign tools, and Scientific, Marks, EMI, SIP, GST, BMI, Unit & Age Calculators.',
   alternates: {
     canonical: 'https://cbtrank.com/tools',
   },

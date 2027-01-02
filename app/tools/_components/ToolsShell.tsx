@@ -3,20 +3,29 @@ import '../tools.css';
 import {
   IconArrowRight,
   IconBarChart,
+  IconCalculator,
   IconCalendar,
   IconCrop,
+  IconDollar,
   IconFilePlus,
   IconFileText,
   IconGrid,
+  IconHash,
+  IconHeart,
   IconHome,
   IconImage,
+  IconLayers,
+  IconMaximize,
   IconMerge,
   IconMinimize,
   IconPen,
+  IconPercent,
   IconPrinter,
   IconRefresh,
+  IconRotateCw,
   IconScissors,
   IconShield,
+  IconType,
 } from './ToolIcons';
 
 export type ToolKey =
@@ -34,7 +43,23 @@ export type ToolKey =
   | 'image-converter'
   | 'dpi-checker'
   | 'passport-sheet'
-  | 'photo-editor';
+  | 'photo-editor'
+  | 'organize-pdf'
+  | 'rotate-pdf'
+  | 'sign-pdf'
+  | 'watermark-pdf'
+  | 'add-page-numbers'
+  | 'pdf-n-up'
+  | 'pdf-to-text'
+  | 'increase-pdf-size'
+  | 'pdf-metadata'
+  | 'text-to-pdf'
+  | 'scientific-calculator'
+  | 'percentage-calculator'
+  | 'emi-calculator'
+  | 'bmi-calculator'
+  | 'unit-converter'
+  | 'date-calculator';
 
 interface ToolsShellProps {
   active: ToolKey;
@@ -165,6 +190,22 @@ const TOOL_LINKS: Array<{
     accent: 'amber',
     Icon: IconCalendar,
   },
+  { key: 'organize-pdf', href: '/tools/organize-pdf', label: 'Organize PDF Pages', desc: 'Reorder, rotate, duplicate & delete visually', accent: 'emerald', Icon: IconLayers },
+  { key: 'rotate-pdf', href: '/tools/rotate-pdf', label: 'Rotate PDF', desc: 'Losslessly rotate PDF pages 90°/180°/270°', accent: 'emerald', Icon: IconRotateCw },
+  { key: 'sign-pdf', href: '/tools/sign-pdf', label: 'Sign PDF', desc: 'Draw/type/upload signature & place on any page', accent: 'emerald', Icon: IconPen },
+  { key: 'watermark-pdf', href: '/tools/watermark-pdf', label: 'Watermark PDF', desc: 'Stamp diagonal text watermarks on PDF pages', accent: 'emerald', Icon: IconType },
+  { key: 'add-page-numbers', href: '/tools/add-page-numbers', label: 'Add Page Numbers', desc: 'Number PDF pages cleanly with custom position', accent: 'emerald', Icon: IconHash },
+  { key: 'pdf-n-up', href: '/tools/pdf-n-up', label: 'Multiple Pages Per Sheet', desc: 'Print 2, 4, 6 or 9 PDF pages on 1 A4 sheet', accent: 'emerald', Icon: IconPrinter },
+  { key: 'pdf-to-text', href: '/tools/pdf-to-text', label: 'PDF to Text', desc: 'Extract selectable text & download as .txt', accent: 'emerald', Icon: IconFileText },
+  { key: 'increase-pdf-size', href: '/tools/increase-pdf-size', label: 'Increase PDF Size in KB', desc: 'Safely pad small PDFs up to target KB limit', accent: 'emerald', Icon: IconMaximize },
+  { key: 'pdf-metadata', href: '/tools/pdf-metadata', label: 'PDF Metadata Editor', desc: 'Edit or strip Title, Author, Subject & Keywords', accent: 'emerald', Icon: IconShield },
+  { key: 'text-to-pdf', href: '/tools/text-to-pdf', label: 'Text to PDF', desc: 'Turn plain notes into paginated A4/Letter PDF', accent: 'emerald', Icon: IconFilePlus },
+  { key: 'scientific-calculator', href: '/tools/scientific-calculator', label: 'Scientific Calculator', desc: 'Basic + scientific keypad with history log', accent: 'amber', Icon: IconCalculator },
+  { key: 'percentage-calculator', href: '/tools/percentage-calculator', label: 'Percentage & Marks Calculator', desc: '%, negative marking, CGPA↔% & discount', accent: 'amber', Icon: IconPercent },
+  { key: 'emi-calculator', href: '/tools/emi-calculator', label: 'EMI, SIP, Interest & GST', desc: 'Loan EMI, SIP returns, SI/CI & GST slabs', accent: 'amber', Icon: IconDollar },
+  { key: 'bmi-calculator', href: '/tools/bmi-calculator', label: 'BMI & Calorie Calculator', desc: 'BMI gauge, BMR, TDEE, ideal weight & water', accent: 'amber', Icon: IconHeart },
+  { key: 'unit-converter', href: '/tools/unit-converter', label: 'Unit Converter', desc: 'Length, weight, area, temp, data, speed & time', accent: 'amber', Icon: IconRefresh },
+  { key: 'date-calculator', href: '/tools/date-calculator', label: 'Date & Salary Calculator', desc: 'Days diff, add/subtract & CPC salary estimate', accent: 'amber', Icon: IconCalendar },
 ];
 
 export default function ToolsShell({
@@ -210,7 +251,7 @@ export default function ToolsShell({
                 href="/tools"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 700, color: '#0044cc' }}
               >
-                <span>View All 14 Tools</span>
+                <span>View All 30 Tools</span>
                 <IconArrowRight size={14} />
               </Link>
             </div>
