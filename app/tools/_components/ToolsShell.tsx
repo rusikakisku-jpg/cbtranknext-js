@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AdSlot from '../../components/AdSlot';
+import { TOOL_GUIDES } from '../_data/tool-guides';
 import '../tools.css';
 import {
   IconArrowRight,
@@ -216,6 +217,18 @@ export default function ToolsShell({
   children,
 }: ToolsShellProps) {
   const related = TOOL_LINKS.filter((t) => t.key !== active).slice(0, 5);
+  const guide = TOOL_GUIDES[active];
+  const faqSchema = guide?.faqs?.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: guide.faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a },
+        })),
+      }
+    : null;
 
   return (
     <main className="cbt-tool-shell">
@@ -252,6 +265,41 @@ export default function ToolsShell({
                 <AdSlot placement="result_after_scorecard" format="rectangle" className="cbt-tool-adslot-inline" />
               </div>
             </div>
+
+            {guide && (
+              <section className="cbt-tool-card" aria-label={guide.heading}>
+                {faqSchema && (
+                  <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+                  />
+                )}
+                <div className="cbt-tool-card-header">
+                  <h2 className="cbt-tool-card-title">{guide.heading}</h2>
+                </div>
+                <p style={{ fontSize: '0.9rem', lineHeight: 1.65, color: '#475569', marginBottom: 16 }}>
+                  {guide.intro}
+                </p>
+                <div className="cbt-tool-subpanel" style={{ marginBottom: 16 }}>
+                  <div className="cbt-tool-subpanel-title">Quick Steps</div>
+                  <ol style={{ paddingLeft: 18, margin: 0, display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.86rem', lineHeight: 1.55, color: '#334155' }}>
+                    {guide.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                </div>
+                {guide.faqs.length > 0 && (
+                  <div className="cbt-tool-faq-list">
+                    {guide.faqs.map((f) => (
+                      <details key={f.q} className="cbt-tool-faq-item">
+                        <summary>{f.q}</summary>
+                        <div className="cbt-tool-faq-body">{f.a}</div>
+                      </details>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
             {active !== 'hub' && (
               <section className="cbt-tool-card" aria-label="More Exam Tools">
@@ -310,13 +358,13 @@ export default function ToolsShell({
           </div>
 
           <aside className="cbt-tool-ad-rail no-print" aria-label="Advertisement Sidebar">
-            {/* Unit 1: Above-the-fold 300x250 rectangle (scrolls naturally so Unit 2 never clips on 768px laptops) */}
+            {/* Unit 1: High-fill above-the-fold 300x250 display rectangle (scrolls naturally) */}
             <div className="cbt-tool-ad-rail-top">
               <AdSlot placement="blog_sidebar_top" format="rectangle" className="cbt-tool-adslot-rail" />
             </div>
-            {/* Unit 2: Sticky high-RPM 300x600 vertical skyscraper — stays 100% visible while scrolling */}
+            {/* Unit 2: Sticky high-fill 300x250 display rectangle (stays visible on scroll across all screen heights) */}
             <div className="cbt-tool-ad-rail-sticky">
-              <AdSlot placement="blog_sidebar_sticky" format="vertical" className="cbt-tool-adslot-rail cbt-tool-adslot-rail--tall" />
+              <AdSlot placement="calculator_sidebar" format="rectangle" className="cbt-tool-adslot-rail" />
             </div>
           </aside>
         </div>
