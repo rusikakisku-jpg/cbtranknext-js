@@ -4,13 +4,37 @@ import {
   IconArrowRight,
   IconBarChart,
   IconCalendar,
+  IconCrop,
+  IconFilePlus,
   IconFileText,
   IconGrid,
   IconHome,
   IconImage,
+  IconMerge,
+  IconMinimize,
+  IconPen,
+  IconPrinter,
+  IconRefresh,
+  IconScissors,
+  IconShield,
 } from './ToolIcons';
 
-export type ToolKey = 'hub' | 'photo-resizer' | 'pdf-resizer' | 'age-calculator';
+export type ToolKey =
+  | 'hub'
+  | 'photo-resizer'
+  | 'pdf-resizer'
+  | 'age-calculator'
+  | 'merge-photo-signature'
+  | 'signature-generator'
+  | 'image-to-pdf'
+  | 'pdf-to-image'
+  | 'merge-pdf'
+  | 'split-pdf'
+  | 'image-compressor'
+  | 'image-converter'
+  | 'dpi-checker'
+  | 'passport-sheet'
+  | 'photo-editor';
 
 interface ToolsShellProps {
   active: ToolKey;
@@ -25,7 +49,6 @@ const TOOL_LINKS: Array<{
   key: Exclude<ToolKey, 'hub'>;
   href: string;
   label: string;
-  shortLabel: string;
   desc: string;
   accent: 'blue' | 'emerald' | 'amber';
   Icon: React.ComponentType<{ size?: number; className?: string }>;
@@ -34,25 +57,110 @@ const TOOL_LINKS: Array<{
     key: 'photo-resizer',
     href: '/tools/photo-resizer',
     label: 'Photo & Signature Resizer',
-    shortLabel: 'Photo & Sign',
     desc: 'SSC, RRB, IBPS, UPSC presets with exact KB & DPI',
     accent: 'blue',
     Icon: IconImage,
   },
   {
+    key: 'merge-photo-signature',
+    href: '/tools/merge-photo-signature',
+    label: 'Merge Photo & Signature',
+    desc: 'Combine photo + sign into one form-ready image',
+    accent: 'blue',
+    Icon: IconMerge,
+  },
+  {
+    key: 'image-compressor',
+    href: '/tools/image-compressor',
+    label: 'Image Compressor & Increase KB',
+    desc: 'Batch compress or increase JPEG size to exact KB',
+    accent: 'blue',
+    Icon: IconMinimize,
+  },
+  {
+    key: 'image-to-pdf',
+    href: '/tools/image-to-pdf',
+    label: 'Image to PDF',
+    desc: 'Combine JPG/PNG into PDF under 100KB–2MB',
+    accent: 'emerald',
+    Icon: IconFilePlus,
+  },
+  {
     key: 'pdf-resizer',
     href: '/tools/pdf-resizer',
     label: 'PDF Resizer',
-    shortLabel: 'PDF Resizer',
     desc: 'Compress marksheets & certificates under 100KB–1MB',
     accent: 'emerald',
     Icon: IconFileText,
   },
   {
+    key: 'pdf-to-image',
+    href: '/tools/pdf-to-image',
+    label: 'PDF to JPG / PNG',
+    desc: 'Convert PDF pages into crisp high-DPI images',
+    accent: 'emerald',
+    Icon: IconImage,
+  },
+  {
+    key: 'merge-pdf',
+    href: '/tools/merge-pdf',
+    label: 'Merge PDF',
+    desc: 'Combine multiple PDFs losslessly in your browser',
+    accent: 'emerald',
+    Icon: IconFilePlus,
+  },
+  {
+    key: 'split-pdf',
+    href: '/tools/split-pdf',
+    label: 'Split / Extract PDF',
+    desc: 'Extract ranges, remove pages, or split every N pages',
+    accent: 'emerald',
+    Icon: IconScissors,
+  },
+  {
+    key: 'passport-sheet',
+    href: '/tools/passport-sheet',
+    label: 'Passport Photo Sheet',
+    desc: 'Create printable A4 / 4×6 grid sheets with cut lines',
+    accent: 'amber',
+    Icon: IconPrinter,
+  },
+  {
+    key: 'signature-generator',
+    href: '/tools/signature-generator',
+    label: 'Signature Generator',
+    desc: 'Draw or type clean digital signatures in JPG/PNG',
+    accent: 'blue',
+    Icon: IconPen,
+  },
+  {
+    key: 'image-converter',
+    href: '/tools/image-converter',
+    label: 'Image Format Converter',
+    desc: 'Batch convert JPG, PNG, WEBP & ICO favicon',
+    accent: 'blue',
+    Icon: IconRefresh,
+  },
+  {
+    key: 'dpi-checker',
+    href: '/tools/dpi-checker',
+    label: 'DPI Checker & EXIF Cleaner',
+    desc: 'Check/fix 200–300 DPI and strip GPS/EXIF metadata',
+    accent: 'amber',
+    Icon: IconShield,
+  },
+  {
+    key: 'photo-editor',
+    href: '/tools/photo-editor',
+    label: 'Photo Editor & Censor',
+    desc: 'Border, circle crop, watermark, blur/pixelate & collage',
+    accent: 'blue',
+    Icon: IconCrop,
+  },
+  {
     key: 'age-calculator',
     href: '/tools/age-calculator',
     label: 'Age Calculator',
-    shortLabel: 'Age Calculator',
     desc: 'Exact Y/M/D age & govt exam eligibility checker',
     accent: 'amber',
     Icon: IconCalendar,
@@ -65,6 +173,8 @@ export default function ToolsShell({
   breadcrumbLabel,
   children,
 }: ToolsShellProps) {
+  const related = TOOL_LINKS.filter((t) => t.key !== active).slice(0, 5);
+
   return (
     <main className="cbt-tool-shell">
       <div className="cbt-tool-wrap">
@@ -100,12 +210,12 @@ export default function ToolsShell({
                 href="/tools"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 700, color: '#0044cc' }}
               >
-                <span>View All</span>
+                <span>View All 14 Tools</span>
                 <IconArrowRight size={14} />
               </Link>
             </div>
             <div className="cbt-tool-more-grid">
-              {TOOL_LINKS.filter((t) => t.key !== active).map((tool) => {
+              {related.map((tool) => {
                 const Icon = tool.Icon;
                 return (
                   <Link key={tool.key} href={tool.href} className="cbt-tool-more-link">

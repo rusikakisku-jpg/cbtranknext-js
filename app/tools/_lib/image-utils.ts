@@ -461,3 +461,307 @@ export function applySignatureEnhance(ctx: CanvasRenderingContext2D, width: numb
   }
   ctx.putImageData(imageData, 0, 0);
 }
+
+/**
+ * Loads an image File into an HTMLImageElement and returns both image + objectURL.
+ * Caller is responsible for revoking objectURL when done.
+ */
+export function loadImageFile(file: File): Promise<{ img: HTMLImageElement; url: string }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => resolve({ img, url });
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Could not read image "${file.name}".`));
+    };
+    img.src = url;
+  });
+}
+
+/**
+ * Safely pads a JPEG Blob up to at least `minKb` using valid JPEG COM (0xFF 0xFE)
+ * comment segments inserted right before SOS (0xFF 0xDA).
+ * Preserves 100% pixel quality & compatibility — powers "Increase Image Size in KB".
+ */
+export async function padJpegToMinKb(blob: Blob, minKb: number): Promise<Blob> {
+  const targetBytes = Math.max(0, Math.round(minKb * 1024));
+  if (blob.size >= targetBytes) return blob;
+
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) {
+    return blob;
+  }
+
+  // Find SOS marker (0xFF 0xDA) or insert right after SOI if not found
+  let insertAt = 2;
+  let i = 2;
+  while (i + 3 < buf.length) {
+    if (buf[i] !== 0xff) break;
+    const marker = buf[i + 1];
+    if (marker === 0xda || marker === 0xd9) {
+      insertAt = i;
+      break;
+    }
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd8)) {
+      i += 2;
+      continue;
+    }
+    const segLen = (buf[i + 2] << 8) | buf[i + 3];
+    if (segLen < 2) break;
+    i += 2 + segLen;
+    insertAt = i;
+  }
+
+  const needed = targetBytes - buf.length;
+  const segments: Uint8Array[] = [];
+  let remaining = needed;
+
+  while (remaining > 0) {
+    // Each COM segment has 4 bytes overhead: FF FE len_hi len_lo
+    if (remaining <= 4) break;
+    const payloadLen = Math.min(65531, remaining - 4);
+    const segLen = payloadLen + 2;
+    const seg = new Uint8Array(4 + payloadLen);
+    seg[0] = 0xff;
+    seg[1] = 0xfe;
+    seg[2] = (segLen >> 8) & 0xff;
+    seg[3] = segLen & 0xff;
+    // Fill with ASCII spaces (0x20) — harmless comment text
+    seg.fill(0x20, 4);
+    segments.push(seg);
+    remaining -= seg.length;
+  }
+
+  if (segments.length === 0) return blob;
+
+  const totalExtra = segments.reduce((sum, s) => sum + s.length, 0);
+  const out = new Uint8Array(buf.length + totalExtra);
+  out.set(buf.slice(0, insertAt), 0);
+  let pos = insertAt;
+  for (const seg of segments) {
+    out.set(seg, pos);
+    pos += seg.length;
+  }
+  out.set(buf.slice(insertAt), pos);
+  return new Blob([out], { type: 'image/jpeg' });
+}
+
+export interface JpegMetadataInfo {
+  isJpeg: boolean;
+  hasJfif: boolean;
+  dpiX: number | null;
+  dpiY: number | null;
+  densityUnit: 'dpi' | 'dpcm' | 'ratio' | 'none';
+  hasExif: boolean;
+  hasXmp: boolean;
+  hasIcc: boolean;
+  hasIptc: boolean;
+  hasComments: boolean;
+  metadataBytes: number;
+  segments: string[];
+}
+
+/**
+ * Inspects binary JPEG APP/COM segments directly in the browser without dependencies.
+ */
+export function inspectJpegMetadata(bytes: Uint8Array): JpegMetadataInfo {
+  const info: JpegMetadataInfo = {
+    isJpeg: bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8,
+    hasJfif: false,
+    dpiX: null,
+    dpiY: null,
+    densityUnit: 'none',
+    hasExif: false,
+    hasXmp: false,
+    hasIcc: false,
+    hasIptc: false,
+    hasComments: false,
+    metadataBytes: 0,
+    segments: [],
+  };
+
+  if (!info.isJpeg) return info;
+
+  let i = 2;
+  while (i + 3 < bytes.length) {
+    if (bytes[i] !== 0xff) break;
+    const marker = bytes[i + 1];
+    if (marker === 0xda || marker === 0xd9) break;
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd8)) {
+      i += 2;
+      continue;
+    }
+    const segLen = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (segLen < 2 || i + 2 + segLen > bytes.length) break;
+
+    const segStart = i;
+    const payload = bytes.slice(i + 4, i + 2 + segLen);
+
+    if (marker === 0xe0 && payload.length >= 12) {
+      const sig = String.fromCharCode(payload[0], payload[1], payload[2], payload[3], payload[4]);
+      if (sig === 'JFIF\0') {
+        info.hasJfif = true;
+        const unit = payload[7];
+        const x = (payload[8] << 8) | payload[9];
+        const y = (payload[10] << 8) | payload[11];
+        if (unit === 1) {
+          info.densityUnit = 'dpi';
+          info.dpiX = x;
+          info.dpiY = y;
+        } else if (unit === 2) {
+          info.densityUnit = 'dpcm';
+          info.dpiX = Math.round(x * 2.54);
+          info.dpiY = Math.round(y * 2.54);
+        } else {
+          info.densityUnit = 'ratio';
+          info.dpiX = x;
+          info.dpiY = y;
+        }
+        info.segments.push('APP0 (JFIF Density)');
+      }
+    } else if (marker === 0xe1) {
+      const header = String.fromCharCode(...payload.slice(0, Math.min(28, payload.length)));
+      if (header.startsWith('Exif\0')) {
+        info.hasExif = true;
+        info.segments.push('APP1 (EXIF / Camera & GPS)');
+      } else if (header.includes('http://ns.adobe.com/xap')) {
+        info.hasXmp = true;
+        info.segments.push('APP1 (XMP Metadata)');
+      } else {
+        info.segments.push('APP1 (Extended Metadata)');
+      }
+      info.metadataBytes += 2 + segLen;
+    } else if (marker === 0xe2) {
+      const header = String.fromCharCode(...payload.slice(0, Math.min(12, payload.length)));
+      if (header.startsWith('ICC_PROFILE')) {
+        info.hasIcc = true;
+        info.segments.push('APP2 (ICC Color Profile)');
+      } else {
+        info.segments.push('APP2 (Extension)');
+      }
+      info.metadataBytes += 2 + segLen;
+    } else if (marker === 0xed) {
+      info.hasIptc = true;
+      info.segments.push('APP13 (IPTC / Photoshop)');
+      info.metadataBytes += 2 + segLen;
+    } else if (marker >= 0xe3 && marker <= 0xef) {
+      info.segments.push(`APP${marker - 0xe0} (Metadata)`);
+      info.metadataBytes += 2 + segLen;
+    } else if (marker === 0xfe) {
+      info.hasComments = true;
+      info.segments.push('COM (Comment Segment)');
+      info.metadataBytes += 2 + segLen;
+    }
+
+    i = segStart + 2 + segLen;
+  }
+
+  return info;
+}
+
+/**
+ * Losslessly removes EXIF/GPS/XMP/ICC/IPTC/COM metadata from a JPEG while
+ * preserving pixels and JFIF DPI density untouched.
+ */
+export function stripJpegMetadataLossless(bytes: Uint8Array): Uint8Array {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return bytes;
+  }
+
+  const kept: Uint8Array[] = [bytes.slice(0, 2)];
+  let i = 2;
+  while (i + 3 < bytes.length) {
+    if (bytes[i] !== 0xff) {
+      kept.push(bytes.slice(i));
+      break;
+    }
+    const marker = bytes[i + 1];
+    if (marker === 0xda || marker === 0xd9) {
+      kept.push(bytes.slice(i));
+      break;
+    }
+    if (marker === 0x00 || (marker >= 0xd0 && marker <= 0xd8)) {
+      kept.push(bytes.slice(i, i + 2));
+      i += 2;
+      continue;
+    }
+    const segLen = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (segLen < 2 || i + 2 + segLen > bytes.length) {
+      kept.push(bytes.slice(i));
+      break;
+    }
+    // Strip APP1–APP15 (0xE1–0xEF) and COM (0xFE); keep APP0 (JFIF) and image data
+    const shouldStrip = (marker >= 0xe1 && marker <= 0xef) || marker === 0xfe;
+    if (!shouldStrip) {
+      kept.push(bytes.slice(i, i + 2 + segLen));
+    }
+    i += 2 + segLen;
+  }
+
+  const total = kept.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const chunk of kept) {
+    out.set(chunk, pos);
+    pos += chunk.length;
+  }
+  return out;
+}
+
+/**
+ * Generates a real multi-resolution Windows .ico file containing embedded PNG frames.
+ */
+export async function imageToIcoBlob(
+  sourceCanvas: HTMLCanvasElement,
+  sizes: number[] = [16, 32, 48],
+): Promise<Blob> {
+  const frames: Array<{ size: number; data: Uint8Array }> = [];
+
+  for (const size of sizes) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    if (!ctx) continue;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const scale = Math.min(size / sourceCanvas.width, size / sourceCanvas.height);
+    const dw = sourceCanvas.width * scale;
+    const dh = sourceCanvas.height * scale;
+    ctx.drawImage(sourceCanvas, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    const pngBlob = await canvasToBlob(c, 'image/png');
+    frames.push({ size, data: new Uint8Array(await pngBlob.arrayBuffer()) });
+  }
+
+  if (frames.length === 0) {
+    throw new Error('Could not generate ICO frames.');
+  }
+
+  const headerSize = 6 + frames.length * 16;
+  const totalBytes = headerSize + frames.reduce((s, f) => s + f.data.length, 0);
+  const out = new Uint8Array(totalBytes);
+  const view = new DataView(out.buffer);
+
+  // ICONDIR header
+  view.setUint16(0, 0, true); // reserved
+  view.setUint16(2, 1, true); // type: 1 = ICO
+  view.setUint16(4, frames.length, true); // image count
+
+  let offset = headerSize;
+  frames.forEach((frame, idx) => {
+    const entryOff = 6 + idx * 16;
+    view.setUint8(entryOff + 0, frame.size >= 256 ? 0 : frame.size);
+    view.setUint8(entryOff + 1, frame.size >= 256 ? 0 : frame.size);
+    view.setUint8(entryOff + 2, 0); // palette colors
+    view.setUint8(entryOff + 3, 0); // reserved
+    view.setUint16(entryOff + 4, 1, true); // planes
+    view.setUint16(entryOff + 6, 32, true); // bits per pixel
+    view.setUint32(entryOff + 8, frame.data.length, true); // data size
+    view.setUint32(entryOff + 12, offset, true); // data offset
+    out.set(frame.data, offset);
+    offset += frame.data.length;
+  });
+
+  return new Blob([out], { type: 'image/x-icon' });
+}
