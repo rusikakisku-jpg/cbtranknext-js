@@ -461,13 +461,6 @@ export default function PdfResizerClient() {
   return (
     <>
       <section className="cbt-tool-card">
-        <div className="cbt-tool-alert cbt-tool-alert--info" style={{ marginBottom: 16 }}>
-          <IconInfo size={18} className="cbt-tool-alert-icon" />
-          <span>
-            <strong>How it works:</strong> This tool renders each page securely inside your browser and rebuilds an optimized PDF. Ideal for scanned certificates, marksheets, caste/income docs &amp; application forms. Note: searchable text inside the PDF becomes image-based after compression.
-          </span>
-        </div>
-
         {errorMsg && (
           <div className="cbt-tool-alert cbt-tool-alert--err" style={{ marginBottom: 16 }} role="alert">
             <IconAlertTriangle size={18} className="cbt-tool-alert-icon" />

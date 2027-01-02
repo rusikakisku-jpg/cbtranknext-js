@@ -20,7 +20,9 @@ import {
 import { downloadBlob } from '../_lib/pdf-builder';
 import {
   IconAlertTriangle,
+  IconCheck,
   IconCheckCircle,
+  IconChevronDown,
   IconDownload,
   IconFlipH,
   IconFlipV,
@@ -30,6 +32,7 @@ import {
   IconPen,
   IconRotateCcw,
   IconRotateCw,
+  IconSearch,
   IconShield,
   IconSliders,
   IconSparkles,
@@ -37,6 +40,7 @@ import {
   IconTarget,
   IconTrash,
   IconUpload,
+  IconX,
 } from '../_components/ToolIcons';
 
 const BG_SWATCHES = [
@@ -61,6 +65,9 @@ interface OutputInfo {
 export default function PhotoResizerClient() {
   const [mode, setMode] = useState<ResizerMode>('photo');
   const [activePresetId, setActivePresetId] = useState<string>('ssc-photo');
+  const [presetOpen, setPresetOpen] = useState<boolean>(false);
+  const [presetQuery, setPresetQuery] = useState<string>('');
+  const [highlightedIdx, setHighlightedIdx] = useState<number>(0);
 
   // Source image state
   const [sourceFile, setSourceFile] = useState<File | null>(null);
@@ -109,6 +116,8 @@ export default function PhotoResizerClient() {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const comboRef = useRef<HTMLDivElement | null>(null);
+  const comboSearchRef = useRef<HTMLInputElement | null>(null);
   const dragStateRef = useRef<{ active: boolean; startX: number; startY: number; startPanX: number; startPanY: number }>({
     active: false,
     startX: 0,
@@ -122,6 +131,42 @@ export default function PhotoResizerClient() {
 
   const presets = mode === 'photo' ? PHOTO_PRESETS : SIGNATURE_PRESETS;
   const activePreset = presets.find((p) => p.id === activePresetId) || null;
+
+  const filteredPresets = useMemo(() => {
+    const q = presetQuery.trim().toLowerCase();
+    if (!q) return presets;
+    return presets.filter(
+      (p) =>
+        p.label.toLowerCase().includes(q) ||
+        p.shortLabel.toLowerCase().includes(q) ||
+        p.note.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q),
+    );
+  }, [presets, presetQuery]);
+
+  // Close searchable exam dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!presetOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (comboRef.current && !comboRef.current.contains(e.target as Node)) {
+        setPresetOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPresetOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    window.setTimeout(() => comboSearchRef.current?.focus(), 0);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [presetOpen]);
+
+  useEffect(() => {
+    setHighlightedIdx(0);
+  }, [presetQuery, mode, presetOpen]);
 
   const targetWidthPx = useMemo(() => Math.min(2400, unitToPx(widthInput, unit, dpi)), [widthInput, unit, dpi]);
   const targetHeightPx = useMemo(() => Math.min(2400, unitToPx(heightInput, unit, dpi)), [heightInput, unit, dpi]);
@@ -151,9 +196,41 @@ export default function PhotoResizerClient() {
   const handleModeChange = (nextMode: ResizerMode) => {
     if (nextMode === mode) return;
     setMode(nextMode);
+    setPresetOpen(false);
+    setPresetQuery('');
     const defaultPreset = nextMode === 'photo' ? PHOTO_PRESETS[0] : SIGNATURE_PRESETS[0];
     applyPreset(defaultPreset);
     setEnhanceSign(nextMode === 'signature');
+  };
+
+  const handleSelectPreset = (preset: ExamImagePreset) => {
+    applyPreset(preset);
+    setPresetOpen(false);
+    setPresetQuery('');
+  };
+
+  const handleSelectCustom = () => {
+    setActivePresetId('custom');
+    setPresetOpen(false);
+    setPresetQuery('');
+  };
+
+  const handleComboKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const totalOptions = filteredPresets.length + 1; // +1 for Custom option
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlightedIdx((idx) => (idx + 1) % totalOptions);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIdx((idx) => (idx - 1 + totalOptions) % totalOptions);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (highlightedIdx < filteredPresets.length) {
+        handleSelectPreset(filteredPresets[highlightedIdx]);
+      } else {
+        handleSelectCustom();
+      }
+    }
   };
 
   // Cleanup object URLs on unmount
@@ -523,7 +600,7 @@ export default function PhotoResizerClient() {
               onClick={() => handleModeChange('photo')}
             >
               <IconImage size={16} />
-              <span>Passport Photo</span>
+              <span>Photo</span>
             </button>
             <button
               type="button"
@@ -558,29 +635,113 @@ export default function PhotoResizerClient() {
           )}
         </div>
 
-        {/* Exam Presets */}
-        <div className="cbt-tool-label" style={{ marginBottom: 8 }}>
-          <span>Quick Exam Presets ({mode === 'photo' ? 'Photo' : 'Signature'})</span>
-          {activePreset && <span className="cbt-tool-label-hint">{activePreset.note}</span>}
-        </div>
-        <div className="cbt-tool-preset-bar">
-          {presets.map((preset) => (
+        {/* Searchable Exam Preset Dropdown */}
+        <div className="cbt-tool-combo" ref={comboRef}>
+          <div className="cbt-tool-label" style={{ marginBottom: 7 }}>
+            <span>Select Exam Preset ({mode === 'photo' ? 'Photo' : 'Signature'})</span>
             <button
-              key={preset.id}
               type="button"
-              className={`cbt-tool-chip${activePresetId === preset.id ? ' is-active' : ''}`}
-              onClick={() => applyPreset(preset)}
+              className="cbt-tool-combo-custom-link"
+              onClick={handleSelectCustom}
             >
-              {preset.shortLabel}
+              {activePresetId === 'custom' ? 'Using Custom' : 'Use Custom'}
             </button>
-          ))}
+          </div>
+
           <button
             type="button"
-            className={`cbt-tool-chip${activePresetId === 'custom' ? ' is-active' : ''}`}
-            onClick={() => setActivePresetId('custom')}
+            className={`cbt-tool-combo-trigger${presetOpen ? ' is-open' : ''}`}
+            aria-haspopup="listbox"
+            aria-expanded={presetOpen}
+            onClick={() => setPresetOpen((open) => !open)}
           >
-            Custom
+            <span className="cbt-tool-combo-trigger-text">
+              <span className="cbt-tool-combo-trigger-title">
+                {activePreset ? activePreset.label : 'Custom Size & KB Settings'}
+              </span>
+              <span className="cbt-tool-combo-trigger-meta">
+                {activePreset
+                  ? activePreset.note
+                  : `${widthInput} × ${heightInput} ${unit}, ${dpi} DPI, ${autoSizeEnabled ? `${minKb}–${maxKb} KB` : 'Manual quality'}`}
+              </span>
+            </span>
+            <IconChevronDown size={18} className="cbt-tool-combo-chevron" />
           </button>
+
+          {presetOpen && (
+            <div className="cbt-tool-combo-menu" role="listbox" aria-label={`Exam ${mode} presets`}>
+              <div className="cbt-tool-combo-search-wrap">
+                <IconSearch size={15} className="cbt-tool-combo-search-icon" />
+                <input
+                  ref={comboSearchRef}
+                  type="text"
+                  className="cbt-tool-combo-search"
+                  placeholder={`Search exam name (SSC, RRB, IBPS, UPSC, NEET, PAN)...`}
+                  value={presetQuery}
+                  onChange={(e) => setPresetQuery(e.target.value)}
+                  onKeyDown={handleComboKeyDown}
+                />
+                {presetQuery && (
+                  <button
+                    type="button"
+                    className="cbt-tool-combo-clear"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setPresetQuery('');
+                      comboSearchRef.current?.focus();
+                    }}
+                  >
+                    <IconX size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="cbt-tool-combo-list">
+                {filteredPresets.map((preset, idx) => {
+                  const isSelected = activePresetId === preset.id;
+                  const isHighlighted = highlightedIdx === idx;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      className={`cbt-tool-combo-option${isSelected ? ' is-selected' : ''}${isHighlighted ? ' is-highlighted' : ''}`}
+                      onMouseEnter={() => setHighlightedIdx(idx)}
+                      onClick={() => handleSelectPreset(preset)}
+                    >
+                      <span className="cbt-tool-combo-option-main">
+                        <span className="cbt-tool-combo-option-label">{preset.label}</span>
+                        <span className="cbt-tool-combo-option-note">{preset.note}</span>
+                      </span>
+                      {isSelected && <IconCheck size={16} className="cbt-tool-combo-check" />}
+                    </button>
+                  );
+                })}
+
+                {filteredPresets.length === 0 && (
+                  <div className="cbt-tool-combo-empty">
+                    No exam matched &ldquo;{presetQuery}&rdquo;. Select <strong>Custom</strong> below to enter your own dimensions &amp; KB limit.
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={activePresetId === 'custom'}
+                  className={`cbt-tool-combo-option cbt-tool-combo-option--custom${activePresetId === 'custom' ? ' is-selected' : ''}${highlightedIdx === filteredPresets.length ? ' is-highlighted' : ''}`}
+                  onMouseEnter={() => setHighlightedIdx(filteredPresets.length)}
+                  onClick={handleSelectCustom}
+                >
+                  <span className="cbt-tool-combo-option-main">
+                    <span className="cbt-tool-combo-option-label">Custom Size &amp; KB Settings</span>
+                    <span className="cbt-tool-combo-option-note">Set any width, height, DPI, format &amp; file size manually</span>
+                  </span>
+                  {activePresetId === 'custom' && <IconCheck size={16} className="cbt-tool-combo-check" />}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {errorMsg && (
@@ -627,7 +788,7 @@ export default function PhotoResizerClient() {
               <IconUpload size={28} />
             </div>
             <div className="cbt-tool-dropzone-title">
-              Upload your {mode === 'photo' ? 'Passport Photo' : 'Signature Image'}
+              Upload your {mode === 'photo' ? 'Photo' : 'Signature Image'}
             </div>
             <div className="cbt-tool-dropzone-sub">
               Drag &amp; drop here or click to browse. Processed locally in your browser with zero uploads.
@@ -1236,7 +1397,7 @@ export default function PhotoResizerClient() {
           <details className="cbt-tool-faq-item">
             <summary>Can I add my Name and Date of Photo (DOP) on the image?</summary>
             <div className="cbt-tool-faq-body">
-              Yes! In Passport Photo mode, enable &ldquo;Add Strip&rdquo; under Name &amp; Date Stamp (DOP), enter your name and photo date, and a clean official-style white strip will be added at the bottom automatically.
+              Yes! In Photo mode, enable &ldquo;Add Strip&rdquo; under Name &amp; Date Stamp (DOP), enter your name and photo date, and a clean official-style white strip will be added at the bottom automatically.
             </div>
           </details>
           <details className="cbt-tool-faq-item">
