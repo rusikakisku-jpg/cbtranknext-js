@@ -4,23 +4,19 @@ import {
   IconArrowRight,
   IconBarChart,
   IconCalendar,
-  IconCheckCircle,
   IconFileText,
   IconGrid,
   IconHome,
   IconImage,
-  IconShield,
-  IconSmartphone,
-  IconZap,
 } from './ToolIcons';
 
 export type ToolKey = 'hub' | 'photo-resizer' | 'pdf-resizer' | 'age-calculator';
 
 interface ToolsShellProps {
   active: ToolKey;
-  badge: string;
-  title: string;
-  description: string;
+  badge?: string;
+  title?: string;
+  description?: string;
   breadcrumbLabel?: string;
   children: React.ReactNode;
 }
@@ -65,9 +61,7 @@ const TOOL_LINKS: Array<{
 
 export default function ToolsShell({
   active,
-  badge,
   title,
-  description,
   breadcrumbLabel,
   children,
 }: ToolsShellProps) {
@@ -91,59 +85,7 @@ export default function ToolsShell({
               </>
             )}
           </nav>
-
-          <div className="cbt-tool-switcher" role="navigation" aria-label="Switch Tool">
-            <Link
-              href="/tools"
-              className={`cbt-tool-switch-link${active === 'hub' ? ' is-active' : ''}`}
-            >
-              <IconGrid size={14} />
-              <span>All Tools</span>
-            </Link>
-            {TOOL_LINKS.map((tool) => {
-              const Icon = tool.Icon;
-              return (
-                <Link
-                  key={tool.key}
-                  href={tool.href}
-                  className={`cbt-tool-switch-link${active === tool.key ? ' is-active' : ''}`}
-                >
-                  <Icon size={14} />
-                  <span>{tool.shortLabel}</span>
-                </Link>
-              );
-            })}
-          </div>
         </div>
-
-        <section className="cbt-tool-hero">
-          <div className="cbt-tool-hero-inner">
-            <span className="cbt-tool-pill">
-              <span className="cbt-tool-live-dot" aria-hidden="true" />
-              <span>{badge}</span>
-            </span>
-            <h1>{title}</h1>
-            <p>{description}</p>
-            <div className="cbt-tool-trust-row">
-              <span className="cbt-tool-trust-item">
-                <IconShield size={14} />
-                <span>100% Browser Private</span>
-              </span>
-              <span className="cbt-tool-trust-item">
-                <IconZap size={14} />
-                <span>Instant Output</span>
-              </span>
-              <span className="cbt-tool-trust-item">
-                <IconCheckCircle size={14} />
-                <span>SSC, RRB, IBPS &amp; UPSC</span>
-              </span>
-              <span className="cbt-tool-trust-item">
-                <IconSmartphone size={14} />
-                <span>Mobile &amp; Desktop</span>
-              </span>
-            </div>
-          </div>
-        </section>
 
         {children}
 
