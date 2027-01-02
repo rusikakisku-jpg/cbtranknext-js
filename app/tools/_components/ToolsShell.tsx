@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import AdSlot from '../../components/AdSlot';
 import '../tools.css';
 import {
   IconArrowRight,
@@ -238,58 +239,77 @@ export default function ToolsShell({
           </nav>
         </div>
 
-        {children}
+        <div className="cbt-tool-ad-layout">
+          <div className="cbt-tool-ad-main">
+            {children}
 
-        {active !== 'hub' && (
-          <section className="cbt-tool-card" aria-label="More Exam Tools">
-            <div className="cbt-tool-card-header">
-              <h2 className="cbt-tool-card-title">
-                <IconGrid size={18} />
-                <span>More Free Exam Utility Tools</span>
-              </h2>
-              <Link
-                href="/tools"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 700, color: '#0044cc' }}
-              >
-                <span>View All 30 Tools</span>
-                <IconArrowRight size={14} />
-              </Link>
+            <div className="cbt-tool-ad-bottom no-print" aria-label="Advertisement">
+              <AdSlot placement="calculator_bottom" format="horizontal" className="cbt-tool-adslot-inline" />
             </div>
-            <div className="cbt-tool-more-grid">
-              {related.map((tool) => {
-                const Icon = tool.Icon;
-                return (
-                  <Link key={tool.key} href={tool.href} className="cbt-tool-more-link">
+
+            {active !== 'hub' && (
+              <section className="cbt-tool-card" aria-label="More Exam Tools">
+                <div className="cbt-tool-card-header">
+                  <h2 className="cbt-tool-card-title">
+                    <IconGrid size={18} />
+                    <span>More Free Exam Utility Tools</span>
+                  </h2>
+                  <Link
+                    href="/tools"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 700, color: '#0044cc' }}
+                  >
+                    <span>View All 30 Tools</span>
+                    <IconArrowRight size={14} />
+                  </Link>
+                </div>
+                <div className="cbt-tool-more-grid">
+                  {related.map((tool) => {
+                    const Icon = tool.Icon;
+                    return (
+                      <Link key={tool.key} href={tool.href} className="cbt-tool-more-link">
+                        <span
+                          className={`cbt-tool-hub-icon cbt-tool-hub-icon--${tool.accent}`}
+                          style={{ width: 44, height: 44, borderRadius: 12 }}
+                        >
+                          <Icon size={20} />
+                        </span>
+                        <span className="cbt-tool-more-body">
+                          <div className="cbt-tool-more-title">{tool.label}</div>
+                          <div className="cbt-tool-more-sub">{tool.desc}</div>
+                        </span>
+                        <IconArrowRight size={16} className="cbt-tool-more-arrow" />
+                      </Link>
+                    );
+                  })}
+                  <Link href="/answerkey" className="cbt-tool-more-link">
                     <span
-                      className={`cbt-tool-hub-icon cbt-tool-hub-icon--${tool.accent}`}
+                      className="cbt-tool-hub-icon cbt-tool-hub-icon--blue"
                       style={{ width: 44, height: 44, borderRadius: 12 }}
                     >
-                      <Icon size={20} />
+                      <IconBarChart size={20} />
                     </span>
                     <span className="cbt-tool-more-body">
-                      <div className="cbt-tool-more-title">{tool.label}</div>
-                      <div className="cbt-tool-more-sub">{tool.desc}</div>
+                      <div className="cbt-tool-more-title">Answer Key Calculator</div>
+                      <div className="cbt-tool-more-sub">Calculate marks, shift rank &amp; normalized score</div>
                     </span>
                     <IconArrowRight size={16} className="cbt-tool-more-arrow" />
                   </Link>
-                );
-              })}
-              <Link href="/answerkey" className="cbt-tool-more-link">
-                <span
-                  className="cbt-tool-hub-icon cbt-tool-hub-icon--blue"
-                  style={{ width: 44, height: 44, borderRadius: 12 }}
-                >
-                  <IconBarChart size={20} />
-                </span>
-                <span className="cbt-tool-more-body">
-                  <div className="cbt-tool-more-title">Answer Key Calculator</div>
-                  <div className="cbt-tool-more-sub">Calculate marks, shift rank &amp; normalized score</div>
-                </span>
-                <IconArrowRight size={16} className="cbt-tool-more-arrow" />
-              </Link>
+                </div>
+              </section>
+            )}
+
+            <div className="cbt-tool-ad-mobile no-print" aria-label="Advertisement">
+              <AdSlot placement="blog_after_content" format="auto" className="cbt-tool-adslot-inline" />
             </div>
-          </section>
-        )}
+          </div>
+
+          <aside className="cbt-tool-ad-rail no-print" aria-label="Advertisement Sidebar">
+            <div className="cbt-tool-ad-rail-sticky">
+              <AdSlot placement="blog_sidebar_top" format="auto" className="cbt-tool-adslot-rail" />
+              <AdSlot placement="blog_sidebar_sticky" format="vertical" className="cbt-tool-adslot-rail" />
+            </div>
+          </aside>
+        </div>
       </div>
     </main>
   );
